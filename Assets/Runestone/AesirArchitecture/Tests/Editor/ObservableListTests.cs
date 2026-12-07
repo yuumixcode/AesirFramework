@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using NUnit.Framework;
@@ -143,6 +144,32 @@ namespace Runestone.AesirArchitecture.Tests.Editor
         }
 
         /// <summary>
+        /// A2 回归：源集合自报 Count 与枚举结果不一致时，AddRange 按实际物化元素结算——
+        /// 偏大不产生幽灵元素、偏小不丢弃元素也不越界（2026-12-06 审查）。
+        /// </summary>
+        [TestCase(4, 2)] // 自报偏大：实际只枚举出 2 个元素
+        [TestCase(2, 4)] // 自报偏小：实际枚举出 4 个元素
+        [TestCase(0, 3)] // 自报 0：偏小的极端，按自报数租借的数组长度为 0
+        public void AddRange_SourceCountMismatch_SettlesByActualElements(int reportedCount, int actualCount)
+        {
+            var list = new ObservableList<string>();
+            var received = new List<CollectionChangedEventArgs<string>>();
+            list.AddListener(received.Add);
+
+            list.AddRange(new MisreportedCollection(reportedCount, actualCount));
+
+            Assert.AreEqual(actualCount, list.Count, "集合元素数必须等于实际枚举数，而非源集合自报计数");
+            Assert.AreEqual(actualCount, received.Count, "Add 通知次数必须等于实际元素数");
+            for (var i = 0; i < actualCount; i++)
+            {
+                Assert.AreEqual($"item{i}", list[i], "元素须按枚举顺序完整写入");
+                Assert.AreEqual($"item{i}", received[i].NewItem, "通知载荷须为实际元素");
+            }
+
+            AesirArchitectureDebug.LogTestInfo($"A2 计数结算: 自报 {reportedCount} 实际 {actualCount}，按实际物化结算");
+        }
+
+        /// <summary>
         /// 验证 Move 触发单次 Move 通知（不是 Remove + Add 两次），载荷含两个索引。
         /// </summary>
         [Test]
@@ -262,6 +289,32 @@ namespace Runestone.AesirArchitecture.Tests.Editor
             list.Add(1);
             Assert.AreEqual(1, list[0], "容量构造后应可正常添加");
             AesirArchitectureDebug.LogTestInfo("容量构造: 空列表且可正常使用");
+        }
+
+        /// <summary>
+        /// 自报 Count 与实际枚举结果不一致的 <see cref="IReadOnlyCollection{T}" /> 源
+        /// （非 <see cref="ICollection{T}" />，触发 CloneCollection 的枚举分支）。
+        /// </summary>
+        class MisreportedCollection : IReadOnlyCollection<string>
+        {
+            readonly int _reportedCount;
+            readonly string[] _items;
+
+            public MisreportedCollection(int reportedCount, int actualCount)
+            {
+                _reportedCount = reportedCount;
+                _items = new string[actualCount];
+                for (var i = 0; i < actualCount; i++)
+                {
+                    _items[i] = $"item{i}";
+                }
+            }
+
+            public int Count => _reportedCount;
+
+            public IEnumerator<string> GetEnumerator() => ((IEnumerable<string>)_items).GetEnumerator();
+
+            IEnumerator IEnumerable.GetEnumerator() => _items.GetEnumerator();
         }
     }
 }

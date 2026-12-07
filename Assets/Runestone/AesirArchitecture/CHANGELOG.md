@@ -7,6 +7,17 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **可观察集合批量操作按实际元素结算（审查 A2）** — `CloneCollection` 以源集合自报 `Count` 结算元素数，
+  自报偏大产生幽灵元素（租借数组残留数据）并按幽灵数广播、偏小静默丢弃元素甚至越界。
+  改为逐项物化并按实际写入数结算：源自报 `Count` 仅作初始租借容量提示（自报 0 时从 16 起步——
+  倍增公式对 0 不成立），`ICollection<T>` 分支与枚举分支统一，不再以 `CopyTo` 的自报计数结算
+  （`CopyTo` 不返回实际写入的元素数，只有逐项物化才能拿到真实元素数）。
+  回归用例 `ObservableBatchQuantityTests`（List `AddRange` / `InsertRange`、HashSet `AddRange` / `RemoveRange`，
+  覆盖自报偏大 / 偏小 / 自报 0 三个方向，断言元素数、元素内容与通知数量三者一致）
+  与 `ObservableListTests.AddRange_SourceCountMismatch_SettlesByActualElements`。
+
 ## [0.36.2] - 2026-11-27
 
 本包无运行时变更，与 Aesir Modules 0.36.2 同号发版。随包 AI 技能扩展同步升级至 1.6.0（`aesir-project-structure` 目录结构规范增补），详见根 CHANGELOG 与 Aesir Modules CHANGELOG 本版本条目。
