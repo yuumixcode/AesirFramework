@@ -16,8 +16,6 @@ namespace Runestone.AesirArchitecture
     /// </remarks>
     public sealed class StopwatchTimer : AesirTimer
     {
-        /// <summary>创建一个从零开始的正计时秒表。</summary>
-        /// <param name="unscaled">是否使用不受 <c>Time.timeScale</c> 影响的时间源。</param>
         internal StopwatchTimer(bool unscaled) : base(0f, -1, null, unscaled) { }
 
         /// <summary>自创建（或最近一次 <see cref="AbstractTimer.Restart" />）起累计的秒数。</summary>

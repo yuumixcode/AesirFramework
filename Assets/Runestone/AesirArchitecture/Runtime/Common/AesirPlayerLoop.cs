@@ -7,21 +7,8 @@ using UnityEngine.PlayerLoop;
 namespace Runestone.AesirArchitecture
 {
     /// <summary>
-    /// 游戏级生命周期阶段，对应 PlayerLoop 子系统插入点
+    /// 游戏级生命周期阶段，对应 PlayerLoop 子系统插入点（注入实现见 <see cref="AesirPlayerLoop.EnsureInjected" />）
     /// </summary>
-    /// <remarks>
-    /// 各阶段对应的 PlayerLoop 插入位置（按执行顺序）：
-    /// <list type="bullet">
-    ///     <item>
-    ///     <see cref="BeforeUpdate" />：通过 <c>PlayerLoopUtility.InsertSystemBefore&lt;Update&gt;</c> 注入到
-    ///     <c>PlayerLoop.Update</c> 子系统之前，确保架构逻辑在每帧 Update 阶段开始前执行。
-    ///     </item>
-    ///     <item>
-    ///     <see cref="AfterUpdate" />：通过 <c>PlayerLoopUtility.InsertSystemAfter&lt;PostLateUpdate&gt;</c> 注入到
-    ///     <c>PlayerLoop.PostLateUpdate</c> 子系统之后，确保架构逻辑在每帧所有更新完成后执行，可读取当前帧的最终状态。
-    ///     </item>
-    /// </list>
-    /// </remarks>
     public enum AesirLifecyclePhase
     {
         /// <summary>
@@ -73,12 +60,10 @@ namespace Runestone.AesirArchitecture
         static bool _sortDirty;
         static long _nextInsertionIndex;
 
-        /// <summary>
-        /// Register 路径上一次执行自愈检测的帧号，-1 表示本帧尚未检测过（域加载与 Reset 后重置）。
-        /// </summary>
+        // Register 路径上一次执行自愈检测的帧号，-1 表示本帧尚未检测过（域加载与 Reset 后重置）。
         static int _lastEnsureFrame = -1;
 
-        /// <summary>待重排的阶段列表（配合 _sortDirty 待重排标志：只重排发生注册的阶段，不碰其余列表）。</summary>
+        // 待重排的阶段列表（配合 _sortDirty 标志：只重排发生注册的阶段，不碰其余列表）。
         static readonly List<AesirLifecyclePhase> DirtyPhases = new List<AesirLifecyclePhase>();
 
         /// <summary>
@@ -95,20 +80,8 @@ namespace Runestone.AesirArchitecture
         /// 确保两个注入点存在于当前 PlayerLoop。已存在时为空操作，缺失时重新注入。
         /// </summary>
         /// <remarks>
-        /// PlayerLoop 注入的自愈入口，幂等可重复调用。第三方 SDK 若使用其缓存的 PlayerLoop 副本调用
-        /// <c>PlayerLoop.SetPlayerLoop</c>，会连同框架注入的两个子系统一起抹掉，
-        /// 导致 <see cref="AesirLifecyclePhase.BeforeUpdate" /> /
-        /// <see cref="AesirLifecyclePhase.AfterUpdate" /> 钩子静默失效。
-        /// 此方法通过 <see cref="PlayerLoopUtility.ContainsSystem{TTarget}" /> 检测后仅补插缺失的子系统，
-        /// 并保留当前 PlayerLoop 中第三方已有的其他修改。调用时机：
-        /// <list type="bullet">
-        ///     <item><see cref="Initialize" /> 在域加载时调用（无条件检测）；</item>
-        ///     <item><see cref="Register" /> 每帧至多调用一次（同一帧内的重复注册复用检测结果）；</item>
-        ///     <item>用户在已知第三方 SDK 修改 PlayerLoop 后也可手动调用（无条件检测）。</item>
-        /// </list>
-        /// <para>
-        /// 手动调用本方法不受 <see cref="Register" /> 的每帧限流约束，可在同一帧内立即触发一次完整检测。
-        /// </para>
+        /// 自愈入口，幂等可重复调用，且仅补插缺失的子系统、保留当前 PlayerLoop 中第三方已有的其他修改。
+        /// 手动调用不受 <see cref="Register" /> 的每帧限流约束，可立即触发一次完整检测。
         /// <para>
         /// <b>为什么要限流</b>：本方法内两次 <c>ContainsSystem&lt;T&gt;</c> 各自调用一次
         /// <c>PlayerLoop.GetCurrentPlayerLoop()</c>，会把整棵 PlayerLoop 树从原生侧完整 marshall 到托管对象
@@ -145,9 +118,8 @@ namespace Runestone.AesirArchitecture
         /// <summary>
         /// 注册回调，order 越小越先执行，默认 0。
         /// <para>
-        /// 返回 <see cref="AutoRemoveListenerHandle" />，Dispose 时自动注销本次注册，与全框架监听句柄风格一致。
-        /// 忽略返回值的调用方须在持有者销毁前手动调用 <see cref="Unregister" /> 注销——匿名委托无法经
-        /// <see cref="Unregister" /> 定位注销，只能依赖返回的句柄；若均未注销，回调将永久残留并阻止目标对象被回收。
+        /// 忽略返回句柄的调用方须在持有者销毁前手动 <see cref="Unregister" />——匿名委托无法经 <see cref="Unregister" />
+        /// 定位注销，只能依赖句柄；若均未注销，回调将永久残留并阻止目标对象被回收。
         /// </para>
         /// </summary>
         /// <param name="phase">目标生命周期阶段，决定回调在哪一帧阶段执行</param>
@@ -179,11 +151,8 @@ namespace Runestone.AesirArchitecture
         }
 
         /// <summary>
-        /// 同一帧内至多自愈一次（<see cref="Register" /> 的自愈入口）。
+        /// 同一帧内至多自愈一次（<see cref="Register" /> 的自愈入口，取舍理由见 <see cref="EnsureInjected" />）。
         /// </summary>
-        /// <remarks>
-        /// 整树封送的成本与限流的取舍理由见 <see cref="EnsureInjected" /> 的 remarks。
-        /// </remarks>
         static void EnsureInjectedIfStaleThisFrame()
         {
             var frame = Time.frameCount;
@@ -204,10 +173,6 @@ namespace Runestone.AesirArchitecture
         /// </summary>
         /// <param name="phase">目标生命周期阶段</param>
         /// <param name="callback">要注销的回调委托，必须与注册时传入的实例相同</param>
-        /// <remarks>
-        /// 若在回调遍历期间调用此方法，注销操作不会立即执行，而是被缓存到待处理命令列表中，
-        /// 待当前阶段所有回调遍历结束后才统一执行，以避免遍历期间修改集合导致异常。
-        /// </remarks>
         public static void Unregister(AesirLifecyclePhase phase, Action callback)
         {
             // 与 Register 的 null 校验对称：匿名/空委托本就无法经此注销，误传 null 多为 bug，静默吞掉会掩盖问题
@@ -226,13 +191,8 @@ namespace Runestone.AesirArchitecture
             }
         }
 
-        /// <summary>
-        /// 清空所有回调（域加载初始化与测试用）
-        /// </summary>
-        /// <remarks>
-        /// 此方法在 <see cref="Initialize" /> 中调用，确保域重载后清空旧的回调数据和待处理命令，
-        /// 防止 Disable Domain Reload 模式下残留的静态状态导致回调重复执行或引用已销毁的对象。
-        /// </remarks>
+        // 清空所有回调（域加载初始化与测试用）。在 Initialize 中调用，确保域重载后清空旧的回调数据和待处理命令，
+        // 防止 Disable Domain Reload 模式下残留的静态状态导致回调重复执行或引用已销毁的对象。
         internal static void Reset()
         {
             Hooks.Clear();
@@ -245,20 +205,11 @@ namespace Runestone.AesirArchitecture
             _lastEnsureFrame = -1;
         }
 
-        /// <summary>
-        /// 获取指定阶段的已注册回调数量（测试观察用）
-        /// </summary>
         internal static int GetHookCount(AesirLifecyclePhase phase) =>
             Hooks.TryGetValue(phase, out var list) ? list.Count : 0;
 
-        /// <summary>
-        /// BeforeUpdate 阶段的 PlayerLoop 回调入口，供测试直接触发
-        /// </summary>
         internal static void OnBeforeUpdate() => InvokeHooks(AesirLifecyclePhase.BeforeUpdate);
 
-        /// <summary>
-        /// AfterUpdate 阶段的 PlayerLoop 回调入口，供测试直接触发
-        /// </summary>
         internal static void OnAfterUpdate() => InvokeHooks(AesirLifecyclePhase.AfterUpdate);
 
         static void AddHook(AesirLifecyclePhase phase, Action callback, int order)
@@ -301,9 +252,7 @@ namespace Runestone.AesirArchitecture
             PendingCommands.Clear();
         }
 
-        /// <summary>
-        /// 标记指定阶段的回调列表待重排（去重登记，避免同一阶段重复占位）。
-        /// </summary>
+        // 标记指定阶段的回调列表待重排（去重登记，避免同一阶段重复占位）。
         static void MarkDirty(AesirLifecyclePhase phase)
         {
             _sortDirty = true;
@@ -365,32 +314,16 @@ namespace Runestone.AesirArchitecture
             }
         }
 
-        /// <summary>
-        /// PlayerLoop 子系统 type 标识，在 Update 之前执行
-        /// </summary>
-        /// <remarks>
-        /// 此空结构体仅作为 <c>PlayerLoopSystem.type</c> 的类型标识使用，
-        /// 让 <c>PlayerLoopUtility.ContainsSystem&lt;T&gt;</c> 能够检测自定义子系统是否已注入，
-        /// 避免重复注入。不包含任何运行时逻辑。
-        /// </remarks>
+        // PlayerLoop 系统 type 标识（BeforeUpdate 插入点）：空结构体只作 PlayerLoopSystem.type 的类型标识，
+        // 供 PlayerLoopUtility.ContainsSystem<T>() 检测是否已注入，不含任何运行时逻辑。
         struct AesirScriptRunBeforeUpdate { }
 
-        /// <summary>
-        /// PlayerLoop 子系统 type 标识，在 PostLateUpdate 之后执行
-        /// </summary>
-        /// <remarks>
-        /// 与 <see cref="AesirScriptRunBeforeUpdate" /> 同构的空类型标识，不包含任何运行时逻辑。
-        /// </remarks>
+        // AfterUpdate 插入点的同构空标识，不含任何运行时逻辑。
         struct AesirScriptRunAfterUpdate { }
 
         /// <summary>
         /// 回调条目，记录单个生命周期回调及其排序信息
         /// </summary>
-        /// <remarks>
-        /// <see cref="InsertionIndex" /> 是一个自增的序号，在每次 <c>AddHook</c> 时分配。
-        /// 当多个条目的 <see cref="Order" /> 相同时，使用 <c>InsertionIndex</c> 作为次级排序键，
-        /// 确保相同优先级的回调按注册先后顺序执行，实现稳定排序。
-        /// </remarks>
         struct HookEntry
         {
             public Action Callback;

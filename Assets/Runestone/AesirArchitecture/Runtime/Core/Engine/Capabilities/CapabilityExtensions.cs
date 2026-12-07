@@ -3,31 +3,28 @@ using System;
 namespace Runestone.AesirArchitecture
 {
     /// <summary>
-    /// 能力扩展方法集合
+    /// 能力扩展方法集合。
     /// </summary>
     /// <remarks>
-    /// 能力接口组合模式是本架构角色系统的核心设计。
-    /// <para>
-    /// 角色类型（如 Model、Service、Command、Query 等）通过组合不同的细粒度能力接口
+    /// 角色类型（Model、Service、Command、Query 等）通过组合细粒度能力接口
     /// （<see cref="ICanGetModel" />、<see cref="ICanGetService" />、<see cref="ICanExecuteCommand" />、
-    /// <see cref="ICanExecuteQuery" />）来声明自己可以执行的操作，而非通过继承庞大的基类获得全部权限。
-    /// </para>
+    /// <see cref="ICanExecuteQuery" />）声明自己可执行的操作，而非继承庞大的基类获得全部权限。
     /// <para>
-    /// 本类中的扩展方法通过接口约束（<c>where T : ICanXxx</c>）确保类型安全——
-    /// 只有显式声明了对应能力接口的类型才能调用相应的扩展方法，将访问控制前置到编译期。
+    /// 扩展方法以接口约束（<c>where T : ICanXxx</c>）把访问控制前置到编译期。
+    /// <c>ExecuteCommand</c> / <c>ExecuteQuery</c> 在执行前统一经 <see cref="ICanSetContext.SetContext" />
+    /// 注入当前上下文，使命令与查询在 <c>Execute</c> 内部具备 <c>GetModel</c> / <c>GetService</c> 能力。
     /// </para>
     /// </remarks>
     public static class CapabilityExtensions
     {
         /// <summary>
-        /// 获取已注册的 Model。未注册时由 <see cref="IContext.GetModel{T}" /> 抛出异常；
-        /// 已注册但尚未初始化时，抛出注册顺序错误或循环依赖异常。
+        /// 获取已注册的 Model。
         /// </summary>
         /// <typeparam name="T">要获取的 Model 类型，必须实现 <see cref="IModel" /></typeparam>
-        /// <param name="self">调用方实例，必须已持有有效的上下文引用</param>
         /// <returns>已注册且已初始化完成的 Model 实例</returns>
         /// <exception cref="InvalidOperationException">
-        /// 目标 Model 已注册但尚未初始化时抛出——通常表示注册顺序错误或存在循环依赖，被依赖的 Model 应先注册。
+        /// 未注册时由 <see cref="IContext.GetModel{T}" /> 抛出；已注册但尚未初始化时抛出——注册顺序错误或循环依赖，
+        /// 被依赖的 Model 应先注册。详见异常消息。
         /// </exception>
         public static T GetModel<T>(this ICanGetModel self) where T : class, IModel
         {
@@ -45,19 +42,15 @@ namespace Runestone.AesirArchitecture
         }
 
         /// <summary>
-        /// 获取已注册的 Service。未注册时由 <see cref="IContext.GetService{T}" /> 抛出异常；
-        /// 已注册但尚未初始化时抛出——Service 间依赖为注册顺序问题，
-        /// 手动实现 <see cref="ICanGetService" /> 的 Model 在初始化阶段调用则属两阶段初始化的必然约束。
+        /// 获取已注册的 Service。
         /// </summary>
         /// <typeparam name="T">要获取的 Service 类型，必须实现 <see cref="IService" /></typeparam>
-        /// <param name="self">调用方实例，必须已持有有效的上下文引用</param>
         /// <returns>已注册且已初始化完成的 Service 实例</returns>
         /// <exception cref="InvalidOperationException">
-        /// 目标 Service 已注册但尚未初始化时抛出。可能为 Service 间依赖的注册顺序问题（被依赖者应先注册）；
-        /// 若调用方是自行实现 <see cref="ICanGetService" /> 的 Model 且调用发生在其 <c>OnInitialize</c> 中则属必然——
-        /// 框架按「先全部 Model、后全部 Service」两阶段初始化，Model 阶段任何 Service 都尚未初始化，
-        /// 应延迟到运行期方法调用中获取。注意标准 <see cref="IModel" /> 并不继承 <see cref="ICanGetService" />，
-        /// 故此原因仅对手动补齐该能力的 Model 成立。
+        /// 未注册时由 <see cref="IContext.GetService{T}" /> 抛出；已注册但尚未初始化时抛出——
+        /// Service 间依赖的注册顺序问题（被依赖者应先注册），或手动实现 <see cref="ICanGetService" /> 的 Model
+        /// 在其 <c>OnInitialize</c> 中获取（Model 阶段所有 Service 均未初始化，属两阶段初始化的必然约束）。
+        /// 两种原因的修复方式见异常消息。
         /// </exception>
         public static T GetService<T>(this ICanGetService self) where T : class, IService
         {
@@ -77,34 +70,14 @@ namespace Runestone.AesirArchitecture
             return service;
         }
 
-        /// <summary>
-        /// 执行带参命令
-        /// </summary>
         /// <typeparam name="T">命令类型，必须实现 <see cref="ICommand" /></typeparam>
-        /// <param name="self">调用方实例，必须已持有有效的上下文引用</param>
-        /// <param name="command">要执行的命令实例</param>
-        /// <remarks>
-        /// 执行前经 <see cref="ICanSetContext.SetContext" /> 注入当前上下文，
-        /// 使命令在 <c>Execute</c> 内部具备 <c>GetModel</c> / <c>GetService</c> 能力。
-        /// </remarks>
         public static void ExecuteCommand<T>(this ICanExecuteCommand self, T command) where T : ICommand
         {
             command.SetContext(self.Context);
             command.Execute();
         }
 
-        /// <summary>
-        /// 执行无参命令
-        /// </summary>
-        /// <typeparam name="T">
-        /// 命令类型，必须实现 <see cref="ICommand" /> 并具有无参公共构造函数（<c>new()</c>），
-        /// 因为框架需要通过无参构造创建命令实例
-        /// </typeparam>
-        /// <param name="self">调用方实例，必须已持有有效的上下文引用</param>
-        /// <remarks>
-        /// 执行前经 <see cref="ICanSetContext.SetContext" /> 注入当前上下文，
-        /// 使命令在 <c>Execute</c> 内部具备 <c>GetModel</c> / <c>GetService</c> 能力。
-        /// </remarks>
+        /// <typeparam name="T">命令类型，必须实现 <see cref="ICommand" /> 并有无参构造函数</typeparam>
         public static void ExecuteCommand<T>(this ICanExecuteCommand self) where T : ICommand, new()
         {
             var command = new T();
@@ -112,37 +85,13 @@ namespace Runestone.AesirArchitecture
             command.Execute();
         }
 
-        /// <summary>
-        /// 执行带参查询
-        /// </summary>
-        /// <typeparam name="TResult">查询返回值类型</typeparam>
-        /// <param name="self">调用方实例，必须已持有有效的上下文引用</param>
-        /// <param name="query">要执行的查询实例</param>
-        /// <returns>查询执行结果</returns>
-        /// <remarks>
-        /// 执行前经 <see cref="ICanSetContext.SetContext" /> 注入当前上下文，
-        /// 使查询在 <c>Execute</c> 内部具备 <c>GetModel</c> / <c>GetService</c> 能力。
-        /// </remarks>
         public static TResult ExecuteQuery<TResult>(this ICanExecuteQuery self, IQuery<TResult> query)
         {
             query.SetContext(self.Context);
             return query.Execute();
         }
 
-        /// <summary>
-        /// 执行无参查询
-        /// </summary>
-        /// <typeparam name="TQuery">
-        /// 查询类型，必须实现 <see cref="IQuery{TResult}" /> 并具有无参公共构造函数（<c>new()</c>），
-        /// 因为框架需要通过无参构造创建查询实例
-        /// </typeparam>
-        /// <typeparam name="TResult">查询返回值类型</typeparam>
-        /// <param name="self">调用方实例，必须已持有有效的上下文引用</param>
-        /// <returns>查询执行结果</returns>
-        /// <remarks>
-        /// 执行前经 <see cref="ICanSetContext.SetContext" /> 注入当前上下文，
-        /// 使查询在 <c>Execute</c> 内部具备 <c>GetModel</c> / <c>GetService</c> 能力。
-        /// </remarks>
+        /// <typeparam name="TQuery">查询类型，必须实现 <see cref="IQuery{TResult}" /> 并有无参构造函数</typeparam>
         public static TResult ExecuteQuery<TQuery, TResult>(this ICanExecuteQuery self)
             where TQuery : IQuery<TResult>, new()
         {

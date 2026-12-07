@@ -17,11 +17,6 @@ namespace Runestone.AesirArchitecture
     /// </remarks>
     public sealed class RepeatingTimer : AesirTimer
     {
-        /// <summary>创建一个重复计时器并在同一次调用内开始计时。</summary>
-        /// <param name="interval">两次回调之间的间隔（秒）。零或负值表示每次结算都回调。</param>
-        /// <param name="onTick">每次到期执行的回调。</param>
-        /// <param name="repeatCount">最多执行次数，负数表示无限。</param>
-        /// <param name="unscaled">是否使用不受 <c>Time.timeScale</c> 影响的时间源。</param>
         internal RepeatingTimer(float interval, Action onTick, int repeatCount, bool unscaled) : base(
             interval, repeatCount, onTick, unscaled) { }
 

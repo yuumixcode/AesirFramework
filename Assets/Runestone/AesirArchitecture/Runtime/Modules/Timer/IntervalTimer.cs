@@ -27,11 +27,6 @@ namespace Runestone.AesirArchitecture
         readonly float _interval;
         float _nextIntervalAt;
 
-        /// <summary>创建一个区间计时器并在同一次调用内开始计时。</summary>
-        /// <param name="totalSeconds">总时长（秒），走完即结束。</param>
-        /// <param name="intervalSeconds">触发间隔（秒），必须大于 0。</param>
-        /// <param name="onInterval">每次间隔到点时执行的回调。</param>
-        /// <param name="unscaled">是否使用不受 <c>Time.timeScale</c> 影响的时间源。</param>
         internal IntervalTimer(float totalSeconds, float intervalSeconds, Action onInterval, bool unscaled) :
             base(totalSeconds, -1, onInterval, unscaled)
         {

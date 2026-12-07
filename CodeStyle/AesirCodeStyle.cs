@@ -210,6 +210,14 @@ namespace Runestone.CodeStyle
         /// 显式接口实现上下文注入（<c>IContextHolder.Context</c>、<c>ICanSetContext.SetContext</c>）。
         /// Domain Reload 安全：非泛型静态单例在类内用 <c>[RuntimeInitializeOnLoadMethod(SubsystemRegistration)]</c> 重置；
         /// 泛型类（如 AbstractContext&lt;T&gt;）的 RIOLM 会被 Unity 静默跳过，须通过 <c>ResetStaticsAssistant.Register()</c> 注册重置回调。
+        /// 注释原则：<b>非必要不注释，代码本身即文档</b>。标识符、签名、类型已表达清楚的，不写注释
+        /// （<c>bool Initialized</c> 不需要"是否已初始化"）。
+        /// 只写三类内容：签名看不出的契约（异常、不变量、顺序 / 时序、副作用）、非显然的取舍与代价（性能、为什么不换种写法）、
+        /// 容易踩错的边界（跨域残留、反射耦合、宏导致的构建差异）。
+        /// 接口与实现之间不重复：接口写契约，实现确有额外约束时才写。
+        /// 非公开成员（internal / private）不写 XML 文档注释，存在非显然约束时改用行内 <c>//</c>。
+        /// 不写：签名直译、<c>&lt;param&gt;</c>/<c>&lt;returns&gt;</c> 的参数名转述、语言已保证的事实（bool 的 true/false、
+        /// null、索引越界）、"常见场景 / 典型用法"式教程段落、设计历史（"早期如何、现在如何"）。
         /// </remarks>
         [Serializable]
         public class ArchitectureExample
