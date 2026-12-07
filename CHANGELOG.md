@@ -13,6 +13,14 @@
 - **Binder 编辑器工具链归位编辑器程序集** — `BinderCodeGenerator`、`BinderEditorSettings` 及 `BinderAssistant` 类内编辑器段迁至 `Editor/UI/OdinInspector/Binder/`，重组为编辑器控制器 + Odin AttributeProcessor + Drawer + 编译后回调；运行时 `Runestone.AesirModules.OdinInspector` 只保留 `BinderAssistant` / `BinderTag` / `BinderInfo` 组件骨架与路径工具，随玩家包编译、预制体引用与脚本 GUID 不变。Inspector 内的三个操作按钮、下拉与条件显隐、校验提示、编译后自动挂载与新增组件默认值行为保持；可选后缀列表的编辑入口随骨架属性保留在 Inspector。
 - **InputSystem 可选集成目录归位** — `Runtime/UI/InputSystem/` 移至 `Runtime/Integration/InputSystem/`，与其余可选集成同址；程序集名 `Runestone.AesirModules.InputSystem` 与 `ENABLE_INPUT_SYSTEM` 门控不变。
 
+### Fixed
+
+- **模块重复实例不再连带销毁宿主物体整树** — 宿主 `AesirModules` 与 `SaveModule` 的 Awake 重复实例分支由 `Destroy(gameObject)` 改为 `Destroy(this)`，对齐本包其余五个模块与 RAA 先例：模块组件可能被预放置在用户业务物体上，旧实现会静默销毁用户物体及其脚本与子物体。重复分支同时经日志门面输出编辑器警告（含既有实例与重复物体的层级路径；玩家构建剔除）。新增 PlayMode 回归用例（SaveModule / 宿主各一）与 EditMode 源码守卫（`Destroy(gameObject)` 仅允许面板/窗口销毁契约白名单，防缺陷族复发）。
+
+### Documentation
+
+- **事件类型精确匹配契约明确化** — `Documentation~/event-module.md` 订阅章节新增「类型精确匹配契约」小节：注册表以参数实例运行期类型为键，泛型订阅按声明类型建键，发布派生实例不会命中基类订阅（静默不触发）；基类委托接收需走非泛型订阅（派生实例模板）。`aesir-events` 技能坑位与 references 同步补充该限制。
+
 ## [0.36.2] - 2026-11-27
 
 本包运行时代码无变更。本版本随包 AI 技能扩展 AesirFrameworkGame 升级至 1.6.0，并清理开发仓库中未入库的 Easy Save 3 收费插件本地副本。
