@@ -38,31 +38,25 @@
   `ResetStaticsAssistant`、`MonoLifecycleProxy`、`AesirPlayerLoop`、`PlayerLoopUtility`。
   **RAA Runtime 合计 7026 → 5097 行（−1929 / −27%）**，注释与文档行剩余 1333 行；
   公开 API 签名与运行时行为零变化，文档站 API 页仍未同步重生成。
+- **撤销三项过度防御（审查 A1 / A2 / A3）** — 三项修复防御的是正确用法下不可能发生的场景，改由文档与 fail-fast 承担：
+  - **A1 初始化跨容器收敛**：`Initialize` 恢复为顺序两阶段（先 `InitializePendingModules(_modelLocator)`、
+    后 `InitializePendingModules(_serviceLocator)`，无外层收敛循环），`InitializePendingModules` 恢复返回 `void`。
+    **所有模块注册必须在 `Configure()` 中完成；在模块 `OnInitialize` 中注册新模块不是受支持的场景**
+    （此时 `GetAll()` 快照已取定、`Initialized` 仍为 `false`，落在另一容器的新模块不会被本轮初始化覆盖）。
+  - **A2 批量操作按自报 Count 结算**：`CloneCollection` 恢复 `ICollection<T>.CopyTo` 分支并以源自报 `Count` 结算
+    （集合契约保证 `CopyTo` 写入 `Count` 个元素；租借容量不低于 16）。自报 `Count` 与枚举结果不一致属源集合
+    自身的实现缺陷（调用方错误），框架不为破坏契约的源兜底。
+  - **A3 释放链异常隔离**：`AbstractContext.Dispose` 移除逐模块 `try/catch`、`ExceptionDispatchInfo` 与失败记账，
+    恢复为简单 fail-fast 释放链（收尾不变量 `Initialized = false` / 解除单例缓存仍在 `finally`）；
+    `AbstractSubmodule` 移除公开的 `DisposeFailureModuleKey` 常量、`Disposed` 属性与异常打标 `catch`
+    （保留 `finally` 收尾）。相关回归用例同步删除。
 
 ### Fixed
 
-- **Context 初始化跨容器收敛（审查 A1）** — Service 的 `OnInitialize` 中注册的 Model 落在已关闭的
-  Model 补齐循环之外、永不初始化（违反"新增模块在本次 Initialize 返回前完成初始化"自述契约）。
-  `Initialize` 改为外层跨容器收敛循环（每轮先 Model 后 Service 两个容器都跑，直到都没有新初始化），
-  零新增标志位、不折叠 `Initialized` 语义。回归用例
-  `ContextLifecycleBoundaryTests.Context_Initialize_ServiceRegistersModel_InitializedBeforeReturn`
-  与多层链用例 `Context_Initialize_CrossContainerChain_AllConverge`。
-- **可观察集合批量操作按实际元素结算（审查 A2）** — `CloneCollection` 以源集合自报 `Count` 结算元素数，
-  自报偏大产生幽灵元素（租借数组残留数据）并按幽灵数广播、偏小静默丢弃元素甚至越界。
-  改为逐项物化并按实际写入数结算：源自报 `Count` 仅作初始租借容量提示（自报 0 时从 16 起步——
-  倍增公式对 0 不成立），`ICollection<T>` 分支与枚举分支统一，不再以 `CopyTo` 的自报计数结算
-  （`CopyTo` 不返回实际写入的元素数，只有逐项物化才能拿到真实元素数）。
-  回归用例 `ObservableBatchQuantityTests`（List `AddRange` / `InsertRange`、HashSet `AddRange` / `RemoveRange`，
-  覆盖自报偏大 / 偏小 / 自报 0 三个方向，断言元素数、元素内容与通知数量三者一致）
-  与 `ObservableListTests.AddRange_SourceCountMismatch_SettlesByActualElements`。
-- **释放链异常隔离与子模块收尾（审查 A3）** — 任一模块 `OnDispose` 抛出即中断整条释放链
-  （兄弟模块永不释放、容器不清空），且 `AbstractSubmodule` 异常路径留下"已标记释放却仍持有 Context 图"
-  的孤儿模块。`AbstractContext.Dispose` 改为逐模块隔离异常、遍历全部模块并清空容器后经
-  `ExceptionDispatchInfo` 重抛首个异常（fail-fast，保留原始堆栈与异常类型）；`AbstractSubmodule.Dispose`
-  收尾（断开上下文引用、重置状态）移入 `finally`，`_disposed` 保持前置保幂等。回归用例
-  `ContextLifecycleBoundaryTests.Context_Dispose_ModuleThrows_SiblingsDisposedAndFirstExceptionRethrown`
-  与子模块两例 `Submodule_Dispose_OnDisposeThrows_DetachesContextAndResetsState`、
-  `Submodule_Dispose_RetryAfterThrowingDispose_DoesNotRerunOnDispose`。
+- **子模块释放收尾移入 `finally`（审查 A3）** — `AbstractSubmodule` 异常路径此前留下"已标记释放却仍持有 Context 图"
+  的孤儿模块。`AbstractSubmodule.Dispose` 的收尾（断开上下文引用、重置 `Initialized`）移入 `finally`，
+  `_disposed` 保持前置保幂等。回归用例 `ContextLifecycleBoundaryTests.Submodule_Dispose_OnDisposeThrows_DetachesContextAndResetsState`
+  与 `Submodule_Dispose_RetryAfterThrowingDispose_DoesNotRerunOnDispose`。
 
 ## [0.36.2] - 2026-11-27
 
