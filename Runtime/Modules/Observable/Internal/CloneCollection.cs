@@ -7,16 +7,10 @@ using System.Runtime.CompilerServices;
 
 namespace Runestone.AesirArchitecture.Internal
 {
-    /// <summary>
-    /// 只读克隆集合：把源序列物化为租借数组的临时快照，
-    /// 供批量操作在写入自身前先完成拷贝（如源序列传入集合自身时避免"枚举中修改"异常）。
-    /// </summary>
-    /// <typeparam name="T">元素类型。</typeparam>
-    /// <remarks>
-    /// 数组经 <see cref="ArrayPool{T}.Shared" /> 租借、<see cref="Dispose" /> 时归还；
-    /// 上游 Cysharp.ObservableCollections 经 CollectionsMarshal 零拷贝取 <see cref="List{T}" /> 内部数组，
-    /// Unity netstandard2.1 参考程序集无该 API，本项目以逐项物化作语义等价的降级实现。
-    /// </remarks>
+    // 只读克隆集合：把源序列物化为租借数组的临时快照，供批量操作在写入自身前先完成拷贝
+    // （如源序列传入集合自身时避免"枚举中修改"异常）。数组经 ArrayPool<T>.Shared 租借、Dispose 时归还；
+    // 上游 Cysharp.ObservableCollections 经 CollectionsMarshal 零拷贝取 List<T> 内部数组，
+    // Unity netstandard2.1 参考程序集无该 API，本项目以逐项物化作语义等价的降级实现。
     internal struct CloneCollection<T> : IDisposable
     {
         T[]? array;
@@ -33,46 +27,33 @@ namespace Runestone.AesirArchitecture.Internal
         public IEnumerable<T> AsEnumerable() => new EnumerableCollection(array, length);
 
         /// <summary>
-        /// 从可枚举源物化克隆。源可提供非枚举计数（<c>TryGetNonEnumeratedCount</c>）时按计数一次性租借，
-        /// 否则从 16 起步倍增扩容。
+        /// 从可枚举源物化克隆。源可提供非枚举计数（<c>TryGetNonEnumeratedCount</c>）时按该计数预租数组，
+        /// 否则从 16 起步倍增扩容；元素数一律按实际物化计数结算。
         /// </summary>
+        /// <remarks>
+        /// 源自报的 Count 只作容量提示，不作结算依据：集合实现可能自报数与枚举结果不一致
+        /// （<see cref="ICollection{T}" /> 与 <see cref="IReadOnlyCollection{T}" /> 均可能如此）。
+        /// 按自报数结算会凭空产生 default(T) 幽灵元素（租借数组里的残留数据）或静默丢弃元素，
+        /// 并让逐项通知的数量与实际变更元素数脱节。
+        /// 故无论源是否实现 <see cref="ICollection{T}" /> 都逐项物化并按实际写入数结算——
+        /// <see cref="ICollection{T}.CopyTo" /> 不返回实际写入的元素数，只有逐项物化才能拿到真实元素数。
+        /// </remarks>
         /// <param name="source">要克隆的源序列。</param>
         public CloneCollection(IEnumerable<T> source)
         {
-            if (source.TryGetNonEnumeratedCount(out var count))
+            // 自报数只决定初始租借容量；自报 0 时同样从 16 起步（预租容量恒 ≥ 16）
+            var capacity = source.TryGetNonEnumeratedCount(out var count) ? count : 16;
+            var array = ArrayPool<T>.Shared.Rent(capacity > 0 ? capacity : 16);
+
+            var i = 0;
+            foreach (var item in source)
             {
-                var array = ArrayPool<T>.Shared.Rent(count);
-
-                if (source is ICollection<T> c)
-                {
-                    c.CopyTo(array, 0);
-                }
-                else
-                {
-                    var i = 0;
-                    foreach (var item in source)
-                    {
-                        array[i++] = item;
-                    }
-                }
-
-                this.array = array;
-                length = count;
+                TryEnsureCapacity(ref array, i);
+                array[i++] = item;
             }
-            else
-            {
-                var array = ArrayPool<T>.Shared.Rent(16);
 
-                var i = 0;
-                foreach (var item in source)
-                {
-                    TryEnsureCapacity(ref array, i);
-                    array[i++] = item;
-                }
-
-                this.array = array;
-                length = i;
-            }
+            this.array = array;
+            length = i;
         }
 
         /// <summary>
@@ -96,20 +77,22 @@ namespace Runestone.AesirArchitecture.Internal
         /// <summary>
         /// 租借数组不足以容纳下一元素时倍增换租（旧数组归还池）。
         /// </summary>
+        /// <remarks>
+        /// 预租已保证数组长度 ≥ 16，但倍增公式对 0 不成立（0 × 2 = 0，租到的仍是空数组），
+        /// 故 <paramref name="index" /> 为 0 时从 16 起步。
+        /// </remarks>
         static void TryEnsureCapacity(ref T[] array, int index)
         {
             if (array.Length == index)
             {
-                var newArray = ArrayPool<T>.Shared.Rent(index * 2);
+                var newArray = ArrayPool<T>.Shared.Rent(index == 0 ? 16 : index * 2);
                 Array.Copy(array, newArray, index);
                 ArrayPool<T>.Shared.Return(array, RuntimeHelpers.IsReferenceOrContainsReferences<T>());
                 array = newArray;
             }
         }
 
-        /// <summary>
-        /// 归还租借数组；重复调用幂等。
-        /// </summary>
+        // 归还租借数组；重复调用幂等。
         public void Dispose()
         {
             if (array != null)
@@ -145,16 +128,14 @@ namespace Runestone.AesirArchitecture.Internal
                 }
             }
 
-            /// <summary>已物化的元素数。</summary>
             public int Count => count;
 
-            /// <summary>固定为只读。</summary>
             public bool IsReadOnly => true;
 
-            /// <summary>不支持——克隆为只读快照。</summary>
+            // 不支持——克隆为只读快照。
             public void Add(T item) => throw new NotSupportedException();
 
-            /// <summary>不支持——克隆为只读快照。</summary>
+            // 不支持——克隆为只读快照。
             public void Clear() => throw new NotSupportedException();
 
             /// <summary>
@@ -163,10 +144,8 @@ namespace Runestone.AesirArchitecture.Internal
             /// </summary>
             public bool Contains(T item) => Array.IndexOf(array, item, 0, count) >= 0;
 
-            /// <summary>拷贝已物化区间到目标数组。</summary>
             public void CopyTo(T[] dest, int destIndex) => Array.Copy(array, 0, dest, destIndex, count);
 
-            /// <summary>按序枚举已物化区间。</summary>
             public IEnumerator<T> GetEnumerator()
             {
                 for (var i = 0; i < count; i++)
@@ -175,7 +154,7 @@ namespace Runestone.AesirArchitecture.Internal
                 }
             }
 
-            /// <summary>不支持——克隆为只读快照。</summary>
+            // 不支持——克隆为只读快照。
             public bool Remove(T item) => throw new NotSupportedException();
 
             IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
