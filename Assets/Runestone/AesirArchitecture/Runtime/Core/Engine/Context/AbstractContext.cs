@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Runtime.ExceptionServices;
 
 namespace Runestone.AesirArchitecture
 {
@@ -216,10 +215,9 @@ namespace Runestone.AesirArchitecture
         /// <see cref="OnDispose" />——它是本类唯一的释放定制点。
         /// </para>
         /// <para>
-        /// <b>异常安全</b>：释放链路逐模块隔离异常——任一模块的 <c>Dispose</c>（或本类的 <see cref="OnDispose" />）
-        /// 抛出都不中断其余模块的释放：全部 Service 与 Model 都被尝试释放、两个容器都被清空，
-        /// 随后经 <see cref="ExceptionDispatchInfo" /> 重抛首个异常（保留原始堆栈与异常类型，fail-fast 不吞异常）。
-        /// 收尾不变量放在 <c>finally</c> 中执行——置 <c>Initialized</c> 为 <c>false</c> 并解除单例缓存。
+        /// <b>异常安全</b>：释放链路（<see cref="OnDispose" /> 与各模块的 <c>Dispose</c>，例如访问已被
+        /// 上一局销毁的 MonoBehaviour）抛出的异常照旧向上传播（fail-fast），但收尾不变量放在
+        /// <c>finally</c> 中执行——置 <c>Initialized</c> 为 <c>false</c> 并解除单例缓存。
         /// 否则异常会让 <see cref="Instance" /> 长期指向半释放的上下文，且 <see cref="Initialize" />
         /// 因 <c>Initialized</c> 早退而永不重建（与静态重置回调"先摘单例再释放"的硬化同构）。
         /// </para>
@@ -233,55 +231,21 @@ namespace Runestone.AesirArchitecture
 
             try
             {
-                // 逐模块隔离异常：每个模块的释放结果独立记账——失败被单独记录（含模块类型名），
-                // 首个异常在全部模块都尝试释放之后重抛（fail-fast 不吞异常）
-                Exception firstException = null;
-
-                try
-                {
-                    OnDispose();
-                }
-                catch (Exception e)
-                {
-                    firstException = e;
-                    LogDisposeFailure(GetType().Name, "Context", e);
-                }
+                OnDispose();
 
                 foreach (var service in _serviceLocator.GetAll().Reverse())
                 {
-                    try
-                    {
-                        service.Dispose();
-                    }
-                    catch (Exception e)
-                    {
-                        firstException ??= e;
-                        LogDisposeFailure(service.GetType().Name, "Service", e);
-                    }
+                    service.Dispose();
                 }
 
                 foreach (var model in _modelLocator.GetAll().Reverse())
                 {
-                    try
-                    {
-                        model.Dispose();
-                    }
-                    catch (Exception e)
-                    {
-                        firstException ??= e;
-                        LogDisposeFailure(model.GetType().Name, "Model", e);
-                    }
+                    model.Dispose();
                 }
 
                 // 经 IDisposable 契约清空容器（实现内为 Clear，语义见 IGenericLocator{T}）
                 _serviceLocator.Dispose();
                 _modelLocator.Dispose();
-
-                if (firstException != null)
-                {
-                    // 保留原始堆栈与异常类型，调用方按具体类型 catch 不受影响
-                    ExceptionDispatchInfo.Capture(firstException).Throw();
-                }
             }
             finally
             {
@@ -321,21 +285,6 @@ namespace Runestone.AesirArchitecture
 
         internal IEnumerable<IService> GetAllServices() => _serviceLocator.GetAll();
 
-        // 记录单个模块的释放失败：把模块类型名写入异常 Data（随异常实例传播，不改类型与堆栈）供 catch 方识别，
-        // 并输出含模块名的 Error 日志。用不带 [Conditional] 的 LogError——模块释放失败意味着资源清理未完整执行，
-        // 属正式构建也需可见的真实故障。本方法只负责记账，异常本身仍由 Dispose 在全部模块释放完成后重抛。
-        static void LogDisposeFailure(string moduleTypeName, string moduleKind, Exception exception)
-        {
-            // 异常对象上打标记：日志之外，catch 到异常的调用方也能识别是哪个模块失败
-            // （Data 字典随异常实例一起传播，不改变异常类型与原始堆栈）
-            exception.Data[AbstractSubmodule.DisposeFailureModuleKey] = moduleTypeName;
-
-            AesirArchitectureDebug.LogError(
-                $"[Context] 释放 {moduleKind} [{moduleTypeName}] 失败：" +
-                $"{exception.GetType().Name}: {exception.Message}。" +
-                "其余模块继续释放，该异常将在全部模块释放完成后重新抛出。");
-        }
-
         // 动态替换已注册模块时输出 Warning：替换本身是合法操作（测试 / 调试用途），仅提示旧实例被 Dispose 后
         // 其上的订阅（MiniEvent / ObservableValue 等）仍指向旧实例，调用方需自查是否要重新订阅。
         static void LogReplacementWarning(string moduleKind, string keyName)
@@ -373,11 +322,9 @@ namespace Runestone.AesirArchitecture
         /// 被依赖的模块先注册，否则运行时经 <c>GetModel</c> / <c>GetService</c> 获取未注册模块会抛出异常。
         /// </para>
         /// <para>
-        /// <b>初始化期注册</b>：模块的 <c>OnInitialize</c> 中注册新模块时，<c>GetAll()</c> 的快照已经取定，
-        /// 新模块不在本轮快照内；此时 <c>Initialized</c> 仍为 <c>false</c>，故注册不会触发即时初始化。
-        /// 每个容器以「重复取快照直到没有未初始化模块」补齐；外层循环每轮跑两个容器（先 Model 后 Service）
-        /// 直到两者都没有新初始化——覆盖跨容器注册（如 Service 阶段注册 Model），保证新增模块在本次
-        /// <see cref="Initialize" /> 返回前完成初始化且不重复初始化。
+        /// <b>注册一律在 <see cref="Configure" /> 中完成</b>：模块的 <c>OnInitialize</c> 中注册新模块不在支持范围内——
+        /// 此时 <c>GetAll()</c> 的快照已经取定、<c>Initialized</c> 仍为 <c>false</c>（注册不触发即时初始化），
+        /// 落在另一容器的新模块不会被本轮初始化覆盖。请把所有注册提前到 <see cref="Configure" />。
         /// </para>
         /// <para>
         /// 初始化过程中抛出的异常直接向上传播，不做回滚——初始化失败属启动期编程错误，应修复根因（见 <see cref="Instance" /> 备注）。
@@ -393,35 +340,23 @@ namespace Runestone.AesirArchitecture
             Configure();
 
             // 先全部 Model、后全部 Service 的两阶段顺序；各阶段内部按注册顺序初始化。
-            // 外层跨容器收敛：OnInitialize 中注册的新模块可能落在另一容器（如 Service 阶段注册 Model），
-            // 单容器自身的补齐循环覆盖不到，故每轮两个容器都跑、直到都没有新初始化为止。
-            // 两个容器必须都执行，不得短路（|| 会跳过 Service 初始化）。
-            while (true)
-            {
-                var modelsInitialized = InitializePendingModules(_modelLocator);
-                var servicesInitialized = InitializePendingModules(_serviceLocator);
-                if (!modelsInitialized && !servicesInitialized)
-                {
-                    break;
-                }
-            }
+            InitializePendingModules(_modelLocator);
+            InitializePendingModules(_serviceLocator);
 
             Initialized = true;
         }
 
         /// <summary>
-        /// 初始化容器内所有尚未初始化的模块，按注册顺序；补齐轮次语义见 <see cref="Initialize" /> 的「初始化期注册」。
+        /// 初始化容器内所有尚未初始化的模块，按注册顺序。
         /// </summary>
         /// <typeparam name="TBase">容器元素类型，须具备初始化契约</typeparam>
         /// <param name="locator">目标容器（Model 容器或 Service 容器）</param>
-        /// <returns>本次调用是否初始化过任何模块（供外层跨容器收敛循环判定）</returns>
-        static bool InitializePendingModules<TBase>(IGenericLocator<TBase> locator)
+        static void InitializePendingModules<TBase>(IGenericLocator<TBase> locator)
             where TBase : class, ICanInitialize
         {
-            var initializedAny = false;
             while (true)
             {
-                var roundAny = false;
+                var initializedAny = false;
                 foreach (var module in locator.GetAll())
                 {
                     if (module.Initialized)
@@ -430,15 +365,13 @@ namespace Runestone.AesirArchitecture
                     }
 
                     module.Initialize();
-                    roundAny = true;
+                    initializedAny = true;
                 }
 
-                if (!roundAny)
+                if (!initializedAny)
                 {
-                    return initializedAny;
+                    return;
                 }
-
-                initializedAny = true;
             }
         }
 
