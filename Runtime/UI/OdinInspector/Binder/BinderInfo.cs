@@ -18,9 +18,7 @@ namespace Runestone.AesirModules
     [Serializable]
     public class BinderInfo
     {
-        /// <summary>
-        /// 被绑定组件所在的 GameObject 引用。
-        /// </summary>
+        /// <summary>被绑定组件所在的 GameObject 引用。</summary>
 #if UNITY_EDITOR && ODIN_INSPECTOR
         [TableColumnWidth(160)]
         [LabelText("物体")]
@@ -59,38 +57,23 @@ namespace Runestone.AesirModules
 #endif
         public string HierarchyPath;
 
-        /// <summary>
-        /// 供序列化创建实例使用的无参构造。
-        /// </summary>
+        /// <summary>供序列化创建实例使用的无参构造。</summary>
         public BinderInfo() { }
 
-        /// <summary>
-        /// 由 <see cref="BinderAssistant" /> 扫描 <see cref="BinderTag" /> 时构造，自动计算路径并生成默认字段名。
-        /// </summary>
+        /// <summary>由 <see cref="BinderAssistant" /> 扫描 <see cref="BinderTag" /> 时构造，自动计算路径并生成默认字段名。</summary>
         public BinderInfo(BinderAssistant assistant, BinderTag tagObj)
         {
             LabelObj = tagObj.SelfObj;
 #if UNITY_EDITOR && ODIN_INSPECTOR
-            // 默认字段名由编辑器程序集中的代码生成器合成，Player 构建不参与
             DefaultFieldName();
 #endif
             UpdatePath(assistant);
         }
 
-        /// <summary>
-        /// 将字段名重置为默认值: 「物体名_类型简称」的 camelCase 形式（如 <c>playButton_Button</c>）。
-        /// 可能与其他单元重名，重名会在校验时报错。
-        /// <para>
-        /// 仅编辑器可用：依赖运行时可见程序集 <c>Runestone.AesirModules.OdinInspector</c> 内、
-        /// 由 <c>#if UNITY_EDITOR</c> 收拢的代码生成器。
-        /// </para>
-        /// </summary>
 #if UNITY_EDITOR && ODIN_INSPECTOR
-        public void DefaultFieldName()
-        {
-            var objectName = LabelObj ? LabelObj.name : "Element";
-            FieldName = BinderCodeGenerator.ComposeDefaultFieldName(objectName, ComponentFullName);
-        }
+        /// <summary>重置为默认字段名：由编辑器程序集的生成器合成（经委托桥）。</summary>
+        public void DefaultFieldName() =>
+            BinderAssistant.BinderEditorHooks.ComposeDefaultFieldName?.Invoke(this);
 #endif
 
         /// <summary>
@@ -109,11 +92,8 @@ namespace Runestone.AesirModules
                 BinderHierarchyUtility.GetRelativePath(assistant.HierarchyPath, tag.HierarchyPath);
         }
 
-        /// <summary>
-        /// 获取 <see cref="LabelObj" /> 上可绑定的组件类型下拉列表（含 GameObject 自身）。
-        /// 仅编辑器可用（返回 Odin 的 <c>ValueDropdownList</c>）。
-        /// </summary>
 #if UNITY_EDITOR && ODIN_INSPECTOR
+        /// <summary>获取 <see cref="LabelObj" /> 上可绑定的组件类型下拉列表（含 GameObject 自身）。</summary>
         ValueDropdownList<string> GetTypesString()
         {
             var list = new ValueDropdownList<string>();

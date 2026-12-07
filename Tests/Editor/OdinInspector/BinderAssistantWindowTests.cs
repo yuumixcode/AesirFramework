@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using NUnit.Framework;
+using Runestone.AesirModules.Editor.OdinInspector;
 using UnityEngine;
 
 namespace Runestone.AesirModules.Tests.Editor
@@ -62,7 +62,7 @@ namespace Runestone.AesirModules.Tests.Editor
         {
             var host = new GameObject("BaseTypeHost");
             var assistant = CreateAssistant(host);
-            var values = new HashSet<string>(assistant.GetBaseTypes().Select(item => item.Value));
+            var values = new HashSet<string>(BinderEditorDropdowns.GetBaseTypes().Select(item => item.Value));
 
             Assert.IsTrue(values.Contains(typeof(AesirBaseWindow).FullName), "基类下拉应包含 AesirBaseWindow");
             Assert.IsTrue(values.Contains("Runestone.AesirModules.AesirBaseWindowView<T>"),
@@ -76,21 +76,20 @@ namespace Runestone.AesirModules.Tests.Editor
         [Test]
         public void GetBaseTypes_WindowGenericBase_TriggersContextDropdownFlag()
         {
-            // 经反射驱动 IsAesirGenericUiBase：窗口泛型基类应与面板泛型基类同样触发「Context 类型」下拉
+            // 窗口泛型基类应与面板泛型基类同样触发「Context 类型」下拉
             var host = new GameObject("GenericHost");
             var assistant = CreateAssistant(host);
             assistant.BaseType = "Runestone.AesirModules.AesirBaseWindowView<T>";
 
-            var property = typeof(BinderAssistant).GetProperty("IsAesirGenericUiBase",
-                BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.IsNotNull(property, "IsAesirGenericUiBase 应存在（私有属性）");
-            Assert.IsTrue((bool)property.GetValue(assistant), "窗口泛型基类应触发 Context 下拉");
+            Assert.IsTrue(BinderEditorDropdowns.IsAesirGenericUiBase(assistant),
+                "窗口泛型基类应触发 Context 下拉");
 
             assistant.BaseType = "Runestone.AesirModules.AesirBaseWindowViewController<T>";
-            Assert.IsTrue((bool)property.GetValue(assistant), "窗口 ViewController 泛型基类同样应触发");
+            Assert.IsTrue(BinderEditorDropdowns.IsAesirGenericUiBase(assistant),
+                "窗口 ViewController 泛型基类同样应触发");
 
             assistant.BaseType = typeof(MonoBehaviour).FullName;
-            Assert.IsFalse((bool)property.GetValue(assistant), "非泛型基类不应触发");
+            Assert.IsFalse(BinderEditorDropdowns.IsAesirGenericUiBase(assistant), "非泛型基类不应触发");
             Object.DestroyImmediate(host);
         }
     }

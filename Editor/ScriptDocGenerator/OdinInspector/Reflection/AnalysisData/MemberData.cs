@@ -76,14 +76,14 @@ namespace Runestone.AesirModules.ScriptDocGenerator
     /// <remarks>
     /// 本类持有六个注释解析委托（<c>SummaryResolver</c> / <c>ParamSummariesResolver</c> /
     /// <c>ReturnsSummaryResolver</c> / <c>RemarksResolver</c> / <c>ValueResolver</c> / <c>TypeParamsResolver</c>）：
-    /// 它们由编辑器侧 <c>SourceSummaryInitializer</c>（<c>[InitializeOnLoad]</c>，整文件 <c>#if UNITY_EDITOR</c>）
-    /// 在程序集加载时注入源文件解析实现，字段初值只是玩家运行时的兜底实现。
+    /// 它们由同程序集的 <c>SourceSummaryInitializer</c>（<c>[InitializeOnLoad]</c>，整文件 <c>#if UNITY_EDITOR</c>）
+    /// 在编辑器程序集加载时注入源文件解析实现，字段初值只是注入完成前的兜底实现。
     /// <para>
     /// 因此**有意不纳入 <c>RuntimeInitializeOnLoadMethod</c> 静态重置**：Play 期没有任何写入点，
     /// 不满足「Play 会写脏」这一前提；而关闭域重载时保留下来的恰是注入后的正确实现，
     /// 若在 Play 入口复位成兜底实现，注入方（<c>[InitializeOnLoad]</c>）不会随之重跑，
     /// 会让 ScriptDocGenerator 在后续编辑模式下静默降级（XML 注释解析全部失效、不报错），
-    /// 直到下一次真正的域重载才恢复——比不复位危险得多。玩家构建里注入器整体不存在，复位本就是空操作。
+    /// 直到下一次真正的域重载才恢复——比不复位危险得多。本程序集仅编辑器存在，不进玩家构建。
     /// </para>
     /// </remarks>
     [Serializable]

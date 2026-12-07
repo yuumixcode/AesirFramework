@@ -310,8 +310,7 @@ public interface IUIAssetLoader
 - **Binder 仅服务编辑期构建**：绑定在「生成脚本 → 编译后自动挂载」时经 `BindComponents()` 完成并写入 prefab
   序列化数据；运行时 `AddComponent` 动态创建的面板/窗口不做自动绑定（无运行时重绑兜底）。
 - **Binder 生成产物使用 Odin 特性**：生成字段的分组展示（`TitleGroup`）与 `IComponentBinder` 接口位于 Odin
-  程序集——使用 Binder 的前提是项目已安装 Odin Inspector（与 UI 模块核心「Odin 可选」的边界不同，Binder 全家桶整体在
-  Odin 程序集内）。
+  程序集——使用 Binder 的前提是项目已安装 Odin Inspector（与 UI 模块核心「Odin 可选」的边界不同）。Binder 的组件骨架（`BinderAssistant` / `BinderTag` / `BinderInfo`）在全平台的 `Runestone.AesirModules.OdinInspector`，随玩家包编译；代码生成、校验与 Inspector 工具链在仅编辑器的 `Runestone.AesirModules.Editor.OdinInspector`，不进玩家包。
 - **不做**：面板/窗口导航栈与返回、SmartShowHide 伪隐藏（下期候选，见 CHANGELOG「Planned」节）、异步加载接口、层扩展配置、per-panel
   Canvas 选项。
 

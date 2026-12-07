@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using Runestone.AesirArchitecture;
+using Runestone.AesirModules.Editor.OdinInspector;
 using UnityEngine;
 
 namespace Runestone.AesirModules.Tests.Editor
@@ -43,7 +44,7 @@ namespace Runestone.AesirModules.Tests.Editor
         {
             _probe = new GameObject("BinderContextSelectorProbe");
             var assistant = _probe.AddComponent<BinderAssistant>();
-            var choices = assistant.GetContextTypeChoices();
+            var choices = BinderEditorDropdowns.GetContextTypeChoices();
             var values = new HashSet<string>();
             foreach (var item in choices)
             {
