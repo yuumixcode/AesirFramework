@@ -9,20 +9,20 @@ description: "Runestone.AesirModules.ScriptDocGenerator.PropertyData 的 API 文
 
     - **种类:** `class`
     - **命名空间:** `Runestone.AesirModules.ScriptDocGenerator`
-    - **程序集:** `Runestone.AesirModules.OdinInspector`
+    - **程序集:** `Runestone.AesirModules.Editor.OdinInspector`
 
 **继承链:** `System.Object` → `Runestone.AesirModules.ScriptDocGenerator.MemberData` → `PropertyData`
 
-**实现接口:** `Runestone.AesirModules.ScriptDocGenerator.IPropertyData`，`Runestone.AesirModules.ScriptDocGenerator.IDerivedMemberData`，`Runestone.AesirModules.ScriptDocGenerator.IMemberData`
+**实现接口:** `Runestone.AesirModules.ScriptDocGenerator.IDerivedMemberData`，`Runestone.AesirModules.ScriptDocGenerator.IMemberData`，`Runestone.AesirModules.ScriptDocGenerator.IPropertyData`
 
 ## 声明
 
 ``` csharp
 [Serializable]
 public class PropertyData : Runestone.AesirModules.ScriptDocGenerator.MemberData, 
-Runestone.AesirModules.ScriptDocGenerator.IPropertyData, 
 Runestone.AesirModules.ScriptDocGenerator.IDerivedMemberData, 
-Runestone.AesirModules.ScriptDocGenerator.IMemberData
+Runestone.AesirModules.ScriptDocGenerator.IMemberData, 
+Runestone.AesirModules.ScriptDocGenerator.IPropertyData
 ```
 
 属性解析数据类，用于存储属性的解析数据

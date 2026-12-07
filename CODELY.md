@@ -237,7 +237,7 @@ public class HUDContext : AbstractContext<HUDContext>
 - **`UIRoot`** — 构建四层 Canvas 层级；层 Canvas / UICamera / EventSystem 为序列化引用持久化（`UICanvasConfigSO`）。
   - **世界空间 UI Canvas 预设** — `WorldSpaceUICanvas`（Add Component → Aesir Modules → UI）：`RenderMode.WorldSpace` + RectTransform/CanvasScaler/GraphicRaycaster 自动接线，默认 sortingOrder 450（面板层 100–400 与窗口 ≥500 之间）；`FollowTarget`（空=跟随父级）+ `PositionOffset` + `FaceCamera`/`Billboard` 控制跟随与朝向，子树归入 UI 层(5)；`UIRoot.CreateWorldSpaceCanvas(target, name, config)` 运行时创建。世界空间配置走独立链（组件 → `UIRoot.WorldSpaceCanvasConfig` → `UICanvasConfigSO.CreateWorldSpaceDefault()`），**不进 UIModule 注册表 / 蒙版调度**，生命周期随场景宿主。Odin 侧配置经 `WorldSpaceUICanvasAttributeProcessor`。
 - **`IUIAssetLoader` / `ResourcesUILoader`** — 可插拔资源加载，**同步契约**（Addressables 需预加载后同步返回）；`RegisterAssetLoader` 替换。
-- **`BinderAssistant` / `BinderTag`**（Odin 程序集）— UI 元素绑定系统 + 代码生成；窗口感知，根节点带 Canvas 时默认 `Window` 后缀与 `AesirBaseWindow` 基类。生成脚本为 partial + 「同一脚本增量」模式，只替换「绑定字段」region。
+- **`BinderAssistant` / `BinderTag`**（运行时 Odin 程序集；编辑器工具链在编辑器 Odin 程序集）— UI 元素绑定系统 + 代码生成；窗口感知，根节点带 Canvas 时默认 `Window` 后缀与 `AesirBaseWindow` 基类。生成脚本为 partial + 「同一脚本增量」模式，只替换「绑定字段」region。
 - 已知契约：`OnClose` 只在受控销毁路径（Hide + DestroyOnHide）调用，**外部销毁只有 `OnDestroy`** → 解绑逻辑放 `OnDestroy`。同基类类型重复 Show 报错；Hide/Get 未命中给 Warning；缺层 fail-fast。
 
 ### 事件模块（`Runtime/Events`）
@@ -267,7 +267,7 @@ public class HUDContext : AbstractContext<HUDContext>
 
 ### 脚本文档生成（需 Odin）
 
-`Runtime/ScriptDocGenerator/OdinInspector` + `Editor/ScriptDocGenerator/OdinInspector`（经 asmref 汇入 Odin 程序集）。反射生成结构化 API 文档（增量保留 `## Additional Notes`）+ Summary 双向同步工具。静态入口 `ScriptDocGeneratorAPI`（`GenerateDocsForType/ForTypes/ForAssembly/ForFolder`，`settings == null` 用 Default，`outputFolder == null` 用项目根 `ScriptDocGenerator/`；全程无弹窗）。菜单：`Tools → Aesir → Modules → Script Doc Generator`。Summary 工具的权威源是 `[Summary]` 特性。资产标记与面板资源落在 `Assets/Editor Default Resources/Script Doc Generator/`。
+`Runtime/ScriptDocGenerator/OdinInspector/Attributes`（标注特性，运行时 Odin 程序集）+ `Editor/ScriptDocGenerator/OdinInspector`（反射分析层与编辑器工具，编辑器 Odin 程序集）。反射生成结构化 API 文档（增量保留 `## Additional Notes`）+ Summary 双向同步工具。静态入口 `ScriptDocGeneratorAPI`（`GenerateDocsForType/ForTypes/ForAssembly/ForFolder`，`settings == null` 用 Default，`outputFolder == null` 用项目根 `ScriptDocGenerator/`；全程无弹窗）。菜单：`Tools → Aesir → Modules → Script Doc Generator`。Summary 工具的权威源是 `[Summary]` 特性。资产标记与面板资源落在 `Assets/Editor Default Resources/Script Doc Generator/`。
 
 ### 依赖补全（`Editor/Bootstrap`）
 
@@ -302,16 +302,16 @@ public class HUDContext : AbstractContext<HUDContext>
 
 宿主工程的游戏案例程序集不在此表：`PlaneWar.Mono`（`Assets/PlaneWar/Scripts/Mono/`，命名空间 `PlaneWar`，`autoReferenced: false`），正常编译进玩家构建、不经示例的构建剔除。
 
-### RAM（17 个 asmdef + 7 个 asmref）
+### RAM（17 个 asmdef + 8 个 asmref）
 
 | 程序集 | 锚点路径 | 说明 |
 |---|---|---|
 | `Runestone.AesirModules` | `Runtime/` | 核心运行时（引用 RAA）；Common/Audio/Events/Scene/UI 汇入 |
-| `Runestone.AesirModules.OdinInspector` | `Runtime/Integration/OdinInspector/` | Binder 全家桶（`ODIN_INSPECTOR`）；`Runtime/UI/OdinInspector`、`Runtime/ScriptDocGenerator/OdinInspector` 经 asmref 汇入 |
+| `Runestone.AesirModules.OdinInspector` | `Runtime/Integration/OdinInspector/` | 全平台 + `ODIN_INSPECTOR`：Binder 组件骨架（`Runtime/UI/OdinInspector`）、SDG 标注特性（`Runtime/ScriptDocGenerator/OdinInspector/Attributes`）、`OdinSaveSerializer`（`Runtime/Save/OdinInspector`）经 asmref 汇入；纯编辑器代码不在此程序集 |
 | `Runestone.AesirModules.UniTask` | `Runtime/Integration/UniTask/` | `defineConstraints: AESIR_MODULES_UNITASK` + versionDefines `com.cysharp.unitask` |
-| `Runestone.AesirModules.InputSystem` | `Runtime/UI/InputSystem/` | `ENABLE_INPUT_SYSTEM`，可选 |
+| `Runestone.AesirModules.InputSystem` | `Runtime/Integration/InputSystem/` | `ENABLE_INPUT_SYSTEM`，可选 |
 | `Runestone.AesirModules.Editor` | `Editor/` | 核心编辑器 |
-| `Runestone.AesirModules.Editor.OdinInspector` | `Editor/Integration/OdinInspector/` | UI/Scene/ScriptDocGenerator/Audio 的 `OdinInspector/` 经 asmref 汇入 |
+| `Runestone.AesirModules.Editor.OdinInspector` | `Editor/Integration/OdinInspector/` | 仅编辑器 + `ODIN_INSPECTOR`：UI/Scene/Audio 的 `OdinInspector/`、Binder 编辑器工具链（`Editor/UI/OdinInspector/Binder`）、SDG 反射分析层（`Editor/ScriptDocGenerator/OdinInspector/Reflection`）经 asmref 汇入 |
 | `Runestone.AesirModules.Editor.Addressables` | `Editor/Integration/Addressables/` | `AESIR_MODULES_ADDRESSABLES`；`Editor/Scene/Addressables` 经 asmref 汇入 |
 | `Runestone.AesirModules.Editor.Bootstrap` | `Editor/Bootstrap/` | **零引用** |
 | `Runestone.AesirModules.Tests.Editor` | `Tests/Editor/` | EditMode（基线，不得加 `ODIN_INSPECTOR` 门控） |
@@ -322,7 +322,7 @@ public class HUDContext : AbstractContext<HUDContext>
 | `Runestone.AesirModules.Samples.Audio.BasicUsage` | `Samples/Audio/01_BasicUsage/` | 同上 |
 | `Runestone.AesirModules.Samples.UI.BasicUsage` | `Samples/UI/01_BasicUsage/` | 同上 |
 
-asmref：`Editor/Audio/OdinInspector`、`Editor/Scene/Addressables`、`Editor/Scene/OdinInspector`、`Editor/ScriptDocGenerator/OdinInspector`、`Editor/UI/OdinInspector`、`Runtime/ScriptDocGenerator/OdinInspector`、`Runtime/UI/OdinInspector`。
+asmref：`Editor/Audio/OdinInspector`、`Editor/Scene/Addressables`、`Editor/Scene/OdinInspector`、`Editor/ScriptDocGenerator/OdinInspector`、`Editor/UI/OdinInspector`、`Runtime/Save/OdinInspector`、`Runtime/ScriptDocGenerator/OdinInspector`、`Runtime/UI/OdinInspector`。
 
 **asmdef 纪律**：一律用 **name 引用**（不用 GUID）；`versionDefines` 产生的宏**只对声明它的程序集可见**，以该宏作 `defineConstraints` 的程序集必须各自再声明一份，否则被 Unity 静默排除（零报错、用例凭空消失）——UniTask 就是这种双声明形态。
 

@@ -7,6 +7,12 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Odin 程序集按运行时 / 编辑器职责拆分** — 脚本文档生成的反射分析层（19 个文件，玩家包实占 3102 行）迁入仅编辑器的 `Runestone.AesirModules.Editor.OdinInspector`，玩家构建不再携带这批编辑器专用代码；`[Summary]` / `[ReferenceLinkURL]` 两个供用户代码标注的特性留在全平台的 `Runestone.AesirModules.OdinInspector`，用户无条件标注不会导致玩家构建失败。**破坏性变更**：此前随玩家包编译的文档反射分析 API（如 `TypeData`、`TypeAnalyzerStaticExtensions`）不再可在玩家运行时引用，需在编辑器代码中引用编辑器 Odin 程序集；编辑器内脚本文档生成功能与输出不变。新增 EditMode 静态守卫，阻止编辑器 API 回流运行时程序集或运行时组件骨架被误迁出。
+- **Binder 编辑器工具链归位编辑器程序集** — `BinderCodeGenerator`、`BinderEditorSettings` 及 `BinderAssistant` 类内编辑器段迁至 `Editor/UI/OdinInspector/Binder/`，重组为编辑器控制器 + Odin AttributeProcessor + Drawer + 编译后回调；运行时 `Runestone.AesirModules.OdinInspector` 只保留 `BinderAssistant` / `BinderTag` / `BinderInfo` 组件骨架与路径工具，随玩家包编译、预制体引用与脚本 GUID 不变。Inspector 内的三个操作按钮、下拉与条件显隐、校验提示、编译后自动挂载与新增组件默认值行为保持；可选后缀列表的编辑入口随骨架属性保留在 Inspector。
+- **InputSystem 可选集成目录归位** — `Runtime/UI/InputSystem/` 移至 `Runtime/Integration/InputSystem/`，与其余可选集成同址；程序集名 `Runestone.AesirModules.InputSystem` 与 `ENABLE_INPUT_SYSTEM` 门控不变。
+
 ## [0.36.2] - 2026-11-27
 
 本包运行时代码无变更。本版本随包 AI 技能扩展 AesirFrameworkGame 升级至 1.6.0，并清理开发仓库中未入库的 Easy Save 3 收费插件本地副本。

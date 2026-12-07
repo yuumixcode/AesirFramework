@@ -26,9 +26,9 @@ UnityEngine.ISerializationCallbackReceiver
 ```
 
 Object Binder 核心组件。挂载在根 UI 物体（面板或 Canvas 根窗口）上，统一配置所有要绑定的子组件并一键生成绑定脚本。
-工作流程： 1. 在需要绑定引用的子物体上添加 BinderTag 组件标记（默认绑定 1 个组件），用数量声明要绑定的组件个数。 2. 在本组件上点击「构建绑定单元」——按标记增量更新 BinderInfo 列表 （新增缺失单元、刷新已有单元路径、移除标记已删除或数量缩减的单元），每个单元记录 组件类型、字段名、绑定路径等配置。 3. 点击「生成脚本」，按生成模式产出代码： - PartialClass：*.generated.cs（自动维护，整体覆盖）+ *.cs（开发者手写业务逻辑的 partial 类，仅首次生成，不会被覆盖）； - SameScriptIncrement：只替换目标脚本 *.cs 内「绑定字段（自动生成）」region 的内容（字段 + BindComponents() 方法）， region 外的内容归开发者所有；文件不存在时先创建脚手架。 4. 编译完成后自动把生成脚本挂载到当前 GameObject 并执行一次绑定。
+工作流程： 1. 在需要绑定引用的子物体上添加 BinderTag 组件标记（默认绑定 1 个组件），用数量声明要绑定的组件个数。 2. 在本组件上点击「构建绑定单元」——按标记增量更新 BinderInfo 列表； 3. 点击「生成脚本」，按 BinderScriptMode 产出代码； 4. 编译完成后自动把生成脚本挂载到当前 GameObject 并执行一次绑定。
 
-生成脚本的基类可从「基类」下拉中选择：内置 MonoBehaviour、 由 Binder 预选的 Aesir 面板/窗口家族（AesirBasePanel、AesirBasePanelView<T>、 AesirBasePanelViewController<T>、AesirBaseWindow、 AesirBaseWindowView<T>、AesirBaseWindowViewController<T>—— 核心程序集无法反向引用 Odin 程序集标注 BinderBaseTypeAttribute，故经 typeof 直接内置）， 以及所有被 BinderBaseTypeAttribute 标记的用户类 （选择 Aesir 泛型面板基类后在「Context 类型」下拉中选择项目内的 AbstractContext 派生类， 占位不会写进生成代码）。
+本组件只保留运行时骨架（序列化配置 + 层级路径）。Odin Inspector 的按钮、下拉、校验与脚本生成 全部位于编辑器程序集 Runestone.AesirModules.Editor.OdinInspector，经 AttributeProcessor 注入字段特性、经 Drawer 绘制操作按钮；需要访问骨架状态的流程通过 BinderEditorHooks 委托桥接。
 
 ## 构造方法
 
@@ -52,12 +52,12 @@ public BinderAssistant()
 
 | 名称 | 描述 |
 | :--- | :--- |
-| [`ScriptMode`](#field-scriptmode) | 当前是否为 partial 分部类模式。 |
+| [`ScriptMode`](#field-scriptmode) | — |
 | [`Units`](#field-units) | — |
 | [`CustomNamespaces`](#field-customnamespaces) | — |
 | [`OpenAutoValidate`](#field-openautovalidate) | — |
 | [`BaseType`](#field-basetype) | — |
-| [`BaseTypeArguments`](#field-basetypearguments) | 生成时实际使用的泛型类型参数: Aesir 泛型 UI 基类取「Context 类型」下拉，其余取「泛型参数」文本。 |
+| [`BaseTypeArguments`](#field-basetypearguments) | — |
 | [`ContextTypeName`](#field-contexttypename) | — |
 | [`FolderPath`](#field-folderpath) | — |
 | [`PartialSuffix`](#field-partialsuffix) | — |
@@ -68,8 +68,6 @@ public BinderAssistant()
 
 ### ScriptMode {#field-scriptmode}
 
-当前是否为 partial 分部类模式。
-
 ``` csharp
 [FoldoutGroup]
 [LabelText]
@@ -79,7 +77,6 @@ public BinderScriptMode ScriptMode;
 ### Units {#field-units}
 
 ``` csharp
-[InfoBox]
 [Title]
 [TableList]
 public List<BinderInfo> Units;
@@ -107,18 +104,14 @@ public bool OpenAutoValidate;
 
 ``` csharp
 [FoldoutGroup]
-[ValueDropdown]
 [LabelText]
 public string BaseType;
 ```
 
 ### BaseTypeArguments {#field-basetypearguments}
 
-生成时实际使用的泛型类型参数: Aesir 泛型 UI 基类取「Context 类型」下拉，其余取「泛型参数」文本。
-
 ``` csharp
 [FoldoutGroup]
-[ShowIf]
 [LabelText]
 public string BaseTypeArguments;
 ```
@@ -127,10 +120,7 @@ public string BaseTypeArguments;
 
 ``` csharp
 [FoldoutGroup]
-[ShowIf]
-[ValueDropdown]
 [LabelText]
-[InfoBox]
 public string ContextTypeName;
 ```
 
@@ -148,11 +138,8 @@ public string FolderPath;
 
 ``` csharp
 [FoldoutGroup]
-[ShowIf]
-[ValueDropdown]
 [LabelText]
 [UnityEngine.Tooltip("Rider 中 .designer.cs 是默认折叠的，Rider 用户推荐使用")]
-[OnValueChanged]
 public string PartialSuffix;
 ```
 
@@ -224,7 +211,6 @@ public string TargetNamespace;
 
 ``` csharp
 [FoldoutGroup]
-[ShowIf]
 [LabelText]
 [ShowInInspector]
 [OnValueChanged]
@@ -239,7 +225,7 @@ public List<string> PartialSuffixList { get; }
 [ShowInInspector]
 [ReadOnly]
 [LabelText]
-public bool HasError { get; private set; }
+public bool HasError { get; internal set; }
 ```
 
 ### HierarchyPath {#property-hierarchypath}
@@ -256,9 +242,7 @@ public string HierarchyPath { get; }
 
 | 名称 | 描述 |
 | :--- | :--- |
-| [`GetBaseTypes()`](#method-getbasetypes) | 可选基类下拉列表: 内置 MonoBehaviour，加上由 Binder 预选的 Aesir 面板/窗口家族 （AesirBasePanel / AesirBasePanelView<T> / AesirBasePanelViewController<T> / AesirBaseWindow / AesirBaseWindowView<T> / AesirBaseWindowViewController<T>—— 核心程序集无法反向引用 Odin 程序集标注 BinderBaseTypeAttribute，故经 typeof 直接内置）， 以及所有被 BinderBaseTypeAttribute 标记的 MonoBehaviour 派生类； 泛型基类以 <T> 占位形式提供，选择后需把占位替换为具体类型参数。 |
-| [`GetContextTypeChoices()`](#method-getcontexttypechoices) | 「Context 类型」下拉列表: 项目内所有具体的 AbstractContext 派生类（CRTP 闭合类型）。 被 InternalContextAttribute 标记的框架内部 Context（示例 / 测试）不会出现。 |
-| [`GetPartialSuffixOptions()`](#method-getpartialsuffixoptions) | 「生成文件后缀」下拉选项: 来自 ScriptableSingleton 持久化的后缀列表。 |
+| [`GetPartialSuffixOptions()`](#method-getpartialsuffixoptions) | 生成文件后缀下拉的数据源（编辑器程序集提供实际列表）。 |
 
 </div>
 
@@ -336,45 +320,9 @@ public string HierarchyPath { get; }
 
 </div>
 
-### GetBaseTypes() {#method-getbasetypes}
-
-可选基类下拉列表: 内置 MonoBehaviour，加上由 Binder 预选的 Aesir 面板/窗口家族 （AesirBasePanel / AesirBasePanelView<T> / AesirBasePanelViewController<T> / AesirBaseWindow / AesirBaseWindowView<T> / AesirBaseWindowViewController<T>—— 核心程序集无法反向引用 Odin 程序集标注 BinderBaseTypeAttribute，故经 typeof 直接内置）， 以及所有被 BinderBaseTypeAttribute 标记的 MonoBehaviour 派生类； 泛型基类以 <T> 占位形式提供，选择后需把占位替换为具体类型参数。
-
-``` csharp
-public ValueDropdownList<string> GetBaseTypes()
-```
-
-**返回值**
-
-<div class="api-returns-table" markdown="1">
-
-| 类型 | 说明 |
-| :--- | :--- |
-| `ValueDropdownList<string>` | — |
-
-</div>
-
-### GetContextTypeChoices() {#method-getcontexttypechoices}
-
-「Context 类型」下拉列表: 项目内所有具体的 AbstractContext 派生类（CRTP 闭合类型）。 被 InternalContextAttribute 标记的框架内部 Context（示例 / 测试）不会出现。
-
-``` csharp
-public ValueDropdownList<string> GetContextTypeChoices()
-```
-
-**返回值**
-
-<div class="api-returns-table" markdown="1">
-
-| 类型 | 说明 |
-| :--- | :--- |
-| `ValueDropdownList<string>` | — |
-
-</div>
-
 ### GetPartialSuffixOptions() {#method-getpartialsuffixoptions}
 
-「生成文件后缀」下拉选项: 来自 ScriptableSingleton 持久化的后缀列表。
+生成文件后缀下拉的数据源（编辑器程序集提供实际列表）。
 
 ``` csharp
 public ValueDropdownList<string> GetPartialSuffixOptions()

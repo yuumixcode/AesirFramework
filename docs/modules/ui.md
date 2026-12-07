@@ -209,7 +209,7 @@ UIModule.Instance.RegisterAssetLoader(new MyAddressablesLoader());
 生成脚本基类可下拉选择:`MonoBehaviour`、Aesir 面板 / 窗口家族(`AesirBasePanel` / `AesirBasePanelView<T>` / `AesirBasePanelViewController<T>` / `AesirBaseWindow` / `AesirBaseWindowView<T>` / `AesirBaseWindowViewController<T>`;Canvas 根物体上默认基类直指 `AesirBaseWindow`、默认脚本名取 `Window` 后缀,面板根保持 `Panel`,已带对应后缀的物体名不重复拼接)或用户以 `[BinderBaseType]` 标记的自定义基类;选择 Aesir 泛型基类时,「Context 类型」下拉扫描项目内 `AbstractContext` 派生类(自动排除 `[InternalContext]` 标记的示例 / 测试 Context)。
 
 !!! note "Odin 依赖"
-    Binder 的类型选择器(组件 / 基类下拉)强依赖 Odin Inspector:运行时可见部分在 `Runestone.AesirModules.OdinInspector`(编辑器实现整文件 `#if UNITY_EDITOR` 剔除,不随 Player 构建打包),编辑器入口在 `Runestone.AesirModules.Editor.OdinInspector`;未安装 Odin 时整体排除,不影响 UI 框架其余功能。
+    Binder 的类型选择器(组件 / 基类下拉)强依赖 Odin Inspector:组件骨架(`BinderAssistant` / `BinderTag` / `BinderInfo`)在全平台的 `Runestone.AesirModules.OdinInspector`,随玩家包编译;代码生成与 Inspector 工具链在仅编辑器的 `Runestone.AesirModules.Editor.OdinInspector`,不进玩家包。未安装 Odin 时两者整体排除,不影响 UI 框架其余功能。
 
 ## 继续阅读
 

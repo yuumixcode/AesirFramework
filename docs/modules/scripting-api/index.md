@@ -9,7 +9,7 @@ description: "Runestone.AesirModules 系列命名空间的 Scripting API 参考"
 
 ## Runestone.AesirModules
 
-命名空间 `Runestone.AesirModules` · 程序集 `Runestone.AesirModules`、`Runestone.AesirModules.Editor.OdinInspector`、`Runestone.AesirModules.OdinInspector`、`Runestone.AesirModules.UniTask` · 共 70 个类型。
+命名空间 `Runestone.AesirModules` · 程序集 `Runestone.AesirModules`、`Runestone.AesirModules.Editor.OdinInspector`、`Runestone.AesirModules.OdinInspector`、`Runestone.AesirModules.UniTask` · 共 72 个类型。
 
 ### 类
 
@@ -33,6 +33,7 @@ description: "Runestone.AesirModules 系列命名空间的 Scripting API 参考"
 | [`AudioConfigSO`](<Runestone/AesirModules/AudioConfigSO.md>) | 音频模块配置资产。创建路径：Assets → Create → Aesir Modules → Audio → AudioConfig。 配置默认音量、音量持久化开关与 Pla… |
 | [`AudioModule`](<Runestone/AesirModules/AudioModule.md>) | 音频管理器（MonoBehaviour 单例）—— 2D 音频极简门面。 负责 SFX 轮询播放、BGM 循环与淡入淡出、三通道音量/静音控制与持久化。 公开 API 全部为静… |
 | [`BinderAssistant`](<Runestone/AesirModules/BinderAssistant.md>) | Object Binder 核心组件。挂载在根 UI 物体（面板或 Canvas 根窗口）上，统一配置所有要绑定的子组件并一键生成绑定脚本。 工作流程： 1. 在需要绑定引用的… |
+| [`BinderAssistant.BinderEditorHooks`](<Runestone/AesirModules/BinderAssistant.BinderEditorHooks.md>) | 编辑器程序集向运行时骨架注入流程钩子的委托桥。 两个程序集都受 ODIN_INSPECTOR 门控且编辑器程序集单向引用运行时程序集， 故运行时侧只声明委托、编辑器侧在 [In… |
 | [`BinderBaseTypeAttribute`](<Runestone/AesirModules/BinderBaseTypeAttribute.md>) | 标记一个 MonoBehaviour 派生类可作为 Binder 生成脚本的基类（用户自定义基类的扩展入口）。 Aesir 面板家族（AesirBasePanel、AesirB… |
 | [`BinderCodeGenerator`](<Runestone/AesirModules/BinderCodeGenerator.md>) | Binder 代码生成器。只做纯文本拼装与校验，不接触 Unity 对象， 由 BinderAssistant 收集场景数据后调用，便于单元测试。 |
 | [`BinderEditorSettings`](<Runestone/AesirModules/BinderEditorSettings.md>) | Binder 编辑器持久化设置（ScriptableSingleton）：保存 partial 分部类模式的可选文件后缀列表、 默认后缀与最近使用的命名空间，供新建 Binde… |
@@ -45,6 +46,7 @@ description: "Runestone.AesirModules 系列命名空间的 Scripting API 参考"
 | [`EventModule`](<Runestone/AesirModules/EventModule.md>) | 事件模块（MonoBehaviour 单例）。 通过 AddListener{TEventArgs}(object, Action{TEventArgs}) 建立 Script… |
 | [`ExcludeSubclassSelectorAttribute`](<Runestone/AesirModules/ExcludeSubclassSelectorAttribute.md>) | 排除特性。标记不想出现在 SubclassSelectorAttribute 下拉中的类型 （如抽象中间层、仅供程序内部使用的事件参数）。 |
 | [`InsideCollider2D`](<Runestone/AesirModules/InsideCollider2D.md>) | 仅投递给位于发布者 Collider2D 范围内的订阅者。用于空间局域广播（如爆炸半径）， 订阅者位置取其 Transform.position。发布者挂多个 Collider… |
+| [`OdinSaveSerializer`](<Runestone/AesirModules/OdinSaveSerializer.md>) | Odin 二进制序列化器（可选集成，ODIN_INSPECTOR 可用时经 asmref 汇入 Odin 程序集）。 相比默认 UnityJsonSerializer 额外支持… |
 | [`OnlySelf`](<Runestone/AesirModules/OnlySelf.md>) | 仅投递给发布者自身、其子树或其父级链上的订阅者。用于"只影响自己和亲属"的局域事件 （如组件通知所在层级，不波及场景中其他对象）。 |
 | [`ResourcesUILoader`](<Runestone/AesirModules/ResourcesUILoader.md>) | 默认加载器：从 Resources 路径加载面板预制体。 |
 | [`SameSceneAsEmitter`](<Runestone/AesirModules/SameSceneAsEmitter.md>) | 仅投递给与发布者同场景的订阅者。适配多场景叠加加载工作流， 防止持久场景中的订阅者收到临时场景的局域事件。 |
@@ -168,7 +170,7 @@ description: "Runestone.AesirModules 系列命名空间的 Scripting API 参考"
 
 ## Runestone.AesirModules.Editor.OdinInspector
 
-命名空间 `Runestone.AesirModules.Editor.OdinInspector` · 程序集 `Runestone.AesirModules.Editor.OdinInspector` · 共 8 个类型。
+命名空间 `Runestone.AesirModules.Editor.OdinInspector` · 程序集 `Runestone.AesirModules.Editor.OdinInspector` · 共 13 个类型。
 
 ### 类
 
@@ -179,6 +181,11 @@ description: "Runestone.AesirModules 系列命名空间的 Scripting API 参考"
 | [`AesirBasePanelAttributeProcessor`](<Runestone/AesirModules/Editor/OdinInspector/AesirBasePanelAttributeProcessor.md>) | 为 AesirBasePanel 提供 Odin Inspector 属性处理器， 动态注入 Inspector 显示特性，使 Runtime 程序集零 Odin 依赖。 |
 | [`AesirModulesAttributeProcessor`](<Runestone/AesirModules/Editor/OdinInspector/AesirModulesAttributeProcessor.md>) | 为 AesirModules 提供 Odin Inspector 属性处理器， 动态注入 DDOL 开关的说明与警告信息框，使 Runtime 程序集零 Odin 依赖。 |
 | [`AudioModuleAttributeProcessor`](<Runestone/AesirModules/Editor/OdinInspector/AudioModuleAttributeProcessor.md>) | 为 AudioModule 提供 Odin Inspector 属性处理器， 动态注入 DDOL 开关的说明信息框，使 Runtime 程序集零 Odin 依赖。 |
+| [`BinderAssistantAttributeProcessor`](<Runestone/AesirModules/Editor/OdinInspector/BinderAssistantAttributeProcessor.md>) | 为运行时骨架 BinderAssistant 注入依赖编辑器程序集的字段装饰： 基类 / Context 下拉、条件显隐、错误提示、后缀变更持久化。 那些字段的分组与标签仍在骨… |
+| [`BinderAssistantDrawer`](<Runestone/AesirModules/Editor/OdinInspector/BinderAssistantDrawer.md>) | 在 BinderAssistant 的默认 Inspector 绘制之前插入三个操作按钮 （构建绑定单元 / 生成脚本 / 检查绑定），替代原先定义在组件内部的 [Button… |
+| [`BinderEditorCallbacks`](<Runestone/AesirModules/Editor/OdinInspector/BinderEditorCallbacks.md>) | Binder 的编辑器生命周期回调：注册运行时骨架的委托桥、脚本重编译后的自动校验与自动挂载。 |
+| [`BinderEditorController`](<Runestone/AesirModules/Editor/OdinInspector/BinderEditorController.md>) | Binder 编辑器工具链：绑定单元构建 / 校验、脚本生成与落盘、委托桥实现。 全部操作作用于传入的 BinderAssistant 运行时骨架；骨架上的 internal … |
+| [`BinderEditorDropdowns`](<Runestone/AesirModules/Editor/OdinInspector/BinderEditorDropdowns.md>) | Binder 的 Odin 下拉数据源与条件显隐谓词。 全部为 public static：Odin 特性以「命名空间.类型.成员」字符串跨程序集解析静态成员， 因此承载类必须… |
 | [`SceneAssetWrapperAttributeProcessor`](<Runestone/AesirModules/Editor/OdinInspector/SceneAssetWrapperAttributeProcessor.md>) | 为 SceneAssetWrapper 提供 Odin Inspector 属性处理器， 动态注入 Inspector 显示特性，使 Runtime 程序集零 Odin 依赖。… |
 | [`UICanvasConfigSOAttributeProcessor`](<Runestone/AesirModules/Editor/OdinInspector/UICanvasConfigSOAttributeProcessor.md>) | 为 UICanvasConfigSO 提供 Odin Inspector 属性处理器， 动态注入 Odin 专属显示特性（分组、条件显示等），使 Runtime 程序集零 Od… |
 | [`UIModuleAttributeProcessor`](<Runestone/AesirModules/Editor/OdinInspector/UIModuleAttributeProcessor.md>) | 为 UIModule 提供 Odin Inspector 属性处理器， 动态注入 DDOL 开关的说明与警告信息框，使 Runtime 程序集零 Odin 依赖。 |
@@ -189,7 +196,7 @@ description: "Runestone.AesirModules 系列命名空间的 Scripting API 参考"
 
 ## Runestone.AesirModules.ScriptDocGenerator
 
-命名空间 `Runestone.AesirModules.ScriptDocGenerator` · 程序集 `Runestone.AesirModules.OdinInspector` · 共 33 个类型。
+命名空间 `Runestone.AesirModules.ScriptDocGenerator` · 程序集 `Runestone.AesirModules.Editor.OdinInspector`、`Runestone.AesirModules.OdinInspector` · 共 33 个类型。
 
 ### 类
 

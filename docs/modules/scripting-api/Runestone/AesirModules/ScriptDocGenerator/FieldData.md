@@ -9,20 +9,20 @@ description: "Runestone.AesirModules.ScriptDocGenerator.FieldData 的 API 文档
 
     - **种类:** `class`
     - **命名空间:** `Runestone.AesirModules.ScriptDocGenerator`
-    - **程序集:** `Runestone.AesirModules.OdinInspector`
+    - **程序集:** `Runestone.AesirModules.Editor.OdinInspector`
 
 **继承链:** `System.Object` → `Runestone.AesirModules.ScriptDocGenerator.MemberData` → `FieldData`
 
-**实现接口:** `Runestone.AesirModules.ScriptDocGenerator.IFieldData`，`Runestone.AesirModules.ScriptDocGenerator.IDerivedMemberData`，`Runestone.AesirModules.ScriptDocGenerator.IMemberData`
+**实现接口:** `Runestone.AesirModules.ScriptDocGenerator.IDerivedMemberData`，`Runestone.AesirModules.ScriptDocGenerator.IMemberData`，`Runestone.AesirModules.ScriptDocGenerator.IFieldData`
 
 ## 声明
 
 ``` csharp
 [Serializable]
 public class FieldData : Runestone.AesirModules.ScriptDocGenerator.MemberData, 
-Runestone.AesirModules.ScriptDocGenerator.IFieldData, 
 Runestone.AesirModules.ScriptDocGenerator.IDerivedMemberData, 
-Runestone.AesirModules.ScriptDocGenerator.IMemberData
+Runestone.AesirModules.ScriptDocGenerator.IMemberData, 
+Runestone.AesirModules.ScriptDocGenerator.IFieldData
 ```
 
 字段解析数据类，用于存储字段的解析数据

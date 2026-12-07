@@ -12,10 +12,8 @@ namespace Runestone.AesirModules.ScriptDocGenerator
     /// 语义与 <c>Sirenix.Utilities.TypeExtensions.GetNiceName</c> / <c>GetNiceFullName</c> 对齐
     /// （别名表、数组/可空/引用/泛型/嵌套类型的拼接规则逐条对应）。
     /// <para>
-    /// <b>为什么要自带一份</b>：本程序集（<c>Runestone.AesirModules.OdinInspector</c>）是全平台程序集，
-    /// Player 构建不应依赖 Odin 运行时程序集；而原名格式化是 Odin <c>Sirenix.Utilities</c> 的扩展方法，
-    /// 导致 ScriptDocGenerator 的运行时代码把 Odin 拖进玩家构建。移植的是纯格式化逻辑，
-    /// 不涉及 Odin 专属能力。
+    /// <b>为什么要自带一份</b>：文档生成不依赖 Odin <c>Sirenix.Utilities</c> 的类型名格式化行为，
+    /// 反射分析层因此只依赖基类库与 UnityEngine。移植的是纯格式化逻辑，不涉及 Odin 专属能力。
     /// </para>
     /// <para>
     /// 仅主线程使用（框架约定），故缓存不加锁；缓存避免泛型递归拼接的重复分配。

@@ -9,7 +9,7 @@ description: "Runestone.AesirModules.BinderCodeGenerator.CodeGenConfig 的 API �
 
     - **种类:** `struct`
     - **命名空间:** `Runestone.AesirModules`
-    - **程序集:** `Runestone.AesirModules.OdinInspector`
+    - **程序集:** `Runestone.AesirModules.Editor.OdinInspector`
 
 **继承链:** `System.Object` → `System.ValueType` → `BinderCodeGenerator.CodeGenConfig`
 

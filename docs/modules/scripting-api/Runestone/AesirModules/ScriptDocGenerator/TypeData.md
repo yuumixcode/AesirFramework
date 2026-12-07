@@ -9,20 +9,20 @@ description: "Runestone.AesirModules.ScriptDocGenerator.TypeData 的 API 文档"
 
     - **种类:** `class`
     - **命名空间:** `Runestone.AesirModules.ScriptDocGenerator`
-    - **程序集:** `Runestone.AesirModules.OdinInspector`
+    - **程序集:** `Runestone.AesirModules.Editor.OdinInspector`
 
 **继承链:** `System.Object` → `Runestone.AesirModules.ScriptDocGenerator.MemberData` → `TypeData`
 
-**实现接口:** `Runestone.AesirModules.ScriptDocGenerator.ITypeData`，`Runestone.AesirModules.ScriptDocGenerator.IDerivedMemberData`，`Runestone.AesirModules.ScriptDocGenerator.IMemberData`
+**实现接口:** `Runestone.AesirModules.ScriptDocGenerator.IDerivedMemberData`，`Runestone.AesirModules.ScriptDocGenerator.IMemberData`，`Runestone.AesirModules.ScriptDocGenerator.ITypeData`
 
 ## 声明
 
 ``` csharp
 [Serializable]
 public class TypeData : Runestone.AesirModules.ScriptDocGenerator.MemberData, 
-Runestone.AesirModules.ScriptDocGenerator.ITypeData, 
 Runestone.AesirModules.ScriptDocGenerator.IDerivedMemberData, 
-Runestone.AesirModules.ScriptDocGenerator.IMemberData
+Runestone.AesirModules.ScriptDocGenerator.IMemberData, 
+Runestone.AesirModules.ScriptDocGenerator.ITypeData
 ```
 
 类型解析数据类，存储类型的各种成员的解析数据

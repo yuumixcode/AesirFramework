@@ -9,7 +9,7 @@ description: "Runestone.AesirModules.ScriptDocGenerator.IParameterData 的 API �
 
     - **种类:** `interface`
     - **命名空间:** `Runestone.AesirModules.ScriptDocGenerator`
-    - **程序集:** `Runestone.AesirModules.OdinInspector`
+    - **程序集:** `Runestone.AesirModules.Editor.OdinInspector`
 
 ## 声明
 

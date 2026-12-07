@@ -1,8 +1,6 @@
 # Script Doc Generator（脚本文档生成模块）
 
-> 本模块是 **Aesir Modules** 的功能模块，整体强依赖 [Odin Inspector](https://odininspector.com/)（3.3.x+）：代码经
-> asmref 汇入 `Runestone.AesirModules.OdinInspector` / `Runestone.AesirModules.Editor.OdinInspector` 程序集，未安装
-> Odin 时自动排除、不参与编译。
+> 本模块是 **Aesir Modules** 的功能模块，整体强依赖 [Odin Inspector](https://odininspector.com/)（3.3.x+）：反射分析层与编辑器工具经 asmref 汇入仅编辑器的 `Runestone.AesirModules.Editor.OdinInspector`；供用户标注的 `[Summary]` / `[ReferenceLinkURL]` 特性留在全平台的 `Runestone.AesirModules.OdinInspector`，使玩家构建中用户代码上的标注仍可编译。未安装 Odin 时两个程序集整体排除、不参与编译。
 
 通过反射分析 C# 类型信息，生成结构化的 API 文档，支持增量生成与个性化扩展；并附带 Summary 工具，在 XML `<summary>`
 注释与 `[Summary]` 特性之间同步（`[Summary]` 特性为权威内容源，特性优先、XML 回退）。
@@ -195,14 +193,15 @@ public void Reset() { }
 模块遵循 Aesir Modules 的标准模块结构：整体为 Odin 专属代码，经 asmref 汇入对应 Odin 程序集。
 
 ```
-Runtime/ScriptDocGenerator/OdinInspector/   # 经 asmref 汇入 Runestone.AesirModules.OdinInspector
-├── AnalysisData/                           # 成员数据模型（TypeData/FieldData/MethodData 等，含 IParameterData[] 参数链与 remarks/value/typeparam 注释属性）
-├── Attributes/                             # [Summary] / [ReferenceLinkURL] 特性
-├── Core/                                   # 反射分析引擎与过滤器
-└── Utilities/                              # 反射工具
-Editor/ScriptDocGenerator/OdinInspector/    # 经 asmref 汇入 Runestone.AesirModules.Editor.OdinInspector
+Runtime/ScriptDocGenerator/OdinInspector/   # 经 asmref 汇入全平台 Runestone.AesirModules.OdinInspector
+└── Attributes/                             # [Summary] / [ReferenceLinkURL] 特性（用户标注，随玩家包编译）
+Editor/ScriptDocGenerator/OdinInspector/    # 经 asmref 汇入仅编辑器 Runestone.AesirModules.Editor.OdinInspector
 ├── AttributeProcessors/                    # Odin AttributeProcessor
 ├── DocGeneratorSettings/                   # 文档生成配置（中文 API 生成器 + Zensical 站点生成器）
+├── Reflection/                             # 反射分析层（从 Runtime 迁入，仅编辑器可用）
+│   ├── AnalysisData/                       # 成员数据模型（TypeData/FieldData/MethodData 等，含 IParameterData[] 参数链与 remarks/value/typeparam 注释属性）
+│   ├── Core/                               # 反射分析引擎与过滤器
+│   └── Utilities/                          # 反射工具
 ├── SourceFileTool/                         # 源码扫描与 XML 文档注释解析（六种标签全链路）
 ├── SummaryAttributeTool/                   # XmlSummaryTool（特性优先同步）
 └── ...                                     # 窗口、面板、菜单、路径常量等

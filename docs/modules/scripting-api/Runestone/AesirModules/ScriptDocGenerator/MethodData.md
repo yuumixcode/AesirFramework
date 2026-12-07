@@ -9,7 +9,7 @@ description: "Runestone.AesirModules.ScriptDocGenerator.MethodData 的 API 文�
 
     - **种类:** `class`
     - **命名空间:** `Runestone.AesirModules.ScriptDocGenerator`
-    - **程序集:** `Runestone.AesirModules.OdinInspector`
+    - **程序集:** `Runestone.AesirModules.Editor.OdinInspector`
 
 **继承链:** `System.Object` → `Runestone.AesirModules.ScriptDocGenerator.MemberData` → `MethodData`
 
