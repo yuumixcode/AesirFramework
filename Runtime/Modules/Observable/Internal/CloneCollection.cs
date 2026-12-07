@@ -16,29 +16,20 @@ namespace Runestone.AesirArchitecture.Internal
         T[]? array;
         readonly int length;
 
-        /// <summary>
-        /// 已物化元素的只读跨度（长度为实际元素数，非租借容量）。
-        /// </summary>
+        // 长度为实际元素数，非租借容量
         public ReadOnlySpan<T> Span => array.AsSpan(0, length);
 
-        /// <summary>
-        /// 以 <see cref="IEnumerable{T}" /> 形态暴露已物化元素（供按接口消费的批量方法使用）。
-        /// </summary>
         public IEnumerable<T> AsEnumerable() => new EnumerableCollection(array, length);
 
         /// <summary>
-        /// 从可枚举源物化克隆。源可提供非枚举计数（<c>TryGetNonEnumeratedCount</c>）时按该计数预租数组，
-        /// 否则从 16 起步倍增扩容；元素数一律按实际物化计数结算。
+        /// 逐项物化源序列。
         /// </summary>
         /// <remarks>
-        /// 源自报的 Count 只作容量提示，不作结算依据：集合实现可能自报数与枚举结果不一致
-        /// （<see cref="ICollection{T}" /> 与 <see cref="IReadOnlyCollection{T}" /> 均可能如此）。
-        /// 按自报数结算会凭空产生 default(T) 幽灵元素（租借数组里的残留数据）或静默丢弃元素，
-        /// 并让逐项通知的数量与实际变更元素数脱节。
+        /// 源自报的 Count 只作初始租借容量提示，不作结算依据：集合实现可能自报数与枚举结果不一致。按自报数结算会
+        /// 凭空产生 default(T) 幽灵元素（租借数组残留数据）或静默丢弃元素，并让逐项通知数量与实际变更元素数脱节。
         /// 故无论源是否实现 <see cref="ICollection{T}" /> 都逐项物化并按实际写入数结算——
-        /// <see cref="ICollection{T}.CopyTo" /> 不返回实际写入的元素数，只有逐项物化才能拿到真实元素数。
+        /// <see cref="ICollection{T}.CopyTo" /> 不返回实际写入数，只有逐项物化才能拿到真实元素数。
         /// </remarks>
-        /// <param name="source">要克隆的源序列。</param>
         public CloneCollection(IEnumerable<T> source)
         {
             // 自报数只决定初始租借容量；自报 0 时同样从 16 起步（预租容量恒 ≥ 16）
@@ -56,12 +47,7 @@ namespace Runestone.AesirArchitecture.Internal
             length = i;
         }
 
-        /// <summary>
-        /// 从 <see cref="List{T}" /> 区间物化克隆（Unity 无 CollectionsMarshal，逐项拷贝替代零拷贝）。
-        /// </summary>
-        /// <param name="source">源列表。</param>
-        /// <param name="index">区间起始索引。</param>
-        /// <param name="count">区间元素数。</param>
+        // 从 List<T> 区间物化（Unity 无 CollectionsMarshal，逐项拷贝替代零拷贝）
         public CloneCollection(List<T> source, int index, int count)
         {
             var array = ArrayPool<T>.Shared.Rent(count);
@@ -74,13 +60,8 @@ namespace Runestone.AesirArchitecture.Internal
             length = count;
         }
 
-        /// <summary>
-        /// 租借数组不足以容纳下一元素时倍增换租（旧数组归还池）。
-        /// </summary>
-        /// <remarks>
-        /// 预租已保证数组长度 ≥ 16，但倍增公式对 0 不成立（0 × 2 = 0，租到的仍是空数组），
-        /// 故 <paramref name="index" /> 为 0 时从 16 起步。
-        /// </remarks>
+        // 数组已满时倍增换租（旧数组归还池）。预租已保证长度 ≥ 16，但倍增公式对 0 不成立
+        // （0 × 2 = 0，租到的仍是空数组），故 index 为 0 时从 16 起步。
         static void TryEnsureCapacity(ref T[] array, int index)
         {
             if (array.Length == index)
@@ -92,7 +73,7 @@ namespace Runestone.AesirArchitecture.Internal
             }
         }
 
-        // 归还租借数组；重复调用幂等。
+        // 归还租借数组；重复调用幂等
         public void Dispose()
         {
             if (array != null)
@@ -102,18 +83,12 @@ namespace Runestone.AesirArchitecture.Internal
             }
         }
 
-        /// <summary>
-        /// 只读包装视图：以 <see cref="ICollection{T}" /> 契约暴露已物化元素，
-        /// 写方法一律不支持（克隆仅作为批量操作的输入快照）。
-        /// </summary>
+        // 只读包装：以 ICollection<T> 契约暴露已物化元素，写方法一律不支持（克隆仅作批量操作的输入快照）。
         class EnumerableCollection : ICollection<T>
         {
             readonly T[] array;
             readonly int count;
 
-            /// <summary>
-            /// 以可能为 null 的租借数组构造（null 视为空集合）。
-            /// </summary>
             public EnumerableCollection(T[]? array, int count)
             {
                 if (array == null)
@@ -132,16 +107,11 @@ namespace Runestone.AesirArchitecture.Internal
 
             public bool IsReadOnly => true;
 
-            // 不支持——克隆为只读快照。
             public void Add(T item) => throw new NotSupportedException();
 
-            // 不支持——克隆为只读快照。
             public void Clear() => throw new NotSupportedException();
 
-            /// <summary>
-            /// 按值扫描已物化区间。实现 <see cref="ICollection{T}" /> 契约而非抛异常——
-            /// 调用方按接口约定使用 Contains 不应触雷。
-            /// </summary>
+            // 按值扫描已物化区间：实现契约而非抛异常，调用方按 ICollection<T> 约定使用 Contains 不应触雷
             public bool Contains(T item) => Array.IndexOf(array, item, 0, count) >= 0;
 
             public void CopyTo(T[] dest, int destIndex) => Array.Copy(array, 0, dest, destIndex, count);
@@ -154,7 +124,6 @@ namespace Runestone.AesirArchitecture.Internal
                 }
             }
 
-            // 不支持——克隆为只读快照。
             public bool Remove(T item) => throw new NotSupportedException();
 
             IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();

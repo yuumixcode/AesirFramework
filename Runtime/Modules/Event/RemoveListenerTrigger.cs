@@ -3,32 +3,25 @@ using UnityEngine;
 namespace Runestone.AesirArchitecture
 {
     /// <summary>
-    /// 自动移除监听调用器基类。维护监听句柄列表，子类在特定生命周期事件中调用 <see cref="RemoveAllListeners" /> 批量移除。
+    /// 自动移除监听的触发器基类：维护句柄列表，子类在选定的 Unity 生命周期回调中调用 <see cref="RemoveAllListeners" />。
     /// </summary>
     /// <remarks>
-    /// 作为抽象基类，本身不绑定任何 Unity 生命周期回调。子类通过在 <c>OnDestroy</c>、<c>OnDisable</c> 等回调中
-    /// 调用 <see cref="RemoveAllListeners" /> 来触发批量清理，从而将"何时移除监听"的策略交由子类决定。
+    /// 基类自身不绑定任何生命周期回调，"何时清理"由子类决定。
+    /// <para>
+    /// 子类（<see cref="RemoveListenerOnDestroyTrigger" /> 等）可在编辑阶段预先挂载——订阅时框架经 <c>GetComponent</c>
+    /// 直接复用，省掉运行时 <c>AddComponent</c>；未预挂载时 <see cref="RemoveListenerExtensions" /> 会在订阅时自动补挂。
+    /// 两者经 <c>[DisallowMultipleComponent]</c> 保证不重复，Inspector 里看到该组件属正常现象。
+    /// </para>
     /// </remarks>
     public abstract class RemoveListenerTrigger : MonoBehaviour
     {
         readonly RemoveListenerHandleCollection _handles = new RemoveListenerHandleCollection();
 
-        /// <summary>
-        /// 添加监听句柄，使其在调用条件满足时自动移除
-        /// </summary>
-        /// <param name="handle">要注册的自动移除监听句柄，封装了目标监听与移除委托</param>
         public void AddRemoveListenerHandle(AutoRemoveListenerHandle handle)
         {
             _handles.Add(handle);
         }
 
-        /// <summary>
-        /// 移除所有已注册的监听并清空列表
-        /// </summary>
-        /// <remarks>
-        /// 将批量清理委托给 <see cref="RemoveListenerHandleCollection.RemoveAllListeners" /> 执行，
-        /// 确保所有已注册的监听句柄按统一流程被正确移除并释放引用。
-        /// </remarks>
         protected void RemoveAllListeners() => _handles.RemoveAllListeners();
     }
 }

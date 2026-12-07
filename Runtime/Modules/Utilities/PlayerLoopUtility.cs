@@ -5,19 +5,14 @@ using UnityEngine.LowLevel;
 namespace Runestone.AesirArchitecture
 {
     /// <summary>
-    /// PlayerLoop 操作的静态工具类，提供子系统的插入、查询与描述功能。
-    /// <para>
-    /// 供框架内部和外部用户扩展 PlayerLoop，不局限于 <see cref="AesirLifecyclePhase" /> 预定义阶段。
-    /// </para>
+    /// PlayerLoop 子系统的插入 / 查询 / 描述工具，不局限于 <see cref="AesirLifecyclePhase" /> 预定义阶段。
     /// </summary>
     public static class PlayerLoopUtility
     {
         /// <summary>
-        /// 在 PlayerLoop 中指定子系统前插入自定义系统
+        /// 在指定子系统前插入；找不到目标时返回 false 且不改动 PlayerLoop。
         /// </summary>
-        /// <typeparam name="TTarget">目标子系统的 type 标识（如 typeof(UnityEngine.PlayerLoop.Update)）</typeparam>
-        /// <param name="system">要插入的自定义子系统</param>
-        /// <returns>是否成功找到目标并插入</returns>
+        /// <typeparam name="TTarget">目标子系统的 type 标识，如 <c>typeof(UnityEngine.PlayerLoop.Update)</c></typeparam>
         public static bool InsertSystemBefore<TTarget>(PlayerLoopSystem system)
         {
             var loop = PlayerLoop.GetCurrentPlayerLoop();
@@ -31,11 +26,9 @@ namespace Runestone.AesirArchitecture
         }
 
         /// <summary>
-        /// 在 PlayerLoop 中指定子系统后插入自定义系统
+        /// 在指定子系统后插入；找不到目标时返回 false 且不改动 PlayerLoop。
         /// </summary>
-        /// <typeparam name="TTarget">目标子系统的 type 标识（如 typeof(UnityEngine.PlayerLoop.Update)）</typeparam>
-        /// <param name="system">要插入的自定义子系统</param>
-        /// <returns>是否成功找到目标并插入</returns>
+        /// <typeparam name="TTarget">目标子系统的 type 标识，如 <c>typeof(UnityEngine.PlayerLoop.Update)</c></typeparam>
         public static bool InsertSystemAfter<TTarget>(PlayerLoopSystem system)
         {
             var loop = PlayerLoop.GetCurrentPlayerLoop();
@@ -48,24 +41,13 @@ namespace Runestone.AesirArchitecture
             return true;
         }
 
-        /// <summary>
-        /// 检测 PlayerLoop 中是否包含指定类型的子系统
-        /// </summary>
-        /// <typeparam name="TTarget">目标子系统 type 标识</typeparam>
-        /// <returns>是否包含目标子系统</returns>
         public static bool ContainsSystem<TTarget>()
         {
             var loop = PlayerLoop.GetCurrentPlayerLoop();
             return ContainsSystemInternal(ref loop, typeof(TTarget));
         }
 
-        /// <summary>
-        /// 将当前 PlayerLoop 所有子系统按执行顺序输出为字符串。
-        /// <para>
-        /// Aesir Architecture 注入的子系统会以 [Aesir Architecture] 前缀标注。
-        /// </para>
-        /// </summary>
-        /// <returns>格式化的 PlayerLoop 描述字符串</returns>
+        // 按执行顺序输出整棵子系统树，框架注入的子系统加 [Aesir Architecture] 前缀
         internal static string GetCurrentPlayerLoopDescription()
         {
             var sb = new StringBuilder();
@@ -74,9 +56,6 @@ namespace Runestone.AesirArchitecture
             return sb.ToString();
         }
 
-        /// <summary>
-        /// 递归地在子系统中查找目标类型，找到后在其前方插入新子系统。
-        /// </summary>
         static bool InsertBeforeInternal(ref PlayerLoopSystem system,
             Type targetType,
             PlayerLoopSystem newSystem)
@@ -107,9 +86,6 @@ namespace Runestone.AesirArchitecture
             return false;
         }
 
-        /// <summary>
-        /// 递归地在子系统中查找目标类型，找到后在其后方插入新子系统。
-        /// </summary>
         static bool InsertAfterInternal(ref PlayerLoopSystem system,
             Type targetType,
             PlayerLoopSystem newSystem)
@@ -141,9 +117,6 @@ namespace Runestone.AesirArchitecture
             return false;
         }
 
-        /// <summary>
-        /// 递归地遍历子系统树，判断是否存在与目标类型匹配的子系统。
-        /// </summary>
         static bool ContainsSystemInternal(ref PlayerLoopSystem system, Type targetType)
         {
             if (system.type == targetType)
@@ -167,9 +140,6 @@ namespace Runestone.AesirArchitecture
             return false;
         }
 
-        /// <summary>
-        /// 递归地遍历子系统树，按缩进层级将每个子系统的类型名称追加到字符串构建器中。
-        /// </summary>
         static void AppendPlayerLoopSystemDescription(PlayerLoopSystem system, int depth, StringBuilder sb)
         {
             if (system.type != null)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.ExceptionServices;
 
 namespace Runestone.AesirArchitecture
 {
@@ -10,29 +11,9 @@ namespace Runestone.AesirArchitecture
     /// </summary>
     /// <remarks>
     ///     <para>
-    ///     本类采用泛型自引用模式（CRTP）：泛型约束 <c>where T : AbstractContext&lt;T&gt;, new()</c>
-    ///     要求子类将自身作为类型参数传入，例如 <c>class MyContext : AbstractContext&lt;MyContext&gt;</c>。
-    ///     这样 <see cref="Instance" /> 静态属性就能在编译期确定具体类型并返回其单例，
-    ///     避免了反射或运行时类型查找的开销。
-    ///     </para>
-    ///     <para>
-    ///     <b>初始化流程</b>（由 <see cref="Instance" /> 首次访问触发）：
-    ///     <list type="number">
-    ///         <item>创建子类实例 <c>new T()</c></item>
-    ///         <item>调用 <see cref="Initialize" /></item>
-    ///         <item><see cref="Initialize" /> 先调用 <see cref="Configure" />，由子类注册全部 Model 和 Service</item>
-    ///         <item>按注册顺序依次调用各 Model 的 <c>Initialize</c></item>
-    ///         <item>按注册顺序依次调用各 Service 的 <c>Initialize</c></item>
-    ///     </list>
-    ///     </para>
-    ///     <para>
-    ///     <b>释放流程</b>（由 <see cref="Dispose" /> 触发）：
-    ///     <list type="number">
-    ///         <item>逆序于初始化地先销毁所有 Service</item>
-    ///         <item>再逆序于初始化地销毁所有 Model</item>
-    ///         <item>清空 Model 与 Service 容器</item>
-    ///     </list>
-    ///     先 Service 后 Model 的销毁顺序确保 Service 在销毁时仍可访问所依赖的 Model。
+    ///     CRTP 自引用：<c>where T : AbstractContext&lt;T&gt;, new()</c> 让子类把自身作为类型参数传入
+    ///     （<c>class MyContext : AbstractContext&lt;MyContext&gt;</c>），<see cref="Instance" /> 因此能在编译期
+    ///     确定具体类型，省掉反射或运行时类型查找。
     ///     </para>
     ///     <para>
     ///     <b>域加载安全</b>：静态构造函数通过 <see cref="ResetStaticsAssistant.Register(Action)" />
@@ -42,24 +23,16 @@ namespace Runestone.AesirArchitecture
     ///     会被 Unity 静默跳过（不执行也不报错），只能由非泛型的中心位置代为触发。
     ///     </para>
     /// </remarks>
-    /// <typeparam name="T">具体上下文子类类型，必须具有无参公共构造函数</typeparam>
-    /// <seealso cref="IContext" />
     [Serializable]
     public abstract class AbstractContext<T> : IContext where T : AbstractContext<T>, new()
     {
         static T _instance;
 
-        /// <summary>
-        /// 初始化重入守卫标记。仅在 <see cref="Instance" /> 同步创建 → 初始化期间为 true，
-        /// try/finally 保证退出即复位（含初始化抛异常路径），故静止态恒为 false、无跨域残留，
-        /// 无需列入 <see cref="ResetStaticsAssistant" /> 重置回调。
-        /// </summary>
+        // 初始化重入守卫：仅在 Instance 同步创建 → 初始化期间为 true，try/finally 保证退出即复位（含抛异常路径），
+        // 故静止态恒为 false、无跨域残留，无需列入 ResetStaticsAssistant 重置回调。
         static bool _initializing;
 
-        /// <summary>
-        /// 依赖 <see cref="IGenericLocator{T}" /> 抽象而非具体实现（DIP）：容器行为契约由接口定义，
-        /// 具体实现可替换而不影响 Context 逻辑。
-        /// </summary>
+        // 依赖 IGenericLocator{T} 抽象而非具体实现（DIP）：容器行为契约由接口定义，具体实现可替换而不影响 Context 逻辑。
         IGenericLocator<IModel> _modelLocator = new GenericLocator<IModel>();
 
         IGenericLocator<IService> _serviceLocator = new GenericLocator<IService>();
@@ -78,27 +51,15 @@ namespace Runestone.AesirArchitecture
         }
 
         /// <summary>
-        /// 获取当前上下文类型的单例接口实例。首次访问时自动创建并初始化。
+        /// 获取当前上下文类型的单例实例。
         /// </summary>
         /// <remarks>
-        /// 采用懒加载单例模式：首次访问时通过 <c>new T()</c> 创建实例并调用 <see cref="Initialize" />，
-        /// 初始化成功后才写入静态字段 <c>_instance</c>。后续访问直接返回缓存实例，不再重复初始化。
+        /// 懒加载：首次访问时 <c>new T()</c> 并 <see cref="Initialize" />，成功后写入 <c>_instance</c>。
+        /// 初始化失败则不缓存——每次访问重新创建、根因异常每次照抛，已建到一半的模块不回滚（启动期编程错误，修根因）。
         /// <para>
-        /// <b>初始化失败</b>：单例不会被缓存，后续每次访问都会重新创建并重新初始化，
-        /// 根因异常每次抛出（而非只抛一次后拿到 <see cref="Initialized" /> 为 <c>false</c> 的坏上下文）。
-        /// 已初始化到一半的模块不做回滚 Dispose，随被丢弃的实例交由 GC 回收——初始化失败属启动期编程错误，
-        /// 应修复根因而非优雅降级。
-        /// </para>
-        /// <para>
-        /// <b>重入约定</b>：<see cref="Configure" /> 及各模块的初始化方法中禁止访问 <c>Instance</c>。
-        /// 单例在 <see cref="Initialize" /> 完成后才发布，初始化期间访问 <c>Instance</c> 会再次触发
-        /// 创建 → 初始化 → 访问的无限递归，最终栈溢出（<see cref="StackOverflowException" /> 不可捕获、直接崩溃进程）。
-        /// 为此 <see cref="Instance" /> 设重入守卫：初始化期间检测到重入即抛含修复提示的
-        /// <see cref="InvalidOperationException" />，把不可诊断的栈溢出转为可操作的快速失败。
-        /// </para>
-        /// <para>
-        /// 该属性返回具体上下文类型 <typeparamref name="T" />，
-        /// 访问 <see cref="IContext" /> 接口成员时自动向上转型，无需强转。
+        /// <b>禁止在 <see cref="Configure" /> 与各模块初始化方法中访问 Instance</b>：单例在 <see cref="Initialize" />
+        /// 完成后才发布，期间访问会无限递归直至栈溢出（不可捕获、直接崩进程）。故设重入守卫，把这种情况转为带修复提示的
+        /// <see cref="InvalidOperationException" /> 快速失败。
         /// </para>
         /// </remarks>
         public static T Instance
@@ -133,24 +94,14 @@ namespace Runestone.AesirArchitecture
             }
         }
 
-        /// <summary>
-        /// 是否已初始化（只读）
-        /// </summary>
         public bool Initialized { get; private set; }
 
         /// <summary>
-        /// 注册 Model 并绑定上下文。
-        /// <para>若该类型已注册，视为动态替换：输出一条 Warning 日志，旧实例会被 <see cref="Dispose" /> 后再覆盖。</para>
+        /// 注册 Model 并绑定上下文。上下文已完成统一初始化时，立即初始化该实例。
         /// </summary>
-        /// <typeparam name="TModel">要注册的 Model 接口类型，必须为引用类型并实现 <see cref="IModel" /></typeparam>
-        /// <param name="model">要注册的 Model 实例，注册后会绑定到当前上下文</param>
-        /// <exception cref="ArgumentNullException">
-        /// <paramref name="model" /> 为 null 时抛出。先于 <c>SetContext</c> 校验，
-        /// 避免以裸 <see cref="NullReferenceException" /> 掩盖"传入 null"这一真实原因。
-        /// </exception>
         /// <remarks>
-        /// 运行时替换 Model 属测试/调试用途，替换后旧实例上的订阅不会迁移——已订阅的 View 需自行重新订阅。
-        /// 首次注册不输出日志，仅动态替换时输出 Warning 提醒（详见 <see cref="LogReplacementWarning" />）。
+        /// 同一类型重复注册视为动态替换：旧实例先 <see cref="Dispose" /> 再被覆盖，并输出一条 Warning（首次注册不输出）。
+        /// 替换属测试 / 调试用途，旧实例上的订阅不会迁移——已订阅的 View 需自行重新订阅。
         /// </remarks>
         public void RegisterModel<TModel>(TModel model) where TModel : class, IModel
         {
@@ -181,18 +132,11 @@ namespace Runestone.AesirArchitecture
         }
 
         /// <summary>
-        /// 注册 Service 并绑定上下文。
-        /// <para>若上下文已完成统一初始化，则立即初始化该 Service。若该类型已注册，视为动态替换：输出一条 Warning 日志，旧实例会被 <see cref="Dispose" /> 后再覆盖。</para>
+        /// 注册 Service 并绑定上下文。上下文已完成统一初始化时，立即初始化该实例。
         /// </summary>
-        /// <typeparam name="TService">要注册的 Service 接口类型，必须为引用类型并实现 <see cref="IService" /></typeparam>
-        /// <param name="service">要注册的 Service 实例，注册后会绑定到当前上下文</param>
-        /// <exception cref="ArgumentNullException">
-        /// <paramref name="service" /> 为 null 时抛出。先于 <c>SetContext</c> 校验，
-        /// 避免以裸 <see cref="NullReferenceException" /> 掩盖"传入 null"这一真实原因。
-        /// </exception>
         /// <remarks>
-        /// 运行时替换 Service 属测试/调试用途，替换后旧实例上的订阅不会迁移——已订阅方需自行重新订阅。
-        /// 首次注册不输出日志，仅动态替换时输出 Warning 提醒（详见 <see cref="LogReplacementWarning" />）。
+        /// 同一类型重复注册视为动态替换：旧实例先 <see cref="Dispose" /> 再被覆盖，并输出一条 Warning（首次注册不输出）。
+        /// 替换属测试 / 调试用途，旧实例上的订阅不会迁移——已订阅方需自行重新订阅。
         /// </remarks>
         public void RegisterService<TService>(TService service) where TService : class, IService
         {
@@ -223,12 +167,7 @@ namespace Runestone.AesirArchitecture
         /// <summary>
         /// 获取已注册的 Model。
         /// </summary>
-        /// <typeparam name="TModel">要获取的 Model 类型，必须为引用类型并实现 <see cref="IModel" /></typeparam>
-        /// <returns>已注册的 Model 实例</returns>
-        /// <exception cref="InvalidOperationException">
-        /// 目标 Model 未注册时抛出（"已注册但尚未初始化"的次级防护由
-        /// <c>CapabilityExtensions.GetModel</c> 扩展方法补充）
-        /// </exception>
+        /// <remarks>未注册时抛 <see cref="InvalidOperationException"/>；"已注册但未初始化"的次级防护由 <see cref="CapabilityExtensions.GetModel{T}(ICanGetModel)" /> 补充。</remarks>
         public TModel GetModel<TModel>() where TModel : class, IModel
         {
             if (_modelLocator.TryGet<TModel>(out var model))
@@ -245,12 +184,7 @@ namespace Runestone.AesirArchitecture
         /// <summary>
         /// 获取已注册的 Service。
         /// </summary>
-        /// <typeparam name="TService">要获取的 Service 类型，必须为引用类型并实现 <see cref="IService" /></typeparam>
-        /// <returns>已注册的 Service 实例</returns>
-        /// <exception cref="InvalidOperationException">
-        /// 目标 Service 未注册时抛出（"已注册但尚未初始化"的次级防护由
-        /// <c>CapabilityExtensions.GetService</c> 扩展方法补充）
-        /// </exception>
+        /// <remarks>未注册时抛 <see cref="InvalidOperationException"/>；"已注册但未初始化"的次级防护由 <see cref="CapabilityExtensions.GetService{T}(ICanGetService)" /> 补充。</remarks>
         public TService GetService<TService>() where TService : class, IService
         {
             if (_serviceLocator.TryGet<TService>(out var service))
@@ -265,11 +199,10 @@ namespace Runestone.AesirArchitecture
         }
 
         /// <summary>
-        /// 释放资源。逆序销毁 Service 和 Model，清空容器。
+        /// 释放资源：逆序销毁 Service 与 Model，清空容器并解除单例缓存。
         /// </summary>
         /// <remarks>
-        /// 释放顺序与初始化顺序相反：先销毁所有 Service，再销毁所有 Model，最后清空两个容器。
-        /// 各容器内部亦按注册的逆序销毁（后注册的先销毁），与"按注册顺序初始化"严格镜像。
+        /// 各容器内部按注册的逆序销毁（后注册的先销毁），与"按注册顺序初始化"严格镜像。
         /// <para>
         /// 先 Service 后 Model 的原因：Service 通常依赖 Model 完成自身逻辑，
         /// 在 Service 释放时仍可能需要读取 Model 状态，因此 Model 必须晚于 Service 销毁。
@@ -283,9 +216,10 @@ namespace Runestone.AesirArchitecture
         /// <see cref="OnDispose" />——它是本类唯一的释放定制点。
         /// </para>
         /// <para>
-        /// <b>异常安全</b>：释放链路（<see cref="OnDispose" /> 与各模块的 <c>Dispose</c>，例如访问已被
-        /// 上一局销毁的 MonoBehaviour）抛出的异常照旧向上传播（fail-fast），但收尾不变量放在
-        /// <c>finally</c> 中执行——置 <c>Initialized</c> 为 <c>false</c> 并解除单例缓存。
+        /// <b>异常安全</b>：释放链路逐模块隔离异常——任一模块的 <c>Dispose</c>（或本类的 <see cref="OnDispose" />）
+        /// 抛出都不中断其余模块的释放：全部 Service 与 Model 都被尝试释放、两个容器都被清空，
+        /// 随后经 <see cref="ExceptionDispatchInfo" /> 重抛首个异常（保留原始堆栈与异常类型，fail-fast 不吞异常）。
+        /// 收尾不变量放在 <c>finally</c> 中执行——置 <c>Initialized</c> 为 <c>false</c> 并解除单例缓存。
         /// 否则异常会让 <see cref="Instance" /> 长期指向半释放的上下文，且 <see cref="Initialize" />
         /// 因 <c>Initialized</c> 早退而永不重建（与静态重置回调"先摘单例再释放"的硬化同构）。
         /// </para>
@@ -299,21 +233,55 @@ namespace Runestone.AesirArchitecture
 
             try
             {
-                OnDispose();
+                // 逐模块隔离异常：每个模块的释放结果独立记账——失败被单独记录（含模块类型名），
+                // 首个异常在全部模块都尝试释放之后重抛（fail-fast 不吞异常）
+                Exception firstException = null;
+
+                try
+                {
+                    OnDispose();
+                }
+                catch (Exception e)
+                {
+                    firstException = e;
+                    LogDisposeFailure(GetType().Name, "Context", e);
+                }
 
                 foreach (var service in _serviceLocator.GetAll().Reverse())
                 {
-                    service.Dispose();
+                    try
+                    {
+                        service.Dispose();
+                    }
+                    catch (Exception e)
+                    {
+                        firstException ??= e;
+                        LogDisposeFailure(service.GetType().Name, "Service", e);
+                    }
                 }
 
                 foreach (var model in _modelLocator.GetAll().Reverse())
                 {
-                    model.Dispose();
+                    try
+                    {
+                        model.Dispose();
+                    }
+                    catch (Exception e)
+                    {
+                        firstException ??= e;
+                        LogDisposeFailure(model.GetType().Name, "Model", e);
+                    }
                 }
 
                 // 经 IDisposable 契约清空容器（实现内为 Clear，语义见 IGenericLocator{T}）
                 _serviceLocator.Dispose();
                 _modelLocator.Dispose();
+
+                if (firstException != null)
+                {
+                    // 保留原始堆栈与异常类型，调用方按具体类型 catch 不受影响
+                    ExceptionDispatchInfo.Capture(firstException).Throw();
+                }
             }
             finally
             {
@@ -327,15 +295,9 @@ namespace Runestone.AesirArchitecture
             }
         }
 
-        /// <summary>
-        /// 注销 Model：按类型键摘除注册并释放被摘除的实例（测试/调试用途，收窄为 internal）。
-        /// </summary>
-        /// <typeparam name="TModel">要注销的 Model 类型，必须与注册时的类型参数一致</typeparam>
-        /// <remarks>
-        /// 与动态替换同属测试/调试用途：被摘除实例经 <see cref="System.IDisposable.Dispose" /> 释放，
-        /// 其上的事件订阅（MiniEvent / ObservableValue 等）不会迁移——已订阅方需自行重新订阅。
-        /// 未注册时静默无操作（幂等）；注销后再次注册按新插入语义追加到注册顺序末尾。
-        /// </remarks>
+        // 注销 Model：按类型键摘除注册并 Dispose 被摘除的实例（测试 / 调试用途，故收窄为 internal）。
+        // 摘除后其上的订阅（MiniEvent / ObservableValue 等）不会迁移，已订阅方需自行重新订阅；
+        // 未注册时静默无操作（幂等），注销后再次注册按新插入语义追加到注册顺序末尾。
         internal void UnregisterModel<TModel>() where TModel : class, IModel
         {
             if (_modelLocator.TryGet<TModel>(out var existing))
@@ -345,15 +307,7 @@ namespace Runestone.AesirArchitecture
             }
         }
 
-        /// <summary>
-        /// 注销 Service：按类型键摘除注册并释放被摘除的实例（测试/调试用途，收窄为 internal）。
-        /// </summary>
-        /// <typeparam name="TService">要注销的 Service 类型，必须与注册时的类型参数一致</typeparam>
-        /// <remarks>
-        /// 与动态替换同属测试/调试用途：被摘除实例经 <see cref="System.IDisposable.Dispose" /> 释放，
-        /// 其上的事件订阅（MiniEvent / ObservableValue 等）不会迁移——已订阅方需自行重新订阅。
-        /// 未注册时静默无操作（幂等）；注销后再次注册按新插入语义追加到注册顺序末尾。
-        /// </remarks>
+        // 注销 Service：语义与 UnregisterModel 一致（摘除即 Dispose、订阅不迁移、未注册时幂等无操作）。
         internal void UnregisterService<TService>() where TService : class, IService
         {
             if (_serviceLocator.TryGet<TService>(out var existing))
@@ -363,29 +317,27 @@ namespace Runestone.AesirArchitecture
             }
         }
 
-        /// <summary>
-        /// 获取所有已注册的 Model 列表
-        /// </summary>
-        /// <returns>所有已注册 Model 实例的集合；若无注册则返回空集合</returns>
         internal IEnumerable<IModel> GetAllModels() => _modelLocator.GetAll();
 
-        /// <summary>
-        /// 获取所有已注册的 Service 列表
-        /// </summary>
-        /// <returns>所有已注册 Service 实例的集合；若无注册则返回空集合</returns>
         internal IEnumerable<IService> GetAllServices() => _serviceLocator.GetAll();
 
-        /// <summary>
-        /// 动态替换已注册模块时输出 Warning，提醒事件订阅关系不会自动迁移。
-        /// </summary>
-        /// <remarks>
-        /// 仅提示、不影响执行：替换本身是合法操作（测试/调试用途），但旧实例被 <see cref="Dispose" /> 后，
-        /// 其上的事件订阅（MiniEvent / ObservableValue 等）仍指向旧实例。调用方需自查是否存在此类订阅，
-        /// 有则在新实例上重新订阅，没有则可忽略该警告。
-        /// <para>首次注册不触发此警告——只有键命中已有实例（即发生替换）时才输出。</para>
-        /// </remarks>
-        /// <param name="moduleKind">模块种类（"Model" 或 "Service"）</param>
-        /// <param name="keyName">被替换的注册键类型名（接口、类或任意键类型）</param>
+        // 记录单个模块的释放失败：把模块类型名写入异常 Data（随异常实例传播，不改类型与堆栈）供 catch 方识别，
+        // 并输出含模块名的 Error 日志。用不带 [Conditional] 的 LogError——模块释放失败意味着资源清理未完整执行，
+        // 属正式构建也需可见的真实故障。本方法只负责记账，异常本身仍由 Dispose 在全部模块释放完成后重抛。
+        static void LogDisposeFailure(string moduleTypeName, string moduleKind, Exception exception)
+        {
+            // 异常对象上打标记：日志之外，catch 到异常的调用方也能识别是哪个模块失败
+            // （Data 字典随异常实例一起传播，不改变异常类型与原始堆栈）
+            exception.Data[AbstractSubmodule.DisposeFailureModuleKey] = moduleTypeName;
+
+            AesirArchitectureDebug.LogError(
+                $"[Context] 释放 {moduleKind} [{moduleTypeName}] 失败：" +
+                $"{exception.GetType().Name}: {exception.Message}。" +
+                "其余模块继续释放，该异常将在全部模块释放完成后重新抛出。");
+        }
+
+        // 动态替换已注册模块时输出 Warning：替换本身是合法操作（测试 / 调试用途），仅提示旧实例被 Dispose 后
+        // 其上的订阅（MiniEvent / ObservableValue 等）仍指向旧实例，调用方需自查是否要重新订阅。
         static void LogReplacementWarning(string moduleKind, string keyName)
         {
             AesirArchitectureDebug.LogWarning(
@@ -394,14 +346,8 @@ namespace Runestone.AesirArchitecture
                 "若有，请在新实例上重新订阅，若没有则可忽略此警告。");
         }
 
-        /// <summary>
-        /// 近失识别：当查询类型未命中、但已注册实例中存在可赋值给查询类型的条目时，
-        /// 生成"Register 与 Get 必须使用相同类型参数"的提示。
-        /// </summary>
-        /// <remarks>
-        /// 仅在异常路径执行（未注册时），正常路径零开销。
-        /// 典型触发：按实现类注册、按接口查询（或反之）——键精确匹配失败但实例实际兼容。
-        /// </remarks>
+        // 近失识别：仅在未注册的异常路径执行，正常路径零开销。典型触发——按实现类注册、按接口查询（或反之），
+        // 键精确匹配失败但实例实际兼容，因此提示 Register 与 Get 必须使用相同类型参数。
         static string BuildNearMissHint<TQuery, TBase>(IGenericLocator<TBase> locator)
             where TQuery : class where TBase : class
         {
@@ -418,32 +364,23 @@ namespace Runestone.AesirArchitecture
         }
 
         /// <summary>
-        /// 统一初始化。调用 <see cref="Configure" /> 注册模块后，按注册顺序依次初始化 Model 和 Service。
-        /// <para>开发者需保证注册顺序满足依赖关系——被依赖的模块先注册。运行时通过 <c>GetModel</c> / <c>GetService</c> 获取未注册模块会抛出异常。</para>
+        /// 统一初始化：先调用 <see cref="Configure" /> 注册模块，再按注册顺序先初始化全部 Model、后全部 Service。
         /// </summary>
         /// <remarks>
-        /// 此方法由 <see cref="Instance" /> 在首次访问时自动调用，通常不需要手动调用。
+        /// 由 <see cref="Instance" /> 首次访问时自动调用，通常不需要手动调用；已初始化则直接返回（幂等）。
         /// <para>
-        /// 执行步骤：
-        /// <list type="number">
-        ///     <item>
-        ///     调用 <see cref="Configure" />，让子类在其中通过 <see cref="RegisterModel{TModel}" /> 和
-        ///     <see cref="RegisterService{TService}" /> 注册所有模块。此阶段只登记，<b>不初始化</b>
-        ///     （<c>Initialized</c> 尚未置位，注册不触发初始化）
-        ///     </item>
-        ///     <item>按注册顺序遍历并初始化全部 Model（跳过已初始化者）</item>
-        ///     <item>按注册顺序遍历并初始化全部 Service（跳过已初始化者）</item>
-        /// </list>
+        /// <see cref="Configure" /> 阶段只登记不初始化（<c>Initialized</c> 尚未置位）。开发者需保证注册顺序满足依赖关系——
+        /// 被依赖的模块先注册，否则运行时经 <c>GetModel</c> / <c>GetService</c> 获取未注册模块会抛出异常。
         /// </para>
         /// <para>
         /// <b>初始化期注册</b>：模块的 <c>OnInitialize</c> 中注册新模块时，<c>GetAll()</c> 的快照已经取定，
         /// 新模块不在本轮快照内；此时 <c>Initialized</c> 仍为 <c>false</c>，故注册不会触发即时初始化。
-        /// 每一步都以「重复取快照直到没有未初始化模块」补齐，保证新增模块在本次 <see cref="Initialize" />
-        /// 返回前完成初始化且不重复初始化。
+        /// 每个容器以「重复取快照直到没有未初始化模块」补齐；外层循环每轮跑两个容器（先 Model 后 Service）
+        /// 直到两者都没有新初始化——覆盖跨容器注册（如 Service 阶段注册 Model），保证新增模块在本次
+        /// <see cref="Initialize" /> 返回前完成初始化且不重复初始化。
         /// </para>
         /// <para>
-        /// 若已初始化则直接返回，保证幂等性。初始化过程中抛出的异常直接向上传播，不做回滚——
-        /// 初始化失败属启动期编程错误，应修复根因（见 <see cref="Instance" /> 备注）。
+        /// 初始化过程中抛出的异常直接向上传播，不做回滚——初始化失败属启动期编程错误，应修复根因（见 <see cref="Instance" /> 备注）。
         /// </para>
         /// </remarks>
         public void Initialize()
@@ -456,28 +393,35 @@ namespace Runestone.AesirArchitecture
             Configure();
 
             // 先全部 Model、后全部 Service 的两阶段顺序；各阶段内部按注册顺序初始化。
-            InitializePendingModules(_modelLocator);
-            InitializePendingModules(_serviceLocator);
+            // 外层跨容器收敛：OnInitialize 中注册的新模块可能落在另一容器（如 Service 阶段注册 Model），
+            // 单容器自身的补齐循环覆盖不到，故每轮两个容器都跑、直到都没有新初始化为止。
+            // 两个容器必须都执行，不得短路（|| 会跳过 Service 初始化）。
+            while (true)
+            {
+                var modelsInitialized = InitializePendingModules(_modelLocator);
+                var servicesInitialized = InitializePendingModules(_serviceLocator);
+                if (!modelsInitialized && !servicesInitialized)
+                {
+                    break;
+                }
+            }
 
             Initialized = true;
         }
 
         /// <summary>
-        /// 初始化容器内所有尚未初始化的模块，按注册顺序。
-        /// <para>
-        /// 重复取快照直到某一轮没有可初始化者为止：模块的 <c>OnInitialize</c> 中注册的新模块
-        /// 不在本轮快照内，由下一轮补齐（<see cref="ICanInitialize.Initialized" /> 使已初始化者被跳过，
-        /// 因此不会重复初始化）。
-        /// </para>
+        /// 初始化容器内所有尚未初始化的模块，按注册顺序；补齐轮次语义见 <see cref="Initialize" /> 的「初始化期注册」。
         /// </summary>
         /// <typeparam name="TBase">容器元素类型，须具备初始化契约</typeparam>
         /// <param name="locator">目标容器（Model 容器或 Service 容器）</param>
-        static void InitializePendingModules<TBase>(IGenericLocator<TBase> locator)
+        /// <returns>本次调用是否初始化过任何模块（供外层跨容器收敛循环判定）</returns>
+        static bool InitializePendingModules<TBase>(IGenericLocator<TBase> locator)
             where TBase : class, ICanInitialize
         {
+            var initializedAny = false;
             while (true)
             {
-                var initializedAny = false;
+                var roundAny = false;
                 foreach (var module in locator.GetAll())
                 {
                     if (module.Initialized)
@@ -486,13 +430,15 @@ namespace Runestone.AesirArchitecture
                     }
 
                     module.Initialize();
-                    initializedAny = true;
+                    roundAny = true;
                 }
 
-                if (!initializedAny)
+                if (!roundAny)
                 {
-                    return;
+                    return initializedAny;
                 }
+
+                initializedAny = true;
             }
         }
 

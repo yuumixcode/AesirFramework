@@ -7,8 +7,46 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Runtime 注释精简：接口承载契约、实现类继承、非公开成员不写 XML 文档** — 消除三类结构性冗余：
+  复述型文档（标识符 / 签名直译、summary 与 remarks 表述同一句、编译器已保证的事实）删除；
+  非公开成员（internal / private）的 XML 文档删除，存在非显然约束的转为行内 `//`（如 `AbstractTimer.TickOnce` 两阶段分离、
+  `AesirPlayerLoop.Reset` 域重载语义、`AbstractContext.Unregister*` 为何收窄为 internal）;
+  实现类成员改 `<inheritdoc />` 继承接口文档（`ObservableValue` / `GenericLocator` / 集合类可继承成员），
+  仅保留实现独有的额外说明（`EqualityComparer<T>.Default` 装箱注记、`SetValueSilently` 值未变跳过赋值）。
+  公开 API 签名与运行时行为零变化。**文档站 RAA API 页本轮未同步重生成**——下次运行 Script Doc Generator 时，
+  改用 `<inheritdoc />` 或已删除注释的成员摘要会显示为空（`—`）。
+- **Runtime 注释二次收口：消除同一文件内的重复表述** — 由 `AesirArchitectureDebug.cs` 复核出的重复项同类排查：
+  `TagError` 与 `ErrorTag = TagError` 双常量合并为单一公开 `ErrorTag`（签名不变）；
+  能力接口簇 4 处逐字相同的「执行前经 SetContext 注入当前上下文」remarks 上收为类级一份，
+  `GetService` 的 summary / `<exception>` / 运行时异常消息三重同义收敛为"文档写原因、消息写修复"；
+  `AbstractContext` 类级初始化 / 释放流程清单与 `Initialize` / `Dispose` 各自 remarks 重复，
+  两个流程各留一处权威表述，私有字段与私有静态方法的 XML 文档按口径降级为行内 `//`；
+  `AesirPlayerLoop` 的限流理由只留 `EnsureInjected` 一处，`Unregister` / `HookEntry` 不再复述类级已说明的
+  待处理命令与稳定排序机制；`MonoLifecycleProxy` 删除 `Update` 系列"刻意不写 XML"却写了 XML 的自相矛盾文档，
+  四处"快照语义"只保留各自差异。六个文件合计 1913 → 1580 行，公开 API 与运行时行为零变化，
+  文档站 API 页同样未同步重生成。
+- **注释口径收紧为「非必要不注释，代码本身即文档」** — 取代上一版"接口承载完整契约文档"的表述：
+  只写签名看不出的契约（异常 / 不变量 / 顺序 / 副作用）、非显然的取舍与代价、容易踩错的边界；
+  不写签名直译、`<param>` / `<returns>` 的参数名转述、语言已保证的事实（`bool Initialized` 不需要"是否已初始化"注释）、
+  "常见场景 / 典型用法"式教程段落、设计历史。口径落到 `CodeStyle/AesirCodeStyle.cs`。
+  覆盖范围：`MonoLifecycleEvent`、`ICustomLifecycle`、定位器与可观察集合的全部接口、
+  `MiniEvent` / `CollectionChangedEventArgs`、可观察集合四个实现、`RemoveListener*` 六件、`AutoRemoveListenerHandle`、
+  `CloneCollection`、`AbstractTimer` 与六个具体计时器、`AbstractContext` / `IContext`、
+  角色接口与 `AbstractModel` / `Service` / `Command` / `Query`、组件适配四件、`AesirArchitecture`、
+  `ResetStaticsAssistant`、`MonoLifecycleProxy`、`AesirPlayerLoop`、`PlayerLoopUtility`。
+  **RAA Runtime 合计 7026 → 5097 行（−1929 / −27%）**，注释与文档行剩余 1333 行；
+  公开 API 签名与运行时行为零变化，文档站 API 页仍未同步重生成。
+
 ### Fixed
 
+- **Context 初始化跨容器收敛（审查 A1）** — Service 的 `OnInitialize` 中注册的 Model 落在已关闭的
+  Model 补齐循环之外、永不初始化（违反"新增模块在本次 Initialize 返回前完成初始化"自述契约）。
+  `Initialize` 改为外层跨容器收敛循环（每轮先 Model 后 Service 两个容器都跑，直到都没有新初始化），
+  零新增标志位、不折叠 `Initialized` 语义。回归用例
+  `ContextLifecycleBoundaryTests.Context_Initialize_ServiceRegistersModel_InitializedBeforeReturn`
+  与多层链用例 `Context_Initialize_CrossContainerChain_AllConverge`。
 - **可观察集合批量操作按实际元素结算（审查 A2）** — `CloneCollection` 以源集合自报 `Count` 结算元素数，
   自报偏大产生幽灵元素（租借数组残留数据）并按幽灵数广播、偏小静默丢弃元素甚至越界。
   改为逐项物化并按实际写入数结算：源自报 `Count` 仅作初始租借容量提示（自报 0 时从 16 起步——
@@ -17,6 +55,14 @@
   回归用例 `ObservableBatchQuantityTests`（List `AddRange` / `InsertRange`、HashSet `AddRange` / `RemoveRange`，
   覆盖自报偏大 / 偏小 / 自报 0 三个方向，断言元素数、元素内容与通知数量三者一致）
   与 `ObservableListTests.AddRange_SourceCountMismatch_SettlesByActualElements`。
+- **释放链异常隔离与子模块收尾（审查 A3）** — 任一模块 `OnDispose` 抛出即中断整条释放链
+  （兄弟模块永不释放、容器不清空），且 `AbstractSubmodule` 异常路径留下"已标记释放却仍持有 Context 图"
+  的孤儿模块。`AbstractContext.Dispose` 改为逐模块隔离异常、遍历全部模块并清空容器后经
+  `ExceptionDispatchInfo` 重抛首个异常（fail-fast，保留原始堆栈与异常类型）；`AbstractSubmodule.Dispose`
+  收尾（断开上下文引用、重置状态）移入 `finally`，`_disposed` 保持前置保幂等。回归用例
+  `ContextLifecycleBoundaryTests.Context_Dispose_ModuleThrows_SiblingsDisposedAndFirstExceptionRethrown`
+  与子模块两例 `Submodule_Dispose_OnDisposeThrows_DetachesContextAndResetsState`、
+  `Submodule_Dispose_RetryAfterThrowingDispose_DoesNotRerunOnDispose`。
 
 ## [0.36.2] - 2026-11-27
 

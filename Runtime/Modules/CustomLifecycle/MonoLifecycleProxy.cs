@@ -10,44 +10,29 @@ namespace Runestone.AesirArchitecture
     /// </summary>
     /// <remarks>
     ///     <para>
-    ///     通过 <see cref="Instance" /> 访问实例方法 <see cref="AddListener" />、<see cref="RemoveListener" /> 等。
+    ///     <b>可排序监听列表</b>：每个事件一个 <see cref="List{T}" /> 存 <see cref="ListenerEntry" />，
+    ///     按 Order + InsertionIndex 稳定排序后依次回调（与 <see cref="AesirPlayerLoop" /> 同机制）。
     ///     </para>
     ///     <para>
-    ///     <b>可排序监听列表</b>：每个事件维护一个 <see cref="List{T}" /> 存储 <see cref="ListenerEntry" />，
-    ///     使用 Order + InsertionIndex 稳定排序，按排序结果依次调用回调。
-    ///     与 <see cref="AesirPlayerLoop" /> 的排序机制一致。
+    ///     <b>快照语义</b>：与原生 C# 多播委托一致，每趟遍历基于调用开始时的监听列表。
+    ///     回调中的增删进入挂起队列、本趟结束后按发生顺序应用——新增的下一趟才生效，被移除的若尚未执行仍在本趟执行一次。
     ///     </para>
     ///     <para>
-    ///     <b>快照语义</b>：与原生 C# 多播委托一致，每趟遍历基于调用开始时的监听列表进行。
-    ///     回调执行中发起的 <see cref="AddListener" /> / <see cref="RemoveListener" /> 等变更进入挂起队列，
-    ///     本趟结束后按发生顺序统一应用——调用期间新增的监听下一趟才生效，被移除的监听若尚未执行
-    ///     仍会在本趟执行一次（随后失效），且增删不会导致其他监听被跳过或重复执行。
+    ///     <b>自动取消订阅</b>：经 <see cref="Register(MonoBehaviour)" /> 注册的句柄绑定到目标 GameObject 的 OnDestroy；
+    ///     经 <see cref="Register(object)" /> 注册的返回组合句柄，由调用方管理生命周期。
     ///     </para>
     ///     <para>
-    ///     <b>自动取消订阅</b>：通过 <see cref="Register(MonoBehaviour)" /> 注册的 MonoBehaviour，
-    ///     其所有监听句柄会绑定到目标 GameObject 的 OnDestroy 事件，物体销毁时自动从代理中取消订阅。
-    ///     非 MonoBehaviour 对象通过 <see cref="Register(object)" /> 注册，返回组合句柄由调用方管理生命周期。
-    ///     </para>
-    ///     <para>
-    ///     <b>PlayerLoop 集成</b>：<see cref="MonoLifecycleEvent.BeforeUpdate" /> 和
-    ///     <see cref="MonoLifecycleEvent.AfterUpdate" />
-    ///     通过注册到 <see cref="AesirPlayerLoop" /> 实现，Awake 时注册、OnDestroy 时注销。
-    ///     </para>
-    ///     <para>
-    ///     <b>ICustomXXX 自动注册</b>：调用 <see cref="RegisterAuto(object)" /> 传入实现了任意
-    ///     ICustomXXX 接口的对象（MonoBehaviour 或纯 C# 类均可），代理会自动扫描并注册所有对应方法到匹配的生命周期事件。
+    ///     <b>PlayerLoop 集成</b>：<see cref="MonoLifecycleEvent.BeforeUpdate" /> / <see cref="MonoLifecycleEvent.AfterUpdate" />
+    ///     由 <see cref="AesirPlayerLoop" /> 驱动，Awake 时注册、OnDestroy 时注销。
     ///     </para>
     /// </remarks>
-    /// <seealso cref="MonoLifecycleEvent" />
-    /// <seealso cref="ICustomFixedUpdate" />
-    /// <seealso cref="AesirPlayerLoop" />
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(-998)]
     public sealed class MonoLifecycleProxy : AesirMonoBehaviour
     {
         static MonoLifecycleProxy _instance;
 
-        /// <summary>待重排的事件列表（配合 _sortDirty 待重排标志：只重排发生增删的事件，不碰其余列表）。</summary>
+        // 待重排的事件列表（配合 _sortDirty 标志：只重排发生增删的事件，不碰其余列表）。
         readonly List<MonoLifecycleEvent> _dirtyEvents = new List<MonoLifecycleEvent>();
 
         readonly List<PendingChange> _pendingChanges = new List<PendingChange>();
@@ -61,26 +46,18 @@ namespace Runestone.AesirArchitecture
         bool _playerLoopRegistered;
         bool _sortDirty;
 
-        /// <summary>
-        /// Unity 逐帧回调入口：把 MonoBehaviour 的帧回调转发为对应的 <see cref="MonoLifecycleEvent" />。
-        /// </summary>
-        /// <remarks>
-        /// 本代理是 DDOL 懒创建单例且不对外暴露引用，四个帧回调私有不 virtual——对外只暴露
-        /// <see cref="MonoLifecycleEvent" /> 事件与 <c>ICustomUpdate</c> 等注册接口，因此刻意不写 XML
-        /// （Unity 消息方法，且语义完全由上面的 remarks 覆盖）。
-        /// </remarks>
+        // Unity 帧回调统一转发为对应的 MonoLifecycleEvent。四个方法私有不 virtual，对外只暴露事件与
+        // ICustomXXX 注册接口，语义见类 remarks，故不写 XML 文档。
         void Update()
         {
             InvokeEvent(MonoLifecycleEvent.Update);
         }
 
-        /// <summary>Unity 逐帧回调入口：转发 <see cref="MonoLifecycleEvent.FixedUpdate" />。见 <see cref="Update" /> 的 remarks。</summary>
         void FixedUpdate()
         {
             InvokeEvent(MonoLifecycleEvent.FixedUpdate);
         }
 
-        /// <summary>Unity 逐帧回调入口：转发 <see cref="MonoLifecycleEvent.LateUpdate" />。见 <see cref="Update" /> 的 remarks。</summary>
         void LateUpdate()
         {
             InvokeEvent(MonoLifecycleEvent.LateUpdate);
@@ -106,27 +83,16 @@ namespace Runestone.AesirArchitecture
             InvokeEvent(MonoLifecycleEvent.OnApplicationQuit);
         }
 
-        /// <summary>
-        /// 重置所有实例状态：清空监听、注销 PlayerLoop
-        /// </summary>
-        /// <remarks>
-        /// 由 <see cref="OnDestroy" /> 调用——组件销毁时走完整重置路径，不遗漏 PlayerLoop 注销等清理步骤。
-        /// </remarks>
+        // 由 OnDestroy 调用——组件销毁时走完整重置路径，不遗漏 PlayerLoop 注销等清理步骤。
         void ClearState()
         {
             ClearAllListeners();
             UnregisterFromPlayerLoop();
         }
 
-        /// <summary>
-        /// 域加载时重置静态单例引用，兼容关闭 Domain Reload 的 Play 模式设置
-        /// </summary>
-        /// <remarks>
-        /// 由 <c>[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]</c> 自动触发，无需手动调用。
-        /// 仅清静态引用即可：SubsystemRegistration 时机上，上一 Play 会话的实例已随场景销毁
-        /// （Unity fake-null 使 <c>_instance != null</c> 恒不成立，开 Domain Reload 时字段本已清零），
-        /// 运行期清理实际由 <see cref="OnDestroy" /> → <see cref="ClearState" /> 承担。
-        /// </remarks>
+        // 域加载时重置静态单例引用，兼容关闭 Domain Reload 的 Play 模式设置。仅清静态引用即可：
+        // SubsystemRegistration 时机上上一 Play 会话的实例已随场景销毁（Unity fake-null 使 _instance != null
+        // 恒不成立，开 Domain Reload 时字段本已清零），运行期清理实际由 OnDestroy → ClearState 承担。
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
@@ -134,8 +100,7 @@ namespace Runestone.AesirArchitecture
         }
 
         /// <summary>
-        /// 快捷注册（MonoBehaviour 专用）。扫描实现的所有 ICustomXXX 接口，
-        /// 将对应方法自动注册到匹配的生命周期事件中，并绑定到目标 GameObject 的 OnDestroy 自动取消订阅。
+        /// 快捷注册（MonoBehaviour 专用）：自动注册并绑定到目标 GameObject 的 OnDestroy 取消订阅。
         /// </summary>
         /// <param name="mono">实现了任意 ICustomXXX 接口的 MonoBehaviour</param>
         public static void Register(MonoBehaviour mono)
@@ -144,14 +109,13 @@ namespace Runestone.AesirArchitecture
         }
 
         /// <summary>
-        /// 快捷注册（任意对象）。扫描实现的所有 ICustomXXX 接口，
-        /// 将对应方法自动注册到匹配的生命周期事件中。
+        /// 快捷注册（任意对象）：自动注册，返回组合句柄由调用方管理生命周期。
         /// </summary>
         /// <param name="obj">实现了任意 ICustomXXX 接口的对象</param>
         /// <returns>组合句柄，Dispose 时一次性移除本次注册的所有监听</returns>
         /// <remarks>
-        /// 适用于非 MonoBehaviour 的纯 C# 类。调用方负责在适当时机 Dispose 返回的句柄以取消订阅，
-        /// 或配合 <see cref="RemoveListenerExtensions" /> 绑定到其他 Unity 生命周期事件。
+        /// 适用于非 MonoBehaviour 的纯 C# 类：需自行在适当时机 Dispose，或配合 <see cref="RemoveListenerExtensions" />
+        /// 绑定到其他 Unity 生命周期事件。
         /// </remarks>
         public static AutoRemoveListenerHandle Register(object obj) => Instance.RegisterAuto(obj);
 
@@ -162,9 +126,6 @@ namespace Runestone.AesirArchitecture
         /// <param name="callback">事件触发时执行的回调委托</param>
         /// <param name="order">执行优先级，值越小越先执行；同 order 时按注册顺序执行</param>
         /// <returns>用于后续自动移除该监听的句柄</returns>
-        /// <remarks>
-        /// 快照语义：在生命周期回调执行中调用时，本趟遍历不会包含新监听，变更延后至本趟结束统一应用。
-        /// </remarks>
         public AutoRemoveListenerHandle AddListener(MonoLifecycleEvent evt, Action callback, int order = 0)
         {
             if (callback == null)
@@ -197,9 +158,6 @@ namespace Runestone.AesirArchitecture
         /// </summary>
         /// <param name="evt">目标生命周期事件类型</param>
         /// <param name="callback">要移除的回调委托，必须与注册时传入的实例相同</param>
-        /// <remarks>
-        /// 快照语义：在生命周期回调执行中调用时，被移除的监听若尚未执行仍会在本趟执行一次，随后失效。
-        /// </remarks>
         public void RemoveListener(MonoLifecycleEvent evt, Action callback)
         {
             if (_invoking)
@@ -222,15 +180,13 @@ namespace Runestone.AesirArchitecture
         }
 
         /// <summary>
-        /// 快捷注册。扫描对象实现的所有 ICustomXXX 接口，
-        /// 将对应方法自动注册到匹配的生命周期事件中，返回组合句柄。
+        /// 扫描对象实现的所有 ICustomXXX 接口，把对应方法注册到匹配的生命周期事件，返回组合句柄。
         /// </summary>
         /// <param name="obj">实现了任意 ICustomXXX 接口的对象（MonoBehaviour 或纯 C# 类均可）</param>
         /// <returns>组合句柄，Dispose 时一次性移除本次注册的所有监听；若对象未实现任何接口则返回默认句柄</returns>
         /// <remarks>
-        /// 对于 MonoBehaviour，可使用静态 <see cref="Register(MonoBehaviour)" /> 替代，
-        /// 后者会额外将句柄绑定到 GameObject 的 OnDestroy 自动取消订阅。
-        /// 对于非 MonoBehaviour 对象，调用方需自行管理返回句柄的生命周期。
+        /// 静态 <see cref="Register(MonoBehaviour)" /> 复用此实现并额外绑定 OnDestroy 自动取消订阅；
+        /// 非 MonoBehaviour 对象需自行管理返回句柄的生命周期。
         /// </remarks>
         public AutoRemoveListenerHandle RegisterAuto(object obj)
         {
@@ -290,21 +246,13 @@ namespace Runestone.AesirArchitecture
             });
         }
 
-        /// <summary>
-        /// 获取指定事件当前的监听者数量（调试用途，与 <see cref="AesirPlayerLoop.GetHookCount" /> 同为 internal 观察口径）
-        /// </summary>
-        /// <param name="evt">目标生命周期事件类型</param>
-        /// <returns>已注册的监听者数量；若该事件无监听者则返回 0</returns>
+        // 调试用途的观察口径，与 AesirPlayerLoop.GetHookCount 同为 internal。
         internal int GetListenerCount(MonoLifecycleEvent evt) =>
             _sortedListeners.TryGetValue(evt, out var list) ? list.Count : 0;
 
         /// <summary>
-        /// 清空所有事件的监听者
+        /// 清空所有事件的监听者。在回调执行中调用时本趟继续基于旧列表跑完，此前累积的挂起变更一并丢弃。
         /// </summary>
-        /// <remarks>
-        /// 快照语义：在生命周期回调执行中调用时，本趟遍历继续执行完毕（基于旧列表），
-        /// 此前累积的挂起变更一并丢弃，之后新增的监听在本趟结束时正常应用。
-        /// </remarks>
         public void ClearAllListeners()
         {
             _sortedListeners.Clear();
@@ -347,9 +295,7 @@ namespace Runestone.AesirArchitecture
             }
         }
 
-        /// <summary>
-        /// 应用调用期间累积的挂起变更，按发生顺序写回监听列表
-        /// </summary>
+        // 应用调用期间累积的挂起变更，按发生顺序写回监听列表。
         void ApplyPendingChanges()
         {
             if (_pendingChanges.Count == 0)
@@ -374,9 +320,7 @@ namespace Runestone.AesirArchitecture
             _pendingChanges.Clear();
         }
 
-        /// <summary>
-        /// 标记指定事件的监听列表待重排（去重登记，避免同一事件重复占位）。
-        /// </summary>
+        // 标记指定事件的监听列表待重排（去重登记，避免同一事件重复占位）。
         void MarkDirty(MonoLifecycleEvent evt)
         {
             _sortDirty = true;
@@ -446,13 +390,8 @@ namespace Runestone.AesirArchitecture
         }
 
         /// <summary>
-        /// 监听条目，记录单个回调及其排序信息
+        /// 监听条目，记录单个回调及其排序信息（Order + InsertionIndex 稳定排序，见类 remarks）
         /// </summary>
-        /// <remarks>
-        /// <see cref="InsertionIndex" /> 是自增序号，当多个条目的 <see cref="Order" /> 相同时，
-        /// 使用 InsertionIndex 作为次级排序键，确保相同优先级的回调按注册顺序执行，实现稳定排序。
-        /// 与 <see cref="AesirPlayerLoop" /> 的 HookEntry 结构一致。
-        /// </remarks>
         struct ListenerEntry
         {
             public Action Callback;
@@ -461,12 +400,8 @@ namespace Runestone.AesirArchitecture
         }
 
         /// <summary>
-        /// 挂起变更条目，记录调用期间累积的一次监听增删操作
+        /// 挂起变更条目，记录调用期间累积的一次监听增删操作（先加后删同一回调可在按序应用中正确抵消）
         /// </summary>
-        /// <remarks>
-        /// 快照语义的实现载体：变更按发生顺序暂存于挂起队列，本趟遍历结束后统一应用。
-        /// 先添加后移除同一回调可在按序应用中正确抵消。
-        /// </remarks>
         struct PendingChange
         {
             public MonoLifecycleEvent Event;
