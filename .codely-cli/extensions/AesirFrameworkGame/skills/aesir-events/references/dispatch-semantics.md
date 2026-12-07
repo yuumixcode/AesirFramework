@@ -10,3 +10,23 @@
 - **热路径零反射、零排序、零装箱**：订阅走 `Action<T>` 委托直调；注册表以 `Type` 为键、注册期维护有序；分发无 `object[]` 间接层；顶层与重入层都复用迭代缓冲区/死绑定列表（Clear 保留容量，稳态零分配）。空间过滤器的发布者 GameObject/Collider2D 按趟解析一次共享。
 - **可选耗时告警**：预放置实例的 `executionMsLimit`（ms，默认 0 关闭），超阈值输出 Warning；仅顶层分发计时。
 
+## 类型精确匹配契约（基类订阅收不到派生发布）
+
+注册表以参数实例的**运行期类型**为键，分发按同一键精确查表，**不沿基类链回退**：
+
+- 泛型订阅 `AddListener<T>` 以 `typeof(T)` 建键：`AddListener<BaseEventArgs>` 不会被 `new DerivedEventArgs().Invoke()` 触发——无报错、无日志，回调静默不执行。「用基类订阅、发布派生实例」的写法必然落空，生成代码时不要这样组合。
+- 非泛型订阅 `AddListener(subscriber, 实例模板, Action<AesirEventArgs>)` 以模板实例的运行期类型为键，回调以基类委托接收实例。要接收多种派生类型，对每种派生类型各订阅一次。
+- 退订 `RemoveListener<T>` 同样按 `typeof(T)` 建键，与泛型订阅对称。
+
+```csharp
+// ✗ 静默不命中
+EventModule.AddListener<BaseEventArgs>(this, e => OnBase(e));
+new DerivedEventArgs().Invoke(this);
+
+// ✓ 派生实例模板 + 基类委托
+EventModule.AddListener(this, new DerivedEventArgs(), e => OnBase(e));
+new DerivedEventArgs().Invoke(this);
+```
+
+设计理由：精确匹配保住「分发零排序、O(1) 查表」的性能模型；多态分发（基类链回退）会破坏该设计，当前不提供。完整契约见包内 `Documentation~/event-module.md` 订阅章节「类型精确匹配契约」。
+

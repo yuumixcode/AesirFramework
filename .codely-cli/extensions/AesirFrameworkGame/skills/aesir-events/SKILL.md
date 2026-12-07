@@ -116,7 +116,7 @@ new TickEventArgs().WithFilter(new WithPriority(SubscriberPriority.Medium)).Invo
 1. **命名要分清**：只作数据载体 → `XxxEventArgs`；自身持监听者且有 `Invoke` 能力 → `XxxEvent`。`AesirEventArgs` 不持有监听者，与 `MiniEvent<T>`（自包含）定位不同。
 2. **退订用句柄**：`AddListener<T>` 返回的 `AutoRemoveListenerHandle` 在 `OnDisable` 中 `Dispose()`；多个订阅各自持有句柄。拿不到句柄时才用 `RemoveListener<T>(obj)` / `RemoveListener(obj)`（O(n) 冷路径，别放高频路径）。
 3. **过滤器随事件参数实例走**：**缓存复用的参数实例（如 SO 资产）会保留已加的过滤器**，下次发布仍生效。
-4. **callback 参数类型即事件类型**：`AddListener<T>` 的泛型由编译期约束，写错当场编译失败——这是相对旧特性订阅（运行期反射推断）的优势。
+4. **callback 参数类型即事件类型，但分发是精确匹配**：`AddListener<T>` 的泛型由编译期约束，写错当场编译失败；注册表按运行期类型建键，**发布派生实例不会命中基类订阅**（静默不触发）。要基类委托接收用非泛型 `AddListener`（传派生实例模板）。
 5. **跨场景传数据不要自己造机制**：事件模块 + 共享 Model 就是唯一答案（见 `aesir-scene`）。
 6. **事件链不要复用正在分发的实例**：`e.Invoke(...)` 在 `e` 自己的订阅回调里会被拒绝（报错）；链式反应用新实例或 `AesirTimer.NextFrame`。分发中途也不要增删发布者的 Collider2D（空间过滤按趟缓存）。
 

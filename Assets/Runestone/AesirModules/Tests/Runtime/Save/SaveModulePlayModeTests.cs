@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -121,6 +122,34 @@ namespace Runestone.AesirModules.Tests
 
             Assert.AreSame(module, SaveModule.Instance, "预放置实例应优先于运行时创建");
             Assert.IsNull(GameObject.Find("[Aesir Modules]"), "存在预放置实例时不得创建宿主");
+        }
+
+        [UnityTest]
+        public IEnumerator DuplicateInstance_DestroysOnlyComponent_KeepsGameObjectAndSiblings()
+        {
+            var parent = new GameObject("SaveModuleDuplicateTests");
+
+            // 既有实例挂非根物体：DDOL 分支只对根物体生效，避免测试触发场景迁移
+            var existingHost = new GameObject("Existing");
+            existingHost.transform.SetParent(parent.transform, false);
+            var existing = existingHost.AddComponent<SaveModule>();
+            yield return null;
+
+            Assert.IsTrue(existing != null, "前置：既有实例应已建立");
+
+            // 重复实例与业务组件同挂一个物体（模拟用户把模块预放置在业务物体上）
+            var duplicateHost = new GameObject("Duplicate", typeof(BoxCollider));
+            duplicateHost.transform.SetParent(parent.transform, false);
+            LogAssert.Expect(LogType.Warning, new Regex("SaveModule"));
+            duplicateHost.AddComponent<SaveModule>();
+            yield return null;
+
+            Assert.IsTrue(existing != null && existing == SaveModule.Instance, "重复实例不得覆盖既有单例");
+            Assert.IsTrue(duplicateHost != null, "重复实例所在物体必须存活（对齐 RAA 先例：不连带销毁用户物体）");
+            Assert.IsNotNull(duplicateHost.GetComponent<BoxCollider>(), "同物体上的业务组件必须存活");
+            Assert.IsTrue(duplicateHost.GetComponent<SaveModule>() == null, "重复实例自身组件应被销毁");
+
+            Object.Destroy(parent);
         }
     }
 }

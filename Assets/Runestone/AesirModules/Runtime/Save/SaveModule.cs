@@ -134,7 +134,13 @@ namespace Runestone.AesirModules
         {
             if (_instance != null && _instance != this)
             {
-                Destroy(gameObject);
+                // 仅移除重复组件自身而非整个 GameObject：本组件可能被预放置在用户业务物体上，
+                // 销毁整树会连带用户脚本与子物体（对齐 RAA 先例与本包其余模块）
+                AesirModulesDebug.LogWarning(AesirModulesDebug.SaveModuleTag,
+                    "检测到重复实例：仅销毁重复组件自身，保留其所在物体。" +
+                    $"既有实例：{AesirModulesDebug.GetHierarchyPath(_instance.transform)}，" +
+                    $"重复物体：{AesirModulesDebug.GetHierarchyPath(transform)}。");
+                Destroy(this);
                 return;
             }
 

@@ -87,6 +87,27 @@ namespace Runestone.AesirModules
         }
 
         /// <summary>
+        /// 获取物体的绝对层级路径（根/…/自身），供诊断消息定位场景中的物体。
+        /// </summary>
+        internal static string GetHierarchyPath(UnityEngine.Transform transform)
+        {
+            if (transform == null)
+            {
+                return "(已销毁)";
+            }
+
+            var path = transform.name;
+            var parent = transform.parent;
+            while (parent != null)
+            {
+                path = parent.name + "/" + path;
+                parent = parent.parent;
+            }
+
+            return path;
+        }
+
+        /// <summary>
         /// 输出单元测试日志消息。
         /// <para>
         /// 仅在定义了 UNITY_INCLUDE_TESTS 的程序集中生效，非测试构建自动剔除调用。
