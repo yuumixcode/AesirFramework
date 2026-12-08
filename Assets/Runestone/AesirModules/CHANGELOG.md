@@ -7,6 +7,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- **UIModule 批量关闭与调用级白名单（Issue #2）** — 新增实例侧 `HideAllPanels` / `CloseAllWindows` 与静态短门面 `HideAll` / `CloseAll`，返回实际关闭的开放实例数；白名单支持实际类型、基类与接口。**需求场景**：切换场景、进入 Loading 过场或退出玩法时，需要一次收起旧场景界面但保留 Loading 面板/窗口盖住画面，业务侧不再遍历 UIRoot 层级树反查组件，也不必逐个调用 Close 触发中间蒙版状态。批次采用“类型 + 实例”调用时快照，关闭回调中重建的同类型新实例不会被误关；沿用 DestroyOnHide、幂等和注册表外实例不受管理的边界，生命周期异常 fail-fast。
+- **UIModule 完整只读状态** — 公开 Panel/Window 实例、Prefab 注册、path 来源、AssetLoader、UIRoot、DDOL 配置、单例存在性及 Get/TryGet 查询。集合返回独立 `ReadOnlyDictionary` 快照，而不直接暴露内部字典：①`Dictionary` 即使以 `IReadOnlyDictionary` 返回，调用方仍可强转回可写字典绕过模块改状态；②实时字典在外部枚举期间被 Show/Hide/销毁回调修改会抛 `InvalidOperationException`。快照固定观察时点、隔离写尝试并允许安全枚举；代价是读取时 O(n) 分配，因此定位诊断/场景清理冷路径，不建议逐帧轮询。
+
+### Changed
+
+- **UIModule 按 Panel / Window 拆为 partial 分部类** — `UIModule.cs` 保留共享单例、加载器与预制体逻辑，`UIModule.Panel.cs` / `UIModule.Window.cs` 分别承载两类 UI 注册表和生命周期；原 `UIModule.cs.meta` GUID 不变，场景/预制体组件引用不受影响。
+- **窗口关闭统一结算蒙版** — 单个与批量关闭共用 Core，并在公开路径末尾（含异常 finally）刷新；受控销毁后的延迟 OnDestroy 不再重复刷新，外部直接 Destroy 仍会清表并回落蒙版。
+
 ## [0.37.0] - 2026-12-08
 
 ### Changed

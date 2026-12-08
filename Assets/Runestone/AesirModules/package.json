@@ -52,7 +52,7 @@
     },
     {
       "displayName": "UI Module - Basic Usage",
-      "description": "UI 模块基础用法示例：面板与 Canvas 根窗口两种形态协作、蒙版单遮/叠遮切换、点击蒙版关闭与全屏加载窗口。",
+      "description": "UI 模块基础用法示例：面板与 Canvas 根窗口两种形态协作、蒙版单遮/叠遮切换、点击蒙版关闭、全屏加载窗口、批量关闭白名单与只读注册表。",
       "path": "Samples~/UI/01_BasicUsage"
     },
     {

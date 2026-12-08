@@ -55,10 +55,10 @@ namespace Runestone.AesirModules.Samples.UI.BasicUsage
             maskModeButton.onClick.AddListener(SwitchMaskMode);
             closeAllButton.onClick.AddListener(() =>
             {
-                UIModule.Close<SampleUIStackedWindow>();
-                UIModule.Close<SampleUISettingWindow>();
-                UIModule.Close<SampleUILoadingWindow>();
-                SampleUIHud.Log("全部窗口已关闭");
+                var closed = UIModule.CloseAll(typeof(SampleUILoadingWindow));
+                var module = UIModule.Instance;
+                SampleUIHud.Log($"批量关闭 {closed} 个窗口，保留 Loading；" +
+                                $"当前注册 {module.RegisteredPanels.Count} 个面板、{module.RegisteredWindows.Count} 个窗口");
             });
         }
 

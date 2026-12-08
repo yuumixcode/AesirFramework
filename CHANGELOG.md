@@ -34,6 +34,17 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### [modules] Aesir Modules
+
+**Added**
+
+- **UIModule 批量关闭与完整只读状态（Issue #2）** — 新增 `HideAllPanels` / `CloseAllWindows` 及静态 `HideAll` / `CloseAll`，支持调用级类型/基类/接口白名单与实际关闭计数。**为什么需要**：场景切换、Loading 过场和退出玩法时，要一次收起旧界面但保留 Loading UI 盖住画面；业务侧不应再遍历 UIRoot 层级树反查组件或逐个关闭窗口、重复产生蒙版中间态。批量采用“类型 + 实例”调用时快照，重入回调重建的新实例不被误关。同步公开 Panel/Window/Prefab/来源路径/加载器/UIRoot/DDOL 与单例状态查询，非必要不提供写入口。
+- **只读集合采用独立快照而非内部字典** — 直接把 `Dictionary` 声明为 `IReadOnlyDictionary` 返回，调用方仍能强转回可写类型绕过 UIModule；外部枚举期间若 UI 回调修改实时字典还会抛 `InvalidOperationException`。现由独立副本 + `ReadOnlyDictionary` 同时解决写回和枚举失效，固定观察时点；每次读取 O(n) 分配，定位诊断/场景清理冷路径，逐帧单实例查询应使用 Get/TryGet。
+
+**Changed**
+
+- **UIModule 按 Panel / Window 拆为 partial 文件** — 共享核心、Panel、Window 分别位于 `UIModule.cs`、`UIModule.Panel.cs`、`UIModule.Window.cs`；原脚本 GUID 与 Unity 组件引用保持不变。窗口单个/批量关闭统一在末尾结算蒙版，受控销毁后的帧末 OnDestroy 不重复刷新，外部 Destroy 的反清理行为保留。
+
 ## [0.37.0] - 2026-12-08
 
 > **破坏性变更版本**：RAM 的 Odin 程序集按运行时 / 编辑器职责拆分 —— 此前随玩家包编译的脚本文档生成反射分析 API 不再可从玩家运行时引用；RAA 撤销 7 项过度防御，删除 3 个公开 API 成员。升级前请读下方两条 **Changed**。

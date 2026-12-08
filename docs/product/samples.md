@@ -75,7 +75,7 @@ description: "AesirFramework 两包共 11 个可导入示例:计数器六档对�
 | **Event · Diagnostics** | `SampleForDiagnostics` | 诊断 API:订阅 `TraceProduced` 实时展示事件链路快照 |
 | **Audio · Basic Usage** | `SampleForAudioBasic` | SFX 轮询播放、BGM 淡入淡出切换、三通道音量 / 静音持久化(OnGUI 面板驱动) |
 | **Save · Basic Usage** | `SampleForSaveBasicUsage` | 保存/加载/删除存档槽、自动保存开关、加载状态与来源展示、破坏主存档演示备份回退(OnGUI 面板驱动) |
-| **UI · Basic Usage** | `SampleForUIBasic` | 面板与 Canvas 根窗口两种形态协作:Normal 层控制面板 + Top 层日志 HUD、设置 / 叠加窗口的蒙版单遮与叠遮对照、全屏加载窗口 |
+| **UI · Basic Usage** | `SampleForUIBasic` | 面板与 Canvas 根窗口两种形态协作:Normal 层控制面板 + Top 层日志 HUD、设置 / 叠加窗口的蒙版单遮与叠遮对照、全屏加载窗口、批量关闭白名单与只读注册表 |
 
 ## 继续阅读
 
