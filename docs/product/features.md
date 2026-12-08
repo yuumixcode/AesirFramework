@@ -98,7 +98,7 @@ Model 持有可写实例,View 通过 `IReadOnlyObservableValue<T>` 订阅。`Add
 - **事件总线 / EventChannel** —— 跨模块通信用互相 `GetModel` + `ObservableValue` 订阅,或直接引用 `MiniEvent`
 - **Context 多实例** —— CRTP 泛型单例;多存档 / 多房间在业务层建模
 - **Command / Query 的池化、async、Undo/Redo** —— 保持同步、无缓存
-- **时间调度的完整形态** —— 只保留 `AesirTimer`(一次性延时 / 冷却进度 / 下一帧);不做正计时秒表、每帧重复回调的 `Repeat`、对象池与暂停单个计时器
+- **时间调度的完整形态** —— 只保留 `AesirTimer`(一次性延时 / 冷却进度 / 下一帧 / 正计时秒表 / 按间隔重复的 `Every` · `Interval` · `Frequency`,实例可 `Pause()` / `Resume()`);不做对象池,也没有每帧回调形态
 - **View 生命周期脚手架** —— 面板生命周期交由 RAM 的 `UIModule`
 - **线程安全** —— 只保证主线程使用
 - **对象池 / DI 容器 / AudioMixer / 3D 音频** —— 用上游或引擎原生能力
