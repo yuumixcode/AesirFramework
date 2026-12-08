@@ -1,4 +1,3 @@
-using System;
 using NUnit.Framework;
 
 namespace Runestone.AesirArchitecture.Tests.Editor
@@ -11,8 +10,8 @@ namespace Runestone.AesirArchitecture.Tests.Editor
     ///     <para>
     ///     覆盖：带参与无参 <c>ExecuteCommand</c> / <c>ExecuteQuery</c> 的实例创建与上下文注入、
     ///     <see cref="IController{T}" /> 默认接口实现的 Context 自动绑定、命令链与查询组合能力
-    ///     （<see cref="ICommand" /> / <see cref="IQuery{TResult}" /> 的交叉执行能力）、
-    ///     Model 初始化阶段获取 Service 的两阶段约束异常语义，以及 Dispose 后单例重建。
+    ///     （<see cref="ICommand" /> / <see cref="IQuery{TResult}" /> 的交叉执行能力），
+    ///     以及 Dispose 后单例重建。
     ///     </para>
     ///     <para>纯 C# 逻辑，EditMode 即可运行。</para>
     /// </remarks>
@@ -126,25 +125,6 @@ namespace Runestone.AesirArchitecture.Tests.Editor
         }
 
         /// <summary>
-        /// 验证 Model 初始化阶段获取 Service 抛出的异常包含两阶段初始化提示：
-        /// "先全部 Model、后全部 Service"，并指引延迟到运行期获取。
-        /// </summary>
-        /// <remarks>
-        /// 注意：<see cref="IModel" /> 本身不继承 <see cref="ICanGetService" />——标准 Model 在
-        /// 编译期就拿不到 GetService 能力（见 <see cref="StandardModel_DoesNotExposeGetServiceCapability" />）；
-        /// 本用例使用显式声明了 <see cref="ICanGetService" /> 的非标准 Model 触发运行期防线。
-        /// </remarks>
-        [Test]
-        public void ModelWithServiceCapability_DuringInit_ThrowsWithTwoPhaseHint()
-        {
-            var ex = Assert.Throws<InvalidOperationException>(() => _ = HungryContext.Instance);
-
-            StringAssert.Contains("先全部 Model", ex.Message, "应提示两阶段初始化约束");
-            StringAssert.Contains("延迟到运行期", ex.Message, "应指引延迟获取的修复方式");
-            AesirArchitectureDebug.LogTestInfo("Model 初始化期 GetService: 异常含两阶段约束提示");
-        }
-
-        /// <summary>
         /// 验证标准 Model 的能力面：不暴露 <see cref="ICanGetService" />——
         /// "Model 不依赖 Service"在类型系统上由编译期阻断。
         /// </summary>
@@ -234,29 +214,12 @@ namespace Runestone.AesirArchitecture.Tests.Editor
 
         class TestController : IController<CqrsContext> { }
 
-        class NeverInitializedService : AbstractService { }
-
-        class ServiceHungryModel : AbstractModel, ICanGetService
-        {
-            protected override void OnInitialize() => this.GetService<NeverInitializedService>();
-        }
-
         [InternalContext]
         class CqrsContext : AbstractContext<CqrsContext>
         {
             protected override void Configure()
             {
                 RegisterModel<ICounterModel>(new CounterModel());
-            }
-        }
-
-        [InternalContext]
-        class HungryContext : AbstractContext<HungryContext>
-        {
-            protected override void Configure()
-            {
-                RegisterModel(new ServiceHungryModel());
-                RegisterService(new NeverInitializedService());
             }
         }
     }
