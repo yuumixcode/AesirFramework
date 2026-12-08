@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-08
+
 ### Changed
 
 - **Runtime 注释精简：接口承载契约、实现类继承、非公开成员不写 XML 文档** — 消除三类结构性冗余：
@@ -15,8 +17,9 @@
   `AesirPlayerLoop.Reset` 域重载语义、`AbstractContext.Unregister*` 为何收窄为 internal）;
   实现类成员改 `<inheritdoc />` 继承接口文档（`ObservableValue` / `GenericLocator` / 集合类可继承成员），
   仅保留实现独有的额外说明（`EqualityComparer<T>.Default` 装箱注记、`SetValueSilently` 值未变跳过赋值）。
-  公开 API 签名与运行时行为零变化。**文档站 RAA API 页本轮未同步重生成**——下次运行 Script Doc Generator 时，
-  改用 `<inheritdoc />` 或已删除注释的成员摘要会显示为空（`—`）。
+  公开 API 签名与运行时行为零变化。**文档站 RAA API 页仅四页已重生成**（`AbstractContext<T>` / `AesirTimerState` /
+  `Editor/AesirTimerSnapshot` / `CapabilityExtensions`——即被撤销项波及的页面），其余 RAA API 页仍反映精简前的注释；
+  下次运行 Script Doc Generator 时，改用 `<inheritdoc />` 或已删除注释的成员摘要会显示为空（`—`）。
 - **Runtime 注释二次收口：消除同一文件内的重复表述** — 由 `AesirArchitectureDebug.cs` 复核出的重复项同类排查：
   `TagError` 与 `ErrorTag = TagError` 双常量合并为单一公开 `ErrorTag`（签名不变）；
   能力接口簇 4 处逐字相同的「执行前经 SetContext 注入当前上下文」remarks 上收为类级一份，
@@ -26,7 +29,7 @@
   `AesirPlayerLoop` 的限流理由只留 `EnsureInjected` 一处，`Unregister` / `HookEntry` 不再复述类级已说明的
   待处理命令与稳定排序机制；`MonoLifecycleProxy` 删除 `Update` 系列"刻意不写 XML"却写了 XML 的自相矛盾文档，
   四处"快照语义"只保留各自差异。六个文件合计 1913 → 1580 行，公开 API 与运行时行为零变化，
-  文档站 API 页同样未同步重生成。
+  文档站 API 页覆盖情况同上。
 - **注释口径收紧为「非必要不注释，代码本身即文档」** — 取代上一版"接口承载完整契约文档"的表述：
   只写签名看不出的契约（异常 / 不变量 / 顺序 / 副作用）、非显然的取舍与代价、容易踩错的边界；
   不写签名直译、`<param>` / `<returns>` 的参数名转述、语言已保证的事实（`bool Initialized` 不需要"是否已初始化"注释）、
@@ -37,7 +40,7 @@
   角色接口与 `AbstractModel` / `Service` / `Command` / `Query`、组件适配四件、`AesirArchitecture`、
   `ResetStaticsAssistant`、`MonoLifecycleProxy`、`AesirPlayerLoop`、`PlayerLoopUtility`。
   **RAA Runtime 合计 7026 → 5097 行（−1929 / −27%）**，注释与文档行剩余 1333 行；
-  公开 API 签名与运行时行为零变化，文档站 API 页仍未同步重生成。
+  公开 API 签名与运行时行为零变化，文档站 API 页覆盖情况同上。
 - **撤销三项过度防御（审查 A1 / A2 / A3）** — 三项修复防御的是正确用法下不可能发生的场景，改由文档与 fail-fast 承担：
   - **A1 初始化跨容器收敛**：`Initialize` 恢复为顺序两阶段（先 `InitializePendingModules(_modelLocator)`、
     后 `InitializePendingModules(_serviceLocator)`，无外层收敛循环），`InitializePendingModules` 恢复返回 `void`。

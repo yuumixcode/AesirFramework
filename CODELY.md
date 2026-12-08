@@ -23,8 +23,8 @@
 
 | 包 | 包 ID | 版本 | 说明 |
 |---|---|---|---|
-| **Aesir Architecture（RAA）** | `cn.runestone.aesir.architecture` | 0.36.2 | 渐进式 MVC 架构：能力接口组合、Command/Query（CQRS 风格）、MiniEvent、ObservableValue / 可观察集合、AesirPlayerLoop、AesirTimer、纯 C# Context + MonoBehaviour 适配层 |
-| **Aesir Modules（RAM）** | `cn.runestone.aesir.modules` | 0.36.2 | 功能模块：UI 框架（Panel + Canvas 根 Window）、事件模块、音频模块、场景模块、保存模块、脚本文档生成（需 Odin） |
+| **Aesir Architecture（RAA）** | `cn.runestone.aesir.architecture` | 0.37.0 | 渐进式 MVC 架构：能力接口组合、Command/Query（CQRS 风格）、MiniEvent、ObservableValue / 可观察集合、AesirPlayerLoop、AesirTimer、纯 C# Context + MonoBehaviour 适配层 |
+| **Aesir Modules（RAM）** | `cn.runestone.aesir.modules` | 0.37.0 | 功能模块：UI 框架（Panel + Canvas 根 Window）、事件模块、音频模块、场景模块、保存模块、脚本文档生成（需 Odin） |
 
 依赖关系：**RAA 不依赖任何 Aesir 包**；**RAM 依赖 RAA**（`package.json` 中**不声明**该依赖，见下方"依赖补全"）。
 
@@ -510,9 +510,19 @@ Unity 侧无自定义构建脚本；示例脚本整文件 `#if UNITY_EDITOR`，�
 
 ---
 
-## 当前状态与待办（2026-11-27）
+## 当前状态与待办（2026-12-08）
 
-- 已发布 **0.36.2**（2026-11-27，文档与工具链版）。上一稳定版 0.36.1（2026-11-27，文档勘误版）。
+- 已发布 **0.37.0**（2026-12-08，破坏性变更版）。上一稳定版 0.36.2（2026-11-27，文档与工具链版）。
+- **0.37.0 落地内容**：
+  1. **（RAM·破坏性）Odin 程序集按运行时 / 编辑器职责拆分** —— 脚本文档生成的反射分析层（19 个文件）迁入仅编辑器的 `Runestone.AesirModules.Editor.OdinInspector`，玩家构建不再携带；`[Summary]` / `[ReferenceLinkURL]` 标注特性留在全平台的 `Runestone.AesirModules.OdinInspector`。**此前随玩家包编译的反射分析 API（`TypeData`、`TypeAnalyzerStaticExtensions` 等）不再可在玩家运行时引用，需改为在编辑器代码中引用编辑器 Odin 程序集**；编辑器内生成功能与输出不变。新增 EditMode 静态守卫 `OdinRuntimeAssemblyBoundaryGuardTests`，阻止编辑器 API 回流运行时程序集或运行时组件骨架被误迁出。
+  2. **（RAM）Binder 编辑器工具链归位编辑器程序集** —— `BinderCodeGenerator` / `BinderEditorSettings` / `BinderAssistant` 类内编辑器段迁至 `Editor/UI/OdinInspector/Binder/`，重组为编辑器控制器 + AttributeProcessor + Drawer + 编译后回调；运行时只留组件骨架，预制体引用与脚本 GUID 不变，Inspector 交互行为保持（`ShowIf` 的命名空间成员路径跨程序集不生效，已回退为 `@` 表达式调用编辑器侧静态谓词）。
+  3. **（RAM）InputSystem 可选集成目录归位** —— `Runtime/UI/InputSystem/` → `Runtime/Integration/InputSystem/`，程序集名与 `ENABLE_INPUT_SYSTEM` 门控不变。
+  4. **（RAM·修复）模块重复实例不再连带销毁宿主物体整树** —— 宿主 `AesirModules` 与 `SaveModule` 的 Awake 重复分支由 `Destroy(gameObject)` 改为 `Destroy(this)`（旧实现会静默销毁用户预放置的业务物体及其脚本与子物体），并经日志门面输出编辑器警告；新增 PlayMode 回归用例（SaveModule / 宿主各一）与 EditMode 源码守卫 `ModuleDestroyGranularityGuardTests`。
+  5. **（RAM·文档）事件类型精确匹配契约明确化** —— 注册表以参数实例运行期类型为键，泛型订阅按声明类型建键，发布派生实例不会命中基类订阅（静默不触发）；基类委托接收需走非泛型订阅。
+  6. **（RAA·破坏性）撤销 7 项过度防御（审查 A1 / A2 / A3 与复核 F1 / F3 / F4 / F7）** —— 被撤销的分支防御的是正确用法下不可能发生的场景，改由文档与 fail-fast 承担：初始化恢复顺序两阶段（**所有注册必须在 `Configure()` 中完成，`OnInitialize` 中注册不受支持**）、`CloneCollection` 按源自报 `Count` 结算并删除 null 数组兜底、释放链恢复简单 fail-fast、`CapabilityExtensions` 删除「已注册但未初始化」二线守卫。**移除公开 API `AesirTimerState.Uninitialized`、`AbstractSubmodule.Disposed` 与 `DisposeFailureModuleKey`**（`HasTimer` 保留——它守卫真实可达的空字段）。
+  7. **（RAA）Runtime 注释精简** —— 口径收紧为「非必要不注释，代码本身即文档」，落到 `CodeStyle/AesirCodeStyle.cs`；实现类成员改 `<inheritdoc />`，非公开成员 XML 文档删除或降级为行内 `//`。**RAA Runtime 7026 → 5097 行（−1929 / −27%）**，注释与文档行剩余 1333 行；公开 API 签名与运行时行为零变化。
+  8. **（RAA·修复）子模块释放收尾移入 `finally`** —— `AbstractSubmodule.Dispose` 的收尾（断开上下文引用、重置 `Initialized`）移入 `finally`，`_disposed` 保持前置保幂等；异常路径不再留下「已标记释放却仍持有 Context 图」的孤儿模块。
+  9. **（仓库级）文档站信息架构精简** —— 导航收敛为五个正文支柱与单一工具入口分组，安装说明以 `docs/start/installation.md` 为唯一权威页，补入保存模块导航条目；Scripting API 参考页增至 337 个类型，`edit_uri` 已恢复（「编辑此页」链接可用）。
 - **0.36.2 落地内容**（无运行时行为变更）：
   1. **（仓库级）随包 AI 技能扩展 AesirFrameworkGame 升级至 1.6.0** —— `aesir-project-structure` 技能按实际项目使用情况更新：决策速查新增「调整目录结构前必做：根目录分析」（先逐个分析 `Assets/` 根目录，按固定路径/GUID 引用→必须留根、引擎约定目录→推荐留根、纯自有资源→进 `_Game/` 判定，完成后列留根清单与逐项理由，杜绝无编译报错的静默断链）；`references/directory-layout.md` 展开通用纪律并附六个留根目录实例（`Resources` / `Plugins` / `TextMesh Pro` / `Localization` / `Settings` / `AddressableAssetsData`，标注为单项目实例、非通用名单，明确 `AddressableAssetsData` ≠ `AddressableResources`）。技能正文只在扩展目录维护，包运行时代码零改动。
   2. **（仓库级）清理未入库的 Easy Save 3 收费插件本地副本** —— `Assets/Plugins/Easy Save 3/` 及同级 `.meta` 移入废纸篓（2.6 MB，未纳入版本控制，不随包分发）；保存模块核心能力此前已按 Aesir 语义自行提取实现，文档中的提取来源署名按用户裁决保留。
@@ -543,7 +553,7 @@ Unity 侧无自定义构建脚本；示例脚本整文件 `#if UNITY_EDITOR`，�
   4. **（RAM）UI 实例化简化** —— 移除停用模板机制改 `Instantiate → SetActive(false)`，实例名去重复 `(Clone)`；`Resources.Load` 资产语义实证与文档决策复盘。
   5. **移除 Binder / SDG 的 UI Toolkit 窗口** —— 两个工具只保留原 Odin 窗口，数据层零 Odin 依赖不改。
   6. **（AI 扩展）`AesirFrameworkGame` 1.2.0 → 1.3.0** —— 新增 `aesir-project-structure` 技能（12 技能），统一资产命名去类型前缀与工程目录约定；按 PlaneWar 三篇复盘优化 boot-scene / framework / ui / router 技能。
-- **门禁基线（0.36.0 实测，2026-11-26 发布时重跑）**：EditMode batchmode **944 total / 941 pass / 0 fail / 3 skip**（skip = Addressables 自适应 ×2 + batchmode 未保存场景下的预期 Ignore，含 SaveModule 三个新增用例）；PlayMode batchmode **41/41**；编译预热 0 error；`sync-samples --check` 零漂移；扩展 `validate.py` 0 错 0 警；主仓文档站 `zensical build --strict` 0 issue。**改测试或 asmdef 必须重跑**。
+- **门禁基线（0.37.0 发布前实测，2026-12-08，main 工作树 batchmode）**：EditMode batchmode **947 total / 944 pass / 0 fail / 3 skip**（skip = Addressables 自适应 ×2 + batchmode 未保存场景下的预期 Ignore；新增 `ModuleDestroyGranularityGuardTests` / `OdinRuntimeAssemblyBoundaryGuardTests` 在列）；PlayMode batchmode **43/43**（新增 SaveModule / 宿主两个销毁粒度用例在列）；编译预热 0 error；`sync-samples --check` 零漂移；主仓文档站 `zensical build --strict` 0 issue。**改测试或 asmdef 必须重跑**。
 - 门禁前置校验：`sync-samples --check` 零漂移；扩展 `validate.py` 0 错 0 警；主仓根文档站与 `Aesir-Notebook` 各自 `zensical build --strict` 无 issue。**改测试或 asmdef 必须重跑。**
 - **待办 / 未决**：
   - PlaneWar 的 RAA 版案例（`Assets/PlaneWar/Scripts/Raa/`，程序集 `PlaneWar.Raa`）待编写（当前只有 Mono 版；README 已列出规划）。

@@ -5,14 +5,14 @@ multiple registries), an event module, audio management, scene management toolin
 documentation generator.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE.md)
-[![Version](https://img.shields.io/badge/version-0.36.2-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.37.0-blue.svg)](./CHANGELOG.md)
 [![Unity](https://img.shields.io/badge/Unity-2022.3%2B-black.svg)](https://unity.com/)
 [![Install via Git URL](https://img.shields.io/badge/UPM-Git%20URL-blueviolet.svg)](#installation)
 [![中文](https://img.shields.io/badge/README-中文-red.svg)](./README.md)
 
 > 📦 **This package is part of the [AesirFramework](https://github.com/yuumixcode/AesirFramework) monorepo.**
 > This package **depends on**:
-> - **[Aesir Architecture](https://github.com/yuumixcode/AesirFramework)** (`>= 0.36.2`)
+> - **[Aesir Architecture](https://github.com/yuumixcode/AesirFramework)** (`>= 0.37.0`)
 
 ## Modules
 
@@ -25,13 +25,14 @@ documentation generator.
 | Save               | Implemented                 | `SaveModule` static facade (save-slot Save/Load + transactional crash-safe writes + CRC32 checksum with backup fallback) + batch atomic session (multiple named entries in one transaction) + default-value load + save timestamp + three serializer tracks (JsonUtility default / Odin / Newtonsoft optional) + four extension points (serializer / storage / save manager / transform chain; implement `ISaveManager` to plug in custom schemes such as cloud saves) + version migration + auto-save (interval + pause/quit hooks) |
 | ScriptDocGenerator | Implemented (requires Odin) | Reflection-based C# type analysis generating structured API docs (incremental, preserves hand-written content) + Summary tool (syncs XML `<summary>` and the `[Summary]` attribute, attribute-first)                                                                                                                                                                                                                |
 
-> Two additional optional capabilities: **Binder component binding** (`Runtime/UI/OdinInspector/Binder/`,
-> requires Odin Inspector) and **Input System input module adaptation** (`Runtime/UI/InputSystem/`, separate
+> Two additional optional capabilities: **Binder component binding** (component skeleton in
+> `Runtime/UI/OdinInspector/Binder/`, editor toolchain in `Editor/UI/OdinInspector/Binder/`, requires Odin
+> Inspector) and **Input System input module adaptation** (`Runtime/Integration/InputSystem/`, separate
 > assembly, active automatically when the Input System is enabled).
 
 ## Dependencies
 
-- **Aesir Architecture (RAA)** `cn.runestone.aesir.architecture` >= 0.36.2 (required)
+- **Aesir Architecture (RAA)** `cn.runestone.aesir.architecture` >= 0.37.0 (required)
 - **Odin Inspector** (optional): participates only via `#if ODIN_INSPECTOR` conditional compilation;
   auto-excluded when not installed. Odin is a panel styling enhancement only: the Scene module's
   `SceneAssetWrapper` drag-assign, coloring and one-click fix buttons are provided by the Odin processor panel
@@ -292,12 +293,12 @@ Runtime/UI/                        # joins the core runtime assembly (layer-root
 ├── WorldSpaceUICanvas.cs          # World-space UI Canvas preset (follow / billboard / wiring)
 ├── UIModuleConfigSO.cs            # UI module global config asset (singleton: mask mode etc., Resources fallback + custom loader)
 ├── UIAssetLoader/                 # IUIAssetLoader + ResourcesUILoader
-├── InputSystem/                   # Input System input module adaptation (separate optional assembly)
-└── OdinInspector/Binder/          # Binder family (joined into the Odin assembly via asmref)
+└── OdinInspector/Binder/          # Binder component skeleton (joined into the all-platform Odin assembly via asmref, ships with the player build)
+Runtime/Integration/InputSystem/   # Input System input module adaptation (separate optional assembly)
 Editor/UI/                         # joins the core editor assembly (layer-root anchor)
 ├── UIModuleMenuItems.cs           # Create UIRoot / Default UICanvasConfig menu items
 ├── UIModuleConfigAssetInitializer.cs # explicit, idempotent UIModuleConfig creation entry point (not run on import; menu lives in Editor/Common/ModuleConfigAssetsMenuItem.cs)
-└── OdinInspector/                 # Odin AttributeProcessors (joined into the Odin editor assembly via asmref)
+└── OdinInspector/                 # Odin AttributeProcessors + Binder editor toolchain (joined into the editor-only Odin assembly via asmref)
 ```
 
 > **Design boundaries**:
@@ -685,9 +686,12 @@ Editor/UniTask/
 
 ## Binder Component Binding (Odin optional)
 
-Located at `Runtime/UI/OdinInspector/Binder/` (joined into the Odin assembly via asmref, requires Odin
-Inspector). The whole Binder feature lives in the Odin assembly (including `[BinderBaseType]`): its type
-selectors (component/base-class ValueDropdowns) strongly depend on Odin Inspector.
+The component skeleton (`BinderAssistant` / `BinderTag` / `BinderInfo` / `[BinderBaseType]`) lives in
+`Runtime/UI/OdinInspector/Binder/` and joins the all-platform `Runestone.AesirModules.OdinInspector` via asmref,
+shipping with the player build; code generation, validation and the Inspector toolchain live in
+`Editor/UI/OdinInspector/Binder/` and join the editor-only `Runestone.AesirModules.Editor.OdinInspector` via
+asmref, so they never enter the player build (requires Odin Inspector; without it both assemblies are excluded
+entirely). Its type selectors (component/base-class ValueDropdowns) strongly depend on Odin Inspector.
 
 - `BinderTag` marks child objects that need bound references (1 component bound by default); its "bound
   component count" declares how many components to bind on that object. The hierarchy context menu
@@ -719,9 +723,13 @@ selectors (component/base-class ValueDropdowns) strongly depend on Odin Inspecto
 
 ## Script Doc Generator Module (requires Odin)
 
-Located at `Runtime/ScriptDocGenerator/OdinInspector/` and `Editor/ScriptDocGenerator/OdinInspector/` (joined
-into the Odin assemblies via asmref; **hard dependency on Odin Inspector**, auto-excluded when Odin is not
-installed). Namespace `Runestone.AesirModules.ScriptDocGenerator` (.Editor).
+The reflection analysis layer and editor tooling live in `Editor/ScriptDocGenerator/OdinInspector/` (including
+`Reflection/`) and join the editor-only `Runestone.AesirModules.Editor.OdinInspector` via asmref, so they never
+enter the player build; the user-facing `[Summary]` / `[ReferenceLinkURL]` attributes live in
+`Runtime/ScriptDocGenerator/OdinInspector/Attributes/` and join the all-platform
+`Runestone.AesirModules.OdinInspector` via asmref, shipping with the player build. **Hard dependency on Odin
+Inspector** — without it both assemblies are auto-excluded entirely. Namespace
+`Runestone.AesirModules.ScriptDocGenerator` (.Editor).
 
 - **Script Doc Generator** — analyzes C# type information via reflection to generate structured API
   documentation: fully offline, millisecond-fast for single types, incremental generation (preserves

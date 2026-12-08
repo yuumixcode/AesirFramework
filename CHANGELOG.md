@@ -20,8 +20,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 | 子包 / Sub-Package | 包名 / Package ID | 版本 / Version |
 |---|---|---|
-| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.36.2** |
-| Aesir Modules | `cn.runestone.aesir.modules` | **0.36.2** |
+| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.37.0** |
+| Aesir Modules | `cn.runestone.aesir.modules` | **0.37.0** |
 
 > **安装方式 / Installation**：本仓库作为单一 monorepo 发布，两个子包均通过 [UPM Git URL](https://github.com/yuumixcode/AesirFramework.git) 拉取（推荐常驻 `latest` 分支 `#AesirArchitecture-latest` / `#AesirModules-latest`——一次输入持续更新，升级 = 移除后用同一 URL 重新添加；钉旧版本用 Release tag），按需选用。
 > *The repository is published as a single monorepo. Both sub-packages are pulled via [UPM Git URL](https://github.com/yuumixcode/AesirFramework.git) (evergreen `latest` branches recommended — enter the URL once and re-add it to upgrade; pin older releases via Release tags) and used on demand.*
@@ -34,17 +34,50 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-08
+
+> **破坏性变更版本**：RAM 的 Odin 程序集按运行时 / 编辑器职责拆分 —— 此前随玩家包编译的脚本文档生成反射分析 API 不再可从玩家运行时引用；RAA 撤销 7 项过度防御，删除 3 个公开 API 成员。升级前请读下方两条 **Changed**。
+
+### [modules] Aesir Modules
+
+**Changed**
+
+- **Odin 程序集按运行时 / 编辑器职责拆分（破坏性）** — 脚本文档生成的反射分析层（19 个文件）迁入仅编辑器的 `Runestone.AesirModules.Editor.OdinInspector`，玩家构建不再携带这批编辑器专用代码；`[Summary]` / `[ReferenceLinkURL]` 两个供用户代码标注的特性留在全平台的 `Runestone.AesirModules.OdinInspector`，用户无条件标注不会导致玩家构建失败。**此前随玩家包编译的文档反射分析 API（`TypeData`、`TypeAnalyzerStaticExtensions` 等）不再可在玩家运行时引用，需改为在编辑器代码中引用 `Runestone.AesirModules.Editor.OdinInspector`**；编辑器内脚本文档生成功能与输出不变。新增 EditMode 静态守卫，阻止编辑器 API 回流运行时程序集或运行时组件骨架被误迁出。
+- **Binder 编辑器工具链归位编辑器程序集** — `BinderCodeGenerator`、`BinderEditorSettings` 与 `BinderAssistant` 类内编辑器段迁至 `Editor/UI/OdinInspector/Binder/`，重组为编辑器控制器 + Odin AttributeProcessor + Drawer + 编译后回调；运行时 `Runestone.AesirModules.OdinInspector` 只保留 `BinderAssistant` / `BinderTag` / `BinderInfo` 组件骨架与路径工具，随玩家包编译、预制体引用与脚本 GUID 不变。Inspector 内的三个操作按钮、下拉与条件显隐、校验提示、编译后自动挂载与新增组件默认值行为保持。
+- **InputSystem 可选集成目录归位** — `Runtime/UI/InputSystem/` 移至 `Runtime/Integration/InputSystem/`，与其余可选集成同址；程序集名 `Runestone.AesirModules.InputSystem` 与 `ENABLE_INPUT_SYSTEM` 门控不变。
+
+**Fixed**
+
+- **模块重复实例不再连带销毁宿主物体整树** — 宿主 `AesirModules` 与 `SaveModule` 的 Awake 重复实例分支由 `Destroy(gameObject)` 改为 `Destroy(this)`，对齐本包其余五个模块与 RAA 先例：模块组件可能被预放置在用户业务物体上，旧实现会静默销毁用户物体及其脚本与子物体。重复分支同时经日志门面输出编辑器警告（含既有实例与重复物体的层级路径；玩家构建剔除）。新增 PlayMode 回归用例（SaveModule / 宿主各一）与 EditMode 源码守卫（`Destroy(gameObject)` 仅允许面板 / 窗口销毁契约白名单，防缺陷族复发）。
+
+**Documentation**
+
+- **事件类型精确匹配契约明确化** — `Documentation~/event-module.md` 订阅章节新增「类型精确匹配契约」小节：注册表以参数实例运行期类型为键，泛型订阅按声明类型建键，发布派生实例不会命中基类订阅（静默不触发）；基类委托接收需走非泛型订阅（派生实例模板）。`aesir-events` 技能坑位与 references 同步补充该限制。
+
+---
+
 ### [architecture] Aesir Architecture
 
 **Changed**
 
-- **撤销过度防御（审查 A1 / A2 / A3 与复核 F1 / F3 / F4 / F7）** — 被撤销的分支防御的是正确用法下不可能发生的场景，改由文档与 fail-fast 承担：
+- **撤销过度防御（审查 A1 / A2 / A3 与复核 F1 / F3 / F4 / F7，含公开 API 移除）** — 被撤销的分支防御的是正确用法下不可能发生的场景，改由文档与 fail-fast 承担：
   - **A1 / F1 初始化期注册**：`Initialize` 为顺序两阶段（先 Model 后 Service），`InitializePendingModules` 单趟遍历 `GetAll()` 快照——所有注册必须在 `Configure()` 中完成，`OnInitialize` 中注册不受支持。
-  - **A2 / F7 批量操作结算**：`CloneCollection` 按源自报 `Count` 结算（`ArrayPool<T>.Shared.Rent(count)`），并删除 null 数组兜底分支。
-  - **A3 释放链异常隔离**：`AbstractContext.Dispose` 恢复简单 fail-fast 释放链（收尾不变量仍在 `finally`）。
+  - **A2 / F7 批量操作结算**：`CloneCollection` 按源自报 `Count` 结算（`ArrayPool<T>.Shared.Rent(count)`），并删除 null 数组兜底分支；自报数与枚举结果不一致属源集合自身的实现缺陷，框架不为破坏契约的源兜底。
+  - **A3 释放链异常隔离**：`AbstractContext.Dispose` 恢复简单 fail-fast 释放链（收尾不变量仍在 `finally`）；**移除公开 API `AbstractSubmodule.Disposed` 属性与 `DisposeFailureModuleKey` 常量**。
   - **F4 二线守卫**：`CapabilityExtensions.GetModel` / `GetService` 删除「已注册但未初始化」守卫与两段式诊断，未注册仍由 `IContext.GetModel` / `GetService` 抛出。
-  - **F3 幽灵态**：删除不可达的 `AesirTimerState.Uninitialized` 及其分支与配色（`HasTimer` 保留）。
-  - 文档站 `AbstractContext<T>` API 页已重新生成；详见子包 CHANGELOG。
+  - **F3 幽灵态**：**移除公开枚举成员 `AesirTimerState.Uninitialized`** 及其运行时分支与编辑器配色（`HasTimer` 保留——它守卫真实可达的空字段）；该状态不可达。
+  - 文档站 `AbstractContext<T>` / `AesirTimerState` / `Editor/AesirTimerSnapshot` / `CapabilityExtensions` 四页 API 文档已重新生成；详见子包 CHANGELOG。
+- **Runtime 注释精简（公开 API 签名与运行时行为零变化）** — 口径收紧为「非必要不注释，代码本身即文档」：只写签名看不出的契约（异常 / 不变量 / 顺序 / 副作用）、非显然取舍与代价、易踩边界；不写签名直译、参数名转述、语言已保证的事实、教程式段落与设计历史。实现类成员改 `<inheritdoc />` 继承接口文档，非公开成员的 XML 文档删除或降级为行内 `//`。**RAA Runtime 合计 7026 → 5097 行（−1929 / −27%）**，注释与文档行剩余 1333 行；口径落到 `CodeStyle/AesirCodeStyle.cs`。文档站 RAA API 页仅上述四页已重生成，其余仍反映精简前的注释。
+
+**Fixed**
+
+- **子模块释放收尾移入 `finally`（审查 A3）** — `AbstractSubmodule` 异常路径此前留下「已标记释放却仍持有 Context 图」的孤儿模块；收尾（断开上下文引用、重置 `Initialized`）移入 `finally`，`_disposed` 保持前置保幂等。
+
+---
+
+### 仓库级变更 / Repository-wide
+
+- **文档站信息架构精简** — 导航收敛为五个正文支柱与单一工具入口分组，安装说明以 `docs/start/installation.md` 为唯一权威页，删去首页、快速开始与 FAQ 中的重复内容，并补入保存模块导航条目；Scripting API 参考页增至 337 个类型，`edit_uri` 已恢复（「编辑此页」链接可用）。
 
 ## [0.36.2] - 2026-11-27
 

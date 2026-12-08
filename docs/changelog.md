@@ -11,11 +11,33 @@
 
 | 子包 | 包名 | 版本 |
 |------|------|------|
-| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.36.2** |
-| Aesir Modules | `cn.runestone.aesir.modules` | **0.36.2** |
+| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.37.0** |
+| Aesir Modules | `cn.runestone.aesir.modules` | **0.37.0** |
 
 !!! tip "版本策略"
     两包同号发版(CI 校验一致),推荐同版本安装。Aesir Modules 依赖 Aesir Architecture;Aesir Architecture 不依赖任何 Aesir 子包。
+
+## [0.37.0] - 2026-12-08
+
+**破坏性变更版本**:RAM 的 Odin 程序集按运行时 / 编辑器职责拆分(脚本文档生成的反射分析 API 不再随玩家包编译);RAA 撤销 7 项过度防御并删除 3 个公开 API 成员。升级前请读下方两条 Changed。
+
+**Aesir Modules**
+
+- **Odin 程序集拆分(破坏性)**:脚本文档生成的反射分析层(19 个文件)迁入仅编辑器的 `Runestone.AesirModules.Editor.OdinInspector`,玩家构建不再携带;`[Summary]` / `[ReferenceLinkURL]` 标注特性留在全平台的 `Runestone.AesirModules.OdinInspector`。此前随玩家包编译的反射分析 API(`TypeData`、`TypeAnalyzerStaticExtensions` 等)需改为在编辑器代码中引用编辑器 Odin 程序集;编辑器内生成功能与输出不变。新增 EditMode 静态守卫阻止编辑器 API 回流运行时
+- **Binder 编辑器工具链归位编辑器程序集**:代码生成、校验与 Inspector 工具链迁至 `Editor/UI/OdinInspector/Binder/`;运行时只留 `BinderAssistant` / `BinderTag` / `BinderInfo` 组件骨架,预制体引用与脚本 GUID 不变,Inspector 交互行为保持
+- **InputSystem 目录归位**:`Runtime/UI/InputSystem/` → `Runtime/Integration/InputSystem/`,程序集名与 `ENABLE_INPUT_SYSTEM` 门控不变
+- **修复:模块重复实例不再连带销毁宿主物体整树**:宿主 `AesirModules` 与 `SaveModule` 的 Awake 重复分支由 `Destroy(gameObject)` 改为 `Destroy(this)`(旧实现会静默销毁用户预放置的业务物体及其脚本与子物体),并输出编辑器警告;新增 PlayMode 回归用例与 EditMode 源码守卫
+- **事件类型精确匹配契约明确化**:注册表以参数实例运行期类型为键,泛型订阅按声明类型建键,发布派生实例不会命中基类订阅(静默不触发);基类委托接收需走非泛型订阅
+
+**Aesir Architecture**
+
+- **撤销 7 项过度防御(审查 A1 / A2 / A3 与复核 F1 / F3 / F4 / F7)**:被撤销的分支防御的是正确用法下不可能发生的场景,改由文档与 fail-fast 承担——初始化恢复顺序两阶段(`OnInitialize` 中注册新模块不受支持)、批量操作按源自报 `Count` 结算、释放链恢复简单 fail-fast、删除「已注册但未初始化」二线守卫。**移除公开 API `AesirTimerState.Uninitialized`、`AbstractSubmodule.Disposed` 与 `DisposeFailureModuleKey`**
+- **Runtime 注释精简(公开 API 签名与运行时行为零变化)**:口径收紧为「非必要不注释,代码本身即文档」,实现类成员改 `<inheritdoc />` 继承接口文档,非公开成员 XML 文档删除或降级为行内 `//`;Runtime 合计 7026 → 5097 行(−27%)。文档站 RAA API 页仅被撤销项波及的四页已重生成
+- **修复:子模块释放收尾移入 `finally`**:异常路径不再留下「已标记释放却仍持有 Context 图」的孤儿模块
+
+**仓库级**
+
+- **文档站信息架构精简**:导航收敛为五个正文支柱与单一工具入口分组,安装说明以 `start/installation.md` 为唯一权威页;Scripting API 参考页增至 337 个类型,「编辑此页」链接已恢复
 
 ## [0.36.2] - 2026-11-27
 

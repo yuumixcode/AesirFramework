@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-08
+
 ### Changed
 
 - **Odin 程序集按运行时 / 编辑器职责拆分** — 脚本文档生成的反射分析层（19 个文件，玩家包实占 3102 行）迁入仅编辑器的 `Runestone.AesirModules.Editor.OdinInspector`，玩家构建不再携带这批编辑器专用代码；`[Summary]` / `[ReferenceLinkURL]` 两个供用户代码标注的特性留在全平台的 `Runestone.AesirModules.OdinInspector`，用户无条件标注不会导致玩家构建失败。**破坏性变更**：此前随玩家包编译的文档反射分析 API（如 `TypeData`、`TypeAnalyzerStaticExtensions`）不再可在玩家运行时引用，需在编辑器代码中引用编辑器 Odin 程序集；编辑器内脚本文档生成功能与输出不变。新增 EditMode 静态守卫，阻止编辑器 API 回流运行时程序集或运行时组件骨架被误迁出。
