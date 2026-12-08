@@ -15,7 +15,7 @@ Aesir Architecture (RAA) 的功能模块包。当前提供 UI 框架（单门面
 
 | 模块               | 状态              | 说明                                                                                                                                                                                                                                                                                                         |
 |--------------------|-------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| UI                 | 已实现            | `UIModule` 单例（单门面 + 多注册表）+ `UIRoot` 预设四层与自定义整数排序层 + 面板生命周期 + Canvas 根窗口（蒙版单遮/叠遮）+ 可插拔资源加载                                                                                                                                                                                   |
+| UI                 | 已实现            | `UIModule` 单例（Panel/Window partial 门面 + 多注册表）+ `UIRoot` 预设与自定义整数 Canvas 层 + 面板/窗口生命周期 + 批量关闭白名单 + 完整只读状态快照 + 蒙版单遮/叠遮 + 可插拔资源加载 |
 | Event              | 已实现            | `EventModule` Script 订阅（句柄精确退订）+ 4 档优先级稳定排序 + 快照与重入安全分发 + 委托直调无反射 + 订阅者过滤器（精确投递）+ 死引用清理 + SO 资产化 + 取消传播 + 公开诊断 API（`AesirEventDiagnostics`）+ Monitor/Log/Tester 三个调试窗口（UI Toolkit / Odin 双轨）                                       |
 | Audio              | 已实现            | `AudioModule` 单例（2D 音频极简门面）+ SFX 独占音源轮询 + BGM 淡入淡出 + 三通道音量/静音持久化                                                                                                                                                                                                               |
 | Scene              | 已实现            | `SceneModule` 静态门面（加载/叠加/卸载/激活场景切换 + 场景事件广播，直接 `SceneModule.xxx` 调用）+ UniTask 适配程序集（可选，宏自动维护，含 UniTask 时协程实现自动替换为 UniTask 驱动并提供可 await API）+ `SceneAssetWrapper` 可序列化场景引用 + 编辑器工具（BootstrapSceneHelper / Scene Module Settings） |
@@ -110,8 +110,8 @@ Assets 形态的安装副本）。
 
 | 类型                                   | 层        | 说明                                                                                                                                                                                                                 |
 |----------------------------------------|-----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `UIModule`                             | Component | UI 管理器单例：面板注册、显示、隐藏、预热与注册表维护；提供静态快捷 API 供全局调用                                                                                                                                   |
-| `UIRoot`                               | Component | UI 根节点：构建四个预设 Canvas 层（100 / 200 / 300 / 400）+ UICamera + EventSystem；`EnsureLayer(int)` 幂等创建自定义排序层；提供世界空间 Canvas 创建入口与配置引用                                                        |
+| `UIModule`                             | Component | UI 管理器单例：Panel/Window 分部类、注册/显示/隐藏/预热、批量关闭白名单、完整只读状态与静态快捷 API |
+| `UIRoot`                               | Component | UI 根节点：构建四个预设 Canvas 层（100 / 200 / 300 / 400）+ UICamera + EventSystem；`EnsureLayer(int)` 幂等创建自定义排序层；提供世界空间 Canvas 创建入口与配置引用 |
 | `WorldSpaceUICanvas`                   | Component | 世界空间 UI Canvas 预设组件：挂在场景物体上即获得 `RenderMode.WorldSpace` 渲染根，随世界对象移动 / 可面向相机；不进 UIModule 注册表                                                                                  |
 | `IUIPanel`                             | Engine    | 面板契约：生命周期 `Initialize → Show(payload) → Hide → DestroyPanel`；属性 `Layer` / `DestroyOnHide` / `IsOpen`                                                                                                     |
 | `AesirBasePanel`                       | Component | 面板抽象基类：虚方法 `OnInit` / `OnShow` / `OnHide` / `OnClose`，序列化字段 `layer` / `destroyOnHide`，便捷方法 `HideSelf()`                                                                                         |
@@ -220,6 +220,23 @@ SettingWindow（根：Canvas + CanvasScaler + GraphicRaycaster + 窗口脚本）
 **叠遮** = 各窗口蒙版独立跟随自身打开状态。蒙版点击经 Button 自动接线回调 `OnMaskClicked()`，默认按
 `closeOnMaskClick`（默认 false）决定是否关闭本窗口。无 `Mask` 子物体的窗口（如全屏不透明加载页）不参与遮挡。
 
+场景切换或 Loading 过场可批量收起旧 UI、动态保留指定类型：
+
+```csharp
+var hidden = UIModule.HideAll(typeof(LoadingPanel));
+var closed = UIModule.CloseAll(typeof(LoadingWindow));
+
+var module = UIModule.Instance;
+var panels = module.RegisteredPanels;         // 独立只读快照
+var windows = module.RegisteredWindows;
+var prefabs = module.RegisteredPrefabs;
+var paths = module.PrefabSourcePaths;
+```
+
+实例侧长名为 `HideAllPanels` / `CloseAllWindows`。白名单支持基类/接口；返回实际关闭的开放实例数，仅预热或已隐藏实例不计数。批次固定调用时“类型 + 实例”快照，回调中重建的新实例不被误关；窗口蒙版整批统一结算。无模块时静态入口返回 0 且不创建宿主。
+
+只读数据还包括 `AssetLoader`、`Root`、`DontDestroyOnLoadEnabled`、`HasInstance`、`TryGetExisting` 及完整 Get/TryGet 查询。集合不直接暴露内部字典：避免调用方强转后写回，也避免枚举期间 UI 回调改字典导致 `InvalidOperationException`。快照读取为 O(n) 冷路径，逐帧单实例查询用 Get/TryGet；详见 [UI 模块详细文档](./Documentation~/ui-module.md#batch-close-readonly)。
+
 **Panel 与 Window 的选型**：常驻 HUD、非模态并存的信息/列表面板用 **Panel**（共享层
 Canvas，同图集合批友好，项目默认主形态）；模态弹窗、全屏流转页（设置/暂停/结算/加载）、需要独立排序或渲染隔离的浮层用
 **Window**。两种形态 API
@@ -247,7 +264,9 @@ Panel / Window 形态。详见 [Documentation~/ui-module.md](./Documentation~/ui
 
 ```
 Runtime/UI/                        # 汇入核心运行时程序集（层根锚点）
-├── UIModule.cs                    # UI 管理器单例（面板/窗口注册表 + 蒙版调度）
+├── UIModule.cs                    # UI 管理器共享核心（单例、预制体、加载器）
+├── UIModule.Panel.cs              # Panel 注册表、生命周期、批量关闭与只读快照
+├── UIModule.Window.cs             # Window 注册表、生命周期、批量关闭与蒙版调度
 ├── UIRoot.cs                      # UI 根节点（预设/自定义层构建 + 世界空间 Canvas 创建入口/配置）
 ├── IUIPanel.cs                    # 面板契约
 ├── AesirBasePanel.cs              # 面板基类
