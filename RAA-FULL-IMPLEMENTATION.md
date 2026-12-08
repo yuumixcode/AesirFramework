@@ -235,3 +235,42 @@
    但 `Pause()` / `Resume()` / `Restart()` / `RemainingExecutions` 自 0.33.0 起已存在（见子包 CHANGELOG `[0.33.0]`）。属另一条线的文档滞后，未在本次触碰。
 2. §6.6 第 2 条仍成立：`AbstractContext.Initialize` 备注里「落在另一容器的新模块不会被本轮初始化覆盖」在同容器方向上不完整，未改。
 3. §6.6 第 3 条仍成立：`AesirTimerState.md` 重生成后描述全为 `—`，若要恢复需把源码里的行内 `//` 改回 XML 文档注释，属源码改动。
+
+---
+
+## 8. 收尾轮补记（features.md:92 手写页，Orca item 6）
+
+- **授权**：修掉 §7.3 第 1 条留下的 `docs/architecture/features.md:92` 既有失实行。
+- **范围**：只改该一行 + 本证据。**无源码改动、未跑测试（纯文档）、未 push、未开 PR。**
+- **提交**：`dfeab214a6ec711c334a42e44976acc576e0eafc`
+
+### 8.1 改动前后
+
+**旧行**（`docs/architecture/features.md:92`）：
+
+> 设计边界:没有 `Start` / `Pause` / `Resume` / `Tick`(工厂方法即开始,暂停靠 `Time.timeScale`);不提供正计时秒表(用 `Time.time` 差值,永不结束的计时器是泄漏源);不做对象池,也不做每帧重复回调的 `Repeat`(到期回调里重建即可)。
+
+**新行**：
+
+> 设计边界:没有 public `Start` / `Tick`(工厂方法创建即开始,推进由 `AesirPlayerLoop.BeforeUpdate` 承担);暂停分两层——全局靠 `Time.timeScale = 0`(`unscaled` 实例不受影响),实例级靠 `Pause()` / `Resume()`,另有 `Restart()` / `Cancel()` / `Dispose()`;提供正计时秒表 `AesirTimer.Stopwatch()`,但它不会自动结束,持有方必须自行 `Cancel` / `Dispose`(永不结束的计时器是泄漏源;只想读当前时间戳仍直接用 `Time.time` 差值);不做对象池;重复形态按间隔触发(`Every` / `Interval` / `Frequency`,每次结算最多回调一次、卡顿不补发),没有每帧回调形态。
+
+### 8.2 逐子句核对（grep / read 实测，非记忆）
+
+| 子句 | 结论 | 证据（file:line） |
+|---|---|---|
+| 没有 public `Start` | **仍成立** | `AbstractTimer.cs` 成员清单无 `Start`；`AesirTimer.cs` 仅有静态工厂与 internal 引擎委托 |
+| 没有 public `Tick` | **仍成立** | `AbstractTimer.cs:367` `internal static void TickOnce(...)`；`AesirTimer.cs:82` 同为 internal |
+| 工厂方法即开始 | **仍成立** | `AbstractTimer.cs:117-118` 构造器 `EnsureScheduled(); Register();`；`AesirTimer.cs:10` 「创建即开始」 |
+| 推进来源 | 补充 | `AbstractTimer.cs:21-22` 经 `AesirPlayerLoop` 的 `BeforeUpdate`（`order = int.MinValue`） |
+| **没有 `Pause` / `Resume`** | **失实 → 已改** | `AbstractTimer.cs:267` `public void Pause()`；`AbstractTimer.cs:284` `public void Resume()`；`AbstractTimer.cs:216` `public bool IsPaused`；子包 `CHANGELOG.md:188-191`（`[0.33.0]`） |
+| **暂停靠 `Time.timeScale`** | **失实 → 已改** | `AbstractTimer.cs:18`：「暂停有两层：全局靠 `Time.timeScale = 0`（`unscaled` 实例不受影响），实例级靠 `Pause` / `Resume`，两者可叠加」 |
+| **不提供正计时秒表** | **失实 → 已改** | `AesirTimer.cs:60-61` `public static StopwatchTimer Stopwatch(bool unscaled = false)`；`StopwatchTimer.cs:17-22`（`Elapsed`）；子包 `CHANGELOG.md:162`（`[0.34.0]` 六形态拆分） |
+| 「永不结束的计时器是泄漏源」 | **保留（改写为现行责任）** | `StopwatchTimer.cs:12-14`：持有方必须 `Cancel` / `Dispose`；只想读时间戳仍用 `Time.time`；`AesirTimer.cs:60`「不会自动结束，需持有引用」 |
+| 不做对象池 | **仍成立** | `AbstractTimer.cs:25`：「每个计时器一次 Gen0 堆分配，不做对象池」 |
+| **不做每帧重复回调的 `Repeat`** | **部分失实 → 已改** | 全模块无 `Repeat` 方法（`grep "public .*Repeat"` 零命中）；实际重复形态为 `AesirTimer.cs:51` `Every` / `:65` `Interval` / `:73` `Frequency`，均按间隔触发，且 `RepeatingTimer.cs:10-11`、`FrequencyTimer.cs:12`「每次结算最多回调一次、卡顿不补发」。故「没有每帧回调形态」仍成立，但 API 名与「到期回调里重建即可」的说法已不准确 |
+
+### 8.3 未做 / 仍需 owner 决定
+
+1. **`docs/product/features.md:101` 有同类失实**（未改，超出本次授权范围）：「只保留 `AesirTimer`（一次性延时 / 冷却进度 / 下一帧）;不做正计时秒表、每帧重复回调的 `Repeat`、对象池与暂停单个计时器」
+   —— 「不做正计时秒表」「不暂停单个计时器」两点与 `AesirTimer.cs:61`、`AbstractTimer.cs:267` 冲突；「不做对象池」仍成立。
+2. §6.6 第 2 条、§6.6 第 3 条仍成立（未改）。
