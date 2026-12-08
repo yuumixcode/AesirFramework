@@ -7,4 +7,4 @@
 # 注意：仓库级 setup 脚本需要在 Orca 界面里批准（信任）后才执行；
 # 脚本内容变更后需要重新批准，否则会被跳过。
 scripts:
-  setup: bash Tools/setup-orca-worktree.sh
+  setup: bash tools/setup-orca-worktree.sh
