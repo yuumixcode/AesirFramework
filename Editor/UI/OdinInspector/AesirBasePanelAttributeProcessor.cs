@@ -21,7 +21,8 @@ namespace Runestone.AesirModules.Editor.OdinInspector
                 case AesirBasePanel.LayerFieldName:
                     attributes.Add(new PropertyOrderAttribute(-999));
                     attributes.Add(new BoxGroupAttribute("Aesir Base Panel 基础配置"));
-                    attributes.Add(new LabelTextAttribute("UI 层级"));
+                    attributes.Add(new LabelTextAttribute("UI 层 Sorting Order"));
+                    attributes.Add(new ValueDropdownAttribute(nameof(AesirBasePanel.GetPresetLayers)));
                     break;
 
                 case AesirBasePanel.DestroyOnHideFieldName:

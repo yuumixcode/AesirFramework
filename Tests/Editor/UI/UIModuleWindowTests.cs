@@ -192,7 +192,7 @@ namespace Runestone.AesirModules.Tests.Editor.UI
 
         /// <summary>按 Canvas 根约定创建窗口"预制体"并注册到模块（可声明排序与是否带蒙版子物体）。</summary>
         TestWindow CreateRegisteredWindowPrefab(UIModule module,
-            int sortingOrder = 500,
+            int sortingOrder = 2000,
             bool withMask = true,
             bool withMaskButton = true)
         {
@@ -201,7 +201,7 @@ namespace Runestone.AesirModules.Tests.Editor.UI
             prefabGo.AddComponent<CanvasScaler>();
             prefabGo.AddComponent<GraphicRaycaster>();
             var window = prefabGo.AddComponent<TestWindow>();
-            if (sortingOrder != 500)
+            if (sortingOrder != 2000)
             {
                 SetSortingOrder(window, sortingOrder);
             }
@@ -368,7 +368,7 @@ namespace Runestone.AesirModules.Tests.Editor.UI
             var mono = (MonoBehaviour)window;
 
             Assert.AreSame(mono.transform.parent, UIRoot.Instance.transform,
-                "窗口应直接挂载在 UIRoot 下（不经四层 Canvas）");
+                "窗口应直接挂载在 UIRoot 下（不经面板层 Canvas）");
             var canvas = mono.GetComponent<Canvas>();
             Assert.AreEqual(RenderMode.ScreenSpaceCamera, canvas.renderMode, "渲染模式应统一接线为 ScreenSpaceCamera");
             Assert.AreSame(UIRoot.Instance.UICamera, canvas.worldCamera, "窗口相机应接线 UIRoot 的 UICamera");
@@ -722,7 +722,7 @@ namespace Runestone.AesirModules.Tests.Editor.UI
             var module = CreateModule();
             TrackUIRoot();
             CreateRegisteredWindowPrefab(module);
-            CreateRegisteredWindowBPrefab(module, 600);
+            CreateRegisteredWindowBPrefab(module, 2100);
             module.MaskMode = UIMaskMode.Single;
 
             var windowA = module.OpenWindow<TestWindow>();
@@ -730,7 +730,7 @@ namespace Runestone.AesirModules.Tests.Editor.UI
             var goA = windowA.gameObject;
             var goB = windowB.gameObject;
 
-            Assert.IsFalse(IsMaskActive(goA).Value, "单遮模式下最高层是 WindowB(600)，A 的蒙版应关闭");
+            Assert.IsFalse(IsMaskActive(goA).Value, "单遮模式下最高层是 WindowB(2100)，A 的蒙版应关闭");
             Assert.IsTrue(IsMaskActive(goB).Value, "单遮模式下最高层可见窗口的蒙版应开启");
 
             // 关闭 B（destroyOnHide=false）→ 蒙版应回落到 A
@@ -749,7 +749,7 @@ namespace Runestone.AesirModules.Tests.Editor.UI
             var module = CreateModule();
             TrackUIRoot();
             CreateRegisteredWindowPrefab(module);
-            CreateRegisteredWindowBPrefab(module, 500);
+            CreateRegisteredWindowBPrefab(module, 2000);
             module.MaskMode = UIMaskMode.Single;
 
             var windowA = module.OpenWindow<TestWindow>();
@@ -770,7 +770,7 @@ namespace Runestone.AesirModules.Tests.Editor.UI
             var module = CreateModule();
             TrackUIRoot();
             CreateRegisteredWindowPrefab(module);
-            CreateRegisteredWindowBPrefab(module, 600);
+            CreateRegisteredWindowBPrefab(module, 2100);
             module.MaskMode = UIMaskMode.Stacked;
 
             var windowA = module.OpenWindow<TestWindow>();

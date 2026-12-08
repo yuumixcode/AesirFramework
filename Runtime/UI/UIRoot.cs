@@ -36,19 +36,6 @@ namespace Runestone.AesirModules
         static UICanvasConfigSO _defaultCanvasConfig;
         static UICanvasConfigSO _defaultWorldSpaceCanvasConfig;
 
-        static readonly Dictionary<UILayer, int> LayerSortOrders = new Dictionary<UILayer, int>
-        {
-            { UILayer.Background, 100 },
-            { UILayer.Normal, 200 },
-            { UILayer.Popup, 300 },
-            { UILayer.Top, 400 }
-        };
-
-        /// <summary>
-        /// 层级枚举值缓存。静态初始化一次，避免每次构建调用 <see cref="Enum.GetValues" /> 产生装箱分配。
-        /// </summary>
-        static readonly UILayer[] PresetLayers = (UILayer[])Enum.GetValues(typeof(UILayer));
-
         /// <summary>
         /// 是否将本物体加入 DontDestroyOnLoad 场景（仅根物体生效；预放置为子物体时本字段不参与判断，DDOL 跟随宿主）。
         /// </summary>
@@ -195,7 +182,7 @@ namespace Runestone.AesirModules
             {
                 // 对齐 RAA 与 RAM 其余模块的销毁粒度（AesirArchitecture / MonoLifecycleProxy / UIModule /
                 // AudioModule / EventModule / SceneModule）：只销毁本组件，不连带销毁用户物体上的其它组件，
-                // 也不连带销毁已按约定搭好的四层 Canvas 层级
+                // 也不连带销毁已按约定搭好的预设 Canvas 层级
                 Destroy(this);
                 return;
             }
@@ -332,21 +319,66 @@ namespace Runestone.AesirModules
         }
 
         /// <summary>
-        /// 获取指定层级的根 Transform。层 Canvas 引用缺失（子物体被删除或引用丢失）时记录错误并返回 null；
-        /// 子物体被重命名不受影响（引用与名称解耦）。
+        /// 获取指定 sortingOrder 的层根 Transform。层 Canvas 引用缺失时记录错误并返回 null；
+        /// 需要自动创建或修复层时使用 <see cref="EnsureLayer" />。
         /// </summary>
-        public Transform GetLayerRoot(UILayer layer)
+        public Transform GetLayerRoot(int sortingOrder)
         {
-            var canvas = FindLayerCanvas(layer);
+            var canvas = FindLayerCanvas(sortingOrder);
             if (canvas == null)
             {
                 AesirModulesDebug.LogError(AesirModulesDebug.UIModuleTag,
-                    $"UIRoot 缺少 {layer} 层的 Canvas（层引用缺失或对应子物体被删除），" + "面板将无法挂载到该层，请重建 UIRoot 层级");
+                    $"UIRoot 缺少 sortingOrder={sortingOrder} 的层 Canvas（层引用缺失或对应子物体被删除）");
                 return null;
             }
 
             return canvas.transform;
         }
+
+        /// <summary>
+        /// 确保指定 sortingOrder 的层 Canvas 存在并完成接线。重复调用返回同一层，不重复创建物体。
+        /// </summary>
+        /// <remarks>
+        /// 新建层复用统一 Canvas 配置，指定 UI 相机并递归归入 GameObject 的 UI 层；
+        /// 已序列化的动态层在后续 <see cref="Build" /> 中保留。
+        /// </remarks>
+        public Transform EnsureLayer(int sortingOrder)
+        {
+            var canvas = FindLayerCanvas(sortingOrder);
+            if (canvas != null)
+            {
+                return canvas.transform;
+            }
+
+            EnsureUICamera();
+            EnsureCanvasConfig();
+
+            var layerName = GetLayerName(sortingOrder);
+            var layerTransform = FindChild(layerName);
+            if (layerTransform == null)
+            {
+                var layerGo = new GameObject(layerName);
+                layerTransform = layerGo.transform;
+                layerTransform.SetParent(transform, false);
+            }
+
+            canvas = BuildLayerCanvas(layerTransform, sortingOrder);
+            SetLayerCanvas(sortingOrder, canvas);
+            uiCanvasConfigSO.ApplyToCanvas(canvas);
+            canvas.sortingOrder = sortingOrder;
+            // 添加 RectTransform 会替换原 Transform，后续必须使用 Canvas 上的当前引用
+            SetLayerRecursively(canvas.transform, UILayerIndex);
+            return canvas.transform;
+        }
+
+        static string GetLayerName(int sortingOrder) => sortingOrder switch
+        {
+            UILayers.Background => "BackgroundLayer",
+            UILayers.Normal => "NormalLayer",
+            UILayers.Popup => "PopupLayer",
+            UILayers.Top => "TopLayer",
+            _ => $"CustomLayer_{sortingOrder}"
+        };
 
         void EnsureUIComponents()
         {
@@ -381,7 +413,7 @@ namespace Runestone.AesirModules
                 }
 
                 uiCanvasConfigSO.ApplyToCanvas(entry.canvas);
-                entry.canvas.sortingOrder = LayerSortOrders[entry.layer];
+                entry.canvas.sortingOrder = entry.layer;
             }
         }
 
@@ -438,29 +470,9 @@ namespace Runestone.AesirModules
 
         void EnsurePresetLayers()
         {
-            foreach (var layer in PresetLayers)
+            foreach (var layer in UILayers.Preset)
             {
-                // 引用非空即视为该层已存在（含子物体被重命名的情况），不做任何查找
-                var canvas = FindLayerCanvas(layer);
-                if (canvas != null)
-                {
-                    continue;
-                }
-
-                var layerName = layer + "Layer";
-
-                // 兼容旧版已搭建层级：引用缺失时按约定名回收既有子物体，避免重复创建；
-                // 同名子物体存在但缺少 Canvas 时就地补齐（既不重复创建，也不静默跳过——跳过会让该层永久缺失）
-                var existing = FindChild(layerName);
-                if (existing != null)
-                {
-                    SetLayerCanvas(layer, BuildLayerCanvas(existing, layer));
-                    continue;
-                }
-
-                var layerGo = new GameObject(layerName);
-                layerGo.transform.SetParent(transform, false);
-                SetLayerCanvas(layer, BuildLayerCanvas(layerGo.transform, layer));
+                EnsureLayer(layer);
             }
         }
 
@@ -468,7 +480,7 @@ namespace Runestone.AesirModules
         /// 在指定层物体上补齐并配置层 Canvas（新建层与"同名子物体缺少 Canvas"的修复路径共用，
         /// 避免两条路径行为漂移）。已具备的组件不重复添加。
         /// </summary>
-        Canvas BuildLayerCanvas(Transform layerTransform, UILayer layer)
+        Canvas BuildLayerCanvas(Transform layerTransform, int sortingOrder)
         {
             var layerGo = layerTransform.gameObject;
 
@@ -486,7 +498,7 @@ namespace Runestone.AesirModules
 
             canvas.renderMode = RenderMode.ScreenSpaceCamera;
             canvas.worldCamera = uiCamera;
-            canvas.sortingOrder = LayerSortOrders[layer];
+            canvas.sortingOrder = sortingOrder;
 
             if (layerGo.GetComponent<CanvasScaler>() == null)
             {
@@ -513,11 +525,11 @@ namespace Runestone.AesirModules
         /// <summary>
         /// 从序列化引用表中查找指定层的 Canvas。引用已销毁时返回 Unity 假 null，由调用方按"层缺失"处理。
         /// </summary>
-        Canvas FindLayerCanvas(UILayer layer)
+        Canvas FindLayerCanvas(int sortingOrder)
         {
             foreach (var entry in layerCanvases)
             {
-                if (entry.layer == layer)
+                if (entry.layer == sortingOrder)
                 {
                     return entry.canvas;
                 }
@@ -529,30 +541,29 @@ namespace Runestone.AesirModules
         /// <summary>
         /// 写入或替换指定层的 Canvas 引用。子物体被删除重建时覆盖同层的失效引用，避免残留重复条目。
         /// </summary>
-        void SetLayerCanvas(UILayer layer, Canvas canvas)
+        void SetLayerCanvas(int sortingOrder, Canvas canvas)
         {
             for (var i = 0; i < layerCanvases.Count; i++)
             {
-                if (layerCanvases[i].layer == layer)
+                if (layerCanvases[i].layer == sortingOrder)
                 {
-                    layerCanvases[i] = new LayerCanvasEntry(layer, canvas);
+                    layerCanvases[i] = new LayerCanvasEntry(sortingOrder, canvas);
                     return;
                 }
             }
 
-            layerCanvases.Add(new LayerCanvasEntry(layer, canvas));
+            layerCanvases.Add(new LayerCanvasEntry(sortingOrder, canvas));
         }
 
         /// <summary>
-        /// 仅服务于旧版层级的一次性回收：<see cref="EnsureUICamera" /> 与 <see cref="EnsurePresetLayers" />
-        /// 在引用缺失时按约定名找回既有子物体；引用就绪后不再调用。
+        /// 引用缺失时按约定名找回既有子物体；引用就绪后不再调用。
         /// </summary>
         Transform FindChild(string childName)
         {
             for (var i = 0; i < transform.childCount; i++)
             {
                 var child = transform.GetChild(i);
-                if (child.name == childName)
+                if (child != null && child.name == childName)
                 {
                     return child;
                 }
@@ -569,12 +580,12 @@ namespace Runestone.AesirModules
         {
             // C# 包含类无法访问嵌套类型的 private 成员，序列化数据载体字段以 internal 暴露给 UIRoot
             [SerializeField]
-            internal UILayer layer;
+            internal int layer;
 
             [SerializeField]
             internal Canvas canvas;
 
-            public LayerCanvasEntry(UILayer layer, Canvas canvas)
+            public LayerCanvasEntry(int layer, Canvas canvas)
             {
                 this.layer = layer;
                 this.canvas = canvas;

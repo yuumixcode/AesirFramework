@@ -273,7 +273,7 @@ namespace Runestone.AesirModules
         /// （不会重复实例化）；需以实际类型（或面板内 <see cref="AesirBasePanel.HideSelf" />）操作。
         /// </para>
         /// <para>
-        /// 面板所属层的 Canvas 缺失（UIRoot 层级结构性损坏）时记录错误并中止本次显示，不保留半挂载实例。
+        /// 面板所属层的 Canvas 不存在时自动创建；已注册面板再次显示时也按当前 Layer 确保目标层并重新挂载。
         /// </para>
         /// </summary>
         /// <param name="panelType">面板类型。</param>
@@ -332,12 +332,7 @@ namespace Runestone.AesirModules
             }
 
             // 已存在（激活或停用）：置顶并重新 Show，激活/停用状态由面板自身 IsOpen 记录
-            var root = _uiRoot.GetLayerRoot(panel.Layer);
-            if (root == null)
-            {
-                // GetLayerRoot 已记录层缺失错误；层级结构性损坏时中止显示，面板保持原状态
-                return null;
-            }
+            var root = _uiRoot.EnsureLayer(panel.Layer);
 
             // IUIPanel 约定实现须为 MonoBehaviour（泛型入口已约束 MonoBehaviour, IUIPanel；
             // 非泛型路径在此兜底，硬强转会把契约矛盾暴露成 InvalidCastException）
@@ -965,7 +960,7 @@ namespace Runestone.AesirModules
 
         /// <summary>
         /// 以停用状态实例化面板预制体并挂载到所属 UI 层（Show 与 Prewarm 共用）。
-        /// 预制体缺失、未挂载 <see cref="IUIPanel" /> 组件或所属层 Canvas 缺失时记录错误、清理实例并返回 null。
+        /// 所属层 Canvas 不存在时自动创建。预制体缺失或未挂载 <see cref="IUIPanel" /> 组件时记录错误、清理实例并返回 null。
         /// 克隆体创建时不触发 Awake/OnEnable，保证生命周期严格为
         /// 挂层 → <see cref="IUIPanel.Initialize" /> → <see cref="IUIPanel.Show" />，
         /// Awake/OnEnable 推迟到 Show 内部激活时才触发。
@@ -991,13 +986,7 @@ namespace Runestone.AesirModules
                 return null;
             }
 
-            var root = _uiRoot.GetLayerRoot(panel.Layer);
-            if (root == null)
-            {
-                // GetLayerRoot 已记录层缺失错误；UIRoot 层级结构性损坏时不保留半挂载实例
-                Destroy(panelGo);
-                return null;
-            }
+            var root = _uiRoot.EnsureLayer(panel.Layer);
 
             panelGo.transform.SetParent(root, false);
             panelGo.transform.SetAsLastSibling();
@@ -1083,7 +1072,7 @@ namespace Runestone.AesirModules
         /// 以停用状态实例化窗口预制体并挂载到 UIRoot 直下（Open 与 Prewarm 共用）。
         /// <para>
         /// 接线：统一应用 UIRoot 的 Canvas 缩放/渲染配置（不动 sortingOrder）、指定 UICamera、
-        /// 应用窗口声明的 sortingOrder（默认 500，恒在面板四层之上），随后递归设置 UI 层——
+        /// 应用窗口声明的 sortingOrder（默认 2000，高于面板推荐自定义区间），随后递归设置 UI 层——
         /// 保证从零新建（默认 layer 0）的预制体内容能被 UICamera 渲染。
         /// </para>
         /// <para>
@@ -1122,7 +1111,7 @@ namespace Runestone.AesirModules
                 return null;
             }
 
-            // 挂载到 UIRoot 直下（窗口不经四层 Canvas），置顶保证同 sortingOrder 时后开居上
+            // 挂载到 UIRoot 直下（窗口不经面板层 Canvas），置顶保证同 sortingOrder 时后开居上
             windowGo.transform.SetParent(_uiRoot.transform, false);
             windowGo.transform.SetAsLastSibling();
 

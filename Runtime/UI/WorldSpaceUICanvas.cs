@@ -70,9 +70,9 @@ namespace Runestone.AesirModules
         [SerializeField]
         UICanvasConfigSO canvasConfig;
 
-        [Tooltip("Canvas 的 sortingOrder。默认 450，位于面板四层（≤400）与窗口（≥500）之间")]
+        [Tooltip("Canvas 的 sortingOrder。默认 1000，高于面板推荐自定义区间（401–999）、低于窗口默认值（2000）")]
         [SerializeField]
-        int sortingOrder = 450;
+        int sortingOrder = 1000;
 
         Canvas _canvas;
 

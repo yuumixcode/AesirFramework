@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **UI 面板层改为整数 sortingOrder，支持运行时自定义层（破坏性）** — 移除 `UILayer` 枚举与固定排序字典，新增 `UILayers` 四个预设常量（100 / 200 / 300 / 400）；`IUIPanel.Layer` / `AesirBasePanel.layer` 改为 `int`，`UIRoot.EnsureLayer(int)` 幂等创建并接线自定义层，Show / Prewarm 与复用面板再次 Show 均自动确保目标层，Build 保留动态层。Window / WorldSpace 新组件默认 sortingOrder 分别调整为 2000 / 1000，面板推荐自定义区间为 401–999（非硬限制）。**迁移要求**：旧面板与 `UIRoot.layerCanvases` 中序列化的 0 / 1 / 2 / 3 必须映射为 100 / 200 / 300 / 400；升级后备份工程并先执行一次 `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`，再使用自定义整数层；Builder 生成物需改 Builder 后重建。已有 Window / WorldSpace 的显式序列化排序值不被批量改写。缺层行为由报错中止改为自动创建或修复。
+
 ## [0.37.0] - 2026-12-08
 
 ### Changed

@@ -1,6 +1,6 @@
 # UI 模块详细文档
 
-UI 框架（单门面 + 多注册表）：`UIModule` 单例管理面板与窗口的生命周期，`UIRoot` 负责四层屏幕空间 Canvas 层级构建与
+UI 框架（单门面 + 多注册表）：`UIModule` 单例管理面板与窗口的生命周期，`UIRoot` 负责预设与自定义屏幕空间 Canvas 层级构建及
 **世界空间 UI Canvas 预设**的统一配置。UI 有三种并列形态——**Panel（面板）** 以 `AesirBasePanel` 家族为根节点，挂载于共享层
 Canvas；**Window（窗口，Canvas 根 UI）** 以 `AesirBaseWindow` 家族为根节点，预制体自带 Canvas、直接挂载于 UIRoot；
 **World Space Canvas（世界空间 UI）** 以 `WorldSpaceUICanvas`
@@ -19,11 +19,12 @@ UIRoot（预放置或运行时创建）
 ├── PopupLayer                   # Canvas，sortingOrder 300
 ├── TopLayer                     # Canvas，sortingOrder 400
 │       ↑ 面板实例挂载于所属层的 Canvas 下
-├── SettingWindow / LoadingWindow …  # 窗口实例（根节点自带 Canvas，sortingOrder ≥ 500）
-│       ↑ 窗口实例直接挂载于 UIRoot 下，恒在全部面板层之上
+├── CustomLayer_450               # 可选自定义层，sortingOrder 450，由 EnsureLayer / Show 自动创建
+├── SettingWindow / LoadingWindow …  # 窗口实例（根节点自带 Canvas，默认 sortingOrder 2000）
+│       ↑ 窗口实例直接挂载于 UIRoot 下，默认高于面板推荐自定义区间
 └── worldSpaceCanvasConfig       # 世界空间 Canvas 配置引用（可空，回退内存默认预设）
 场景中的角色 / 交互物（世界空间跟随目标）
-└── WorldSpaceCanvas             # WorldSpaceUICanvas：RenderMode.WorldSpace，sortingOrder 默认 450
+└── WorldSpaceCanvas             # WorldSpaceUICanvas：RenderMode.WorldSpace，sortingOrder 默认 1000
         ↑ 挂载于目标节点下或由 FollowTarget 每帧同步位置 + 面向相机
 ```
 
@@ -31,6 +32,20 @@ UIRoot（预放置或运行时创建）
 根节点（未预放置时自动创建全层级）；`UIRoot` 不反向注册 UIModule——这保证编辑器菜单 `Create UIRoot`
 只创建层级本身，不会连带触发运行时单例的创建链。世界空间 Canvas 的跟随组件经 `UIRoot.TryGetExisting()`
 （非创建式）读取相机与配置，不会凭空造出 `[UIRoot]`。
+
+## 整数层与动态建层
+
+`AesirBasePanel.layer` / `IUIPanel.Layer` 是所属层 Canvas 的 `sortingOrder`。`UILayers` 提供 Background 100、Normal 200、Popup 300、Top 400 四个预设常量，`UIRoot.Build()` 默认只补齐这四个预设层并保留已有动态层。
+
+业务可在面板 Inspector 填任意整数（推荐 401–999），之后照常 `Show` / `Prewarm`，框架会通过 `UIRoot.EnsureLayer(int)` 自动创建并接线层 Canvas；已注册面板再次 `Show` 时也会按当前 `Layer` 确保目标层并重新挂载。重复调用 `EnsureLayer` 返回同一层，子物体被删除后再次调用会修复。也可提前执行：
+
+```csharp
+UIRoot.Instance.EnsureLayer(450);
+```
+
+401–999 只是推荐约定，不是运行时限制。WorldSpace 默认 1000、Window 默认 2000；使用区间外的值时由业务自行保证排序关系。
+
+**从旧版升级**：枚举字段改成整数后，旧序列化值 0/1/2/3 不会自动变成 100/200/300/400。先备份工程并执行一次 `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`，同时迁移面板和 `UIRoot.layerCanvases`，再开始使用自定义整数层。由 Builder 生成的预制体还应把 Builder 改为写 `UILayers.*` 或目标整数后重建，不要手改生成物。
 
 ## 面板生命周期
 
@@ -49,7 +64,7 @@ ResolvePrefab → InstantiateInactive（停用克隆，不触发 Awake/OnEnable�
 `OnInit` 语义上**取代**了 Awake 的初始化角色——子类应把传统 Awake 逻辑放进 `OnInit`，覆写 `Awake` 的执行时机会晚于
 `OnInit`。
 
-再次 Show（激活或停用面板）不会重走 Initialize，只做置顶（`SetAsLastSibling`）+ 重新 `OnShow(payload)`。
+再次 Show（激活或停用面板）不会重走 Initialize，会按当前 Layer 确保目标层、必要时重新挂载，再做置顶（`SetAsLastSibling`）+ 重新 `OnShow(payload)`。
 
 > 为什么现在直接 `Instantiate → SetActive(false)`
 > 、以及曾经"克隆停用模板"机制为何被移除（一次防御性编程过头的复盘），见 [ui-instantiation-mechanism.md](ui-instantiation-mechanism.md)。
@@ -101,8 +116,8 @@ is a kind of `Exception` 式），`XxxCanvas` 会被误读为 `UnityEngine.Canva
 `AesirBasePanel` 同构：`OnInit → OnShow(payload) → OnHide → OnClose`，Awake/OnEnable 推迟到首次激活，
 `DestroyOnHide` 决定关闭销毁或隐藏复用，`CloseSelf()` 便捷关闭自身。与面板的差异点：
 
-- **层级自声明**：`[SerializeField] int sortingOrder = 500`——挂载时应用到根
-  Canvas，默认恒在面板四层（≤400）之上；多窗口按此值自治排序，同值时后开者居上（sibling 位置）；
+- **层级自声明**：`[SerializeField] int sortingOrder = 2000`——挂载时应用到根
+  Canvas，默认高于面板推荐自定义区间（401–999）；多窗口按此值自治排序，同值时后开者居上（sibling 位置）；
 - **挂载接线**（`UIModule` 在实例化时统一执行）：挂载 UIRoot 直下 → 应用 `UICanvasConfigSO`（渲染模式
   ScreenSpaceCamera / CanvasScaler / GraphicRaycaster）→ 接线 `UICamera` → 应用窗口声明的 sortingOrder → 递归设置
   UI 层（layer 5，保证从零新建、默认 layer 0 的预制体内容能被 UICamera 渲染）。根节点缺 Canvas 组件时报错中止，不保留半挂载实例。
@@ -176,7 +191,7 @@ UIModule.RegisterWindowPrefab<SettingWindow>(prefab);
   `GraphicRaycaster`；
 - RectTransform 为正方形像素网格（默认 100×100 单位、`localScale = 1 / DynamicPixelsPerUnit`），避免非等比宽高拉伸
   UI；
-- `sortingOrder` 默认 **450**（介于面板四层 ≤400 与窗口 ≥500 之间），可序列化修改；
+- `sortingOrder` 默认 **1000**（高于面板推荐自定义区间 401–999、低于窗口默认值 2000），可序列化修改；
 - 子树递归归入 UI 层（layer 5），使 UIRoot 的 UICamera 能渲染（主游戏相机需自行排除 UI 层）。
 
 配置来源优先级：`WorldSpaceUICanvas` 组件上显式指定的配置 → `UIRoot.WorldSpaceCanvasConfig` → 内存默认预设
@@ -223,12 +238,12 @@ Canvas。
 
 ## Panel 与 Window 的选型对比
 
-一个项目通常只选一种主形态；两种形态的 API 与生命周期完全对称，按需混用也成立（窗口恒在面板之上）：
+一个项目通常只选一种主形态；两种形态的 API 与生命周期完全对称，按需混用也成立：
 
 | 维度   | Panel（面板）                        | Window（窗口）                                   |
 |--------|--------------------------------------|--------------------------------------------------|
 | 根节点 | RectTransform（无 Canvas）           | Canvas（独立渲染根）                             |
-| 挂载   | 四层 Canvas 之下（100–400 由层决定） | UIRoot 直下（默认 500，恒在面板之上）            |
+| 挂载   | 预设或自定义层 Canvas 之下（由整数层决定） | UIRoot 直下（默认 2000）                         |
 | 渲染   | 同层共享层 Canvas，同图集合批友好    | 独立 Canvas，打断合批但隔离重绘                  |
 | 排序   | 层内由 Show 顺序决定                 | sortingOrder 自治（声明任意值）                  |
 | 蒙版   | 无                                   | Mask 子物体 + 单遮/叠遮调度                      |
@@ -266,10 +281,10 @@ public interface IUIAssetLoader
 - 创建：`Assets → Create → Aesir Modules → UI → Default UICanvasConfig`（与 UIRoot Inspector
   的"创建默认资产"按钮共用同一幂等实现）；
 - 未创建资产时使用内存默认值（字段默认值与资产一致）；
-- 每次初始化（Awake / `Build`）重新应用全量配置，**层 sortingOrder 被强制覆盖为基准值**
-  （100/200/300/400）——手动微调层序会被打回；
+- 每次初始化（Awake / `Build`）重新应用全量配置，层 sortingOrder 直接取层条目声明的整数；
+  要调整层序应修改面板层字段或对应层条目，而不是单独手调 Canvas；
 - 窗口挂载时同样应用全量配置（渲染模式 / CanvasScaler / GraphicRaycaster），但**窗口 sortingOrder 不被覆盖**
-  ——取窗口声明的序列化值（默认 500，恒在面板层之上）；
+  ——取窗口声明的序列化值（默认 2000）；
 - 若资产渲染模式被设为 WorldSpace，`ApplyToCanvas` 会写入渲染模式后跳过 CanvasScaler
   的缩放配置（世界空间下屏幕缩放模式无意义），世界空间缩放字段由 `ApplyToWorldSpaceCanvas` 管；
 - 配置不管理预制体内自行添加的子 Canvas。
@@ -299,7 +314,7 @@ public interface IUIAssetLoader
 
 ## 设计边界
 
-- **层级体系封闭**：`UILayer` 固定四层，层序基准硬编码；加层需改框架源码。四层对教学/中小项目已足够。
+- **层排序由业务规划**：预设常量只有四个，整数层本身开放；框架不限制取值、不检测 Window / WorldSpace 排序冲突。
 - **无 per-panel Canvas**：同层多面板共享层 Canvas（同图集合批友好）；代价是同层穿插打断 batch、无独立
   sortingOrder。需要动画隔离/独立渲染请在面板预制体内加子 Canvas。同层内顺序仅由 Show 顺序决定。需要独立
   Canvas、独立排序或蒙版挡输入的界面请升格为**窗口形态**——窗口是与面板并列的概念，不是 per-panel 选项。
@@ -311,7 +326,7 @@ public interface IUIAssetLoader
   序列化数据；运行时 `AddComponent` 动态创建的面板/窗口不做自动绑定（无运行时重绑兜底）。
 - **Binder 生成产物使用 Odin 特性**：生成字段的分组展示（`TitleGroup`）与 `IComponentBinder` 接口位于 Odin
   程序集——使用 Binder 的前提是项目已安装 Odin Inspector（与 UI 模块核心「Odin 可选」的边界不同）。Binder 的组件骨架（`BinderAssistant` / `BinderTag` / `BinderInfo`）在全平台的 `Runestone.AesirModules.OdinInspector`，随玩家包编译；代码生成、校验与 Inspector 工具链在仅编辑器的 `Runestone.AesirModules.Editor.OdinInspector`，不进玩家包。
-- **不做**：面板/窗口导航栈与返回、SmartShowHide 伪隐藏（下期候选，见 CHANGELOG「Planned」节）、异步加载接口、层扩展配置、per-panel
+- **不做**：面板/窗口导航栈与返回、SmartShowHide 伪隐藏（下期候选，见 CHANGELOG「Planned」节）、异步加载接口、层注销 API、per-panel
   Canvas 选项。
 
 ## 测试与维护
