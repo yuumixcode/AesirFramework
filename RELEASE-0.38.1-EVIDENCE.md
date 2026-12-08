@@ -17,9 +17,9 @@
 | 文件 | 改动 | 原因 |
 |---|---|---|
 | `Assets/Runestone/AesirModules/Editor/UI/OdinInspector/AesirBasePanelAttributeProcessor.cs` | 预设下拉加 `AppendNextDrawer = true`（宽下拉收成小按钮，右侧保留可编辑整数抽屉）；补 Odin 侧 `TooltipAttribute` | Issue #6：运行时支持任意整数层，Inspector 却只能从 100 / 200 / 300 / 400 四个预设中选 |
-| `Assets/Runestone/AesirModules/Runtime/UI/AesirBasePanel.cs` | `layer` 字段 `[Tooltip]` 补「可填任意整数，面板推荐 401–999」 | Odin 与原生 Inspector 都能看到自定义区间提示，不依赖特性顺序 |
+| `Assets/Runestone/AesirModules/Runtime/UI/AesirBasePanel.cs` | `layer` 字段 `[Tooltip]` 补「可填任意整数，面板推荐 401–999」 | Odin 与原生 Inspector 都能看到自定义区间提示，不依赖特性顺序；仅文案变更，运行时行为零变化 |
 | `Assets/Runestone/AesirModules/Tests/Editor/OdinInspector/AesirBasePanelAttributeProcessorTests.cs` | 新增 EditMode 回归用例 2 例：①直接跑属性处理器断言注入的 `ValueDropdownAttribute.AppendNextDrawer == true` 且预设取值入口未失效；②建 Odin 属性树断言实际属性带可输入下拉与提示文案 | 缺陷回归（一缺陷一例族），锁定 Issue #6 |
-| `Assets/Runestone/AesirModules/Tests/Editor/OdinInspector/Runestone.AesirModules.Tests.Editor.OdinInspector.asmdef` | `precompiledReferences` 补 `Sirenix.OdinInspector.Editor.dll` / `Sirenix.Reflection.Editor.dll` | 用例需要 `PropertyTree` / `InspectorProperty`（属性树断言） |
+| `Assets/Runestone/AesirModules/Tests/Editor/OdinInspector/Runestone.AesirModules.Tests.Editor.OdinInspector.asmdef` | `precompiledReferences` 补 `Sirenix.OdinInspector.Editor.dll`（`Sirenix.Reflection.Editor` 未被用例使用，不引入） | 用例需要 `PropertyTree` / `InspectorProperty`（属性树断言），字段反射走 `System.Reflection` |
 | `Assets/Runestone/AesirModules/package.json` / `Assets/Runestone/AesirArchitecture/package.json` | `version` 0.38.0 → 0.38.1 | 步骤 3 |
 | `Assets/Runestone/AesirModules/CHANGELOG.md` | 新增 `## [0.38.1] - 2026-12-08`（Fixed：Issue #6） | 步骤 4 |
 | `Assets/Runestone/AesirArchitecture/CHANGELOG.md` | 新增 `## [0.38.1] - 2026-12-08`（同步版本号，无运行时变更） | 步骤 4 |
@@ -45,12 +45,14 @@
 | 文档站 `zensical build --strict` | 0 issue |
 
 > 与 0.38.0 记录的基线（EditMode 947 / 944 / 0 / 3，PlayMode 43/43）相比，新增 0.38.0 的用例 + 本次 2 例，合计 959 / 44。
+>
+> 提交前从 Odin 测试程序集移除了未被任何用例使用的 `Sirenix.Reflection.Editor` 预编译引用（仅引用清理，用例代码未变），按负责人指示未重跑门禁。
 
 ## 未改动项（有意）
 
 - `.github/update-info.json`：由 CI 回写。
 - 各 CHANGELOG 的历史版本段落：只新增 0.38.1 段，不重写历史。
-- `Runtime` 行为、`UIRoot`、序列化字段与 `Documentation~/ui-module.md` 之外的包内文档：本次仅编辑器侧显示行为变化，运行时零变更。
+- `Runtime` 行为、`UIRoot`、序列化字段与 `Documentation~/ui-module.md` 之外的包内文档：本次仅编辑器侧显示行为变化；`AesirBasePanel.cs` 只改了字段 `[Tooltip]` 文案，运行时行为零变更。
 - `docs/modules/scripting-api/**`：公开 API 未变，SDG 页面无需重生成。
 - 未推送、未打 tag、未发布 Release——tag 由 `sync-to-cnb.yml` 在 main 推送后创建。
 

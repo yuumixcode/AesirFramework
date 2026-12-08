@@ -20,7 +20,6 @@
     "nunit.framework.dll",
     "Sirenix.OdinInspector.Attributes.dll",
     "Sirenix.OdinInspector.Editor.dll",
-    "Sirenix.Reflection.Editor.dll",
     "Sirenix.Serialization.dll",
     "Sirenix.Serialization.Config.dll",
     "Sirenix.Utilities.dll"
