@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+本包无运行时变更。Aesir Modules 的 UI 面板层改为整数 sortingOrder 并支持自定义动态层，详见 RAM 的 Unreleased 条目。
+
 ## [0.37.0] - 2026-12-08
 
 ### Changed
