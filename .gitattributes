@@ -1,0 +1,7 @@
+# 团结/Unity 文本资产合并策略（需先注册驱动：macOS/Linux 跑 tools/setup-git-merge-driver.sh，Windows 跑 tools/setup-git-merge-driver.ps1）
+# 本仓库不使用 Git LFS，因此这里没有任何 filter=lfs 声明，请不要照搬其他仓库的 LFS 行。
+*.unity merge=unityyamlmerge eol=lf
+*.scene merge=unityyamlmerge eol=lf
+*.prefab merge=unityyamlmerge eol=lf
+*.asset merge=unityyamlmerge eol=lf
+*.meta merge=unityyamlmerge eol=lf

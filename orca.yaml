@@ -1,0 +1,10 @@
+# Orca 仓库级配置
+# 文档：Orca CLI 的 `orca skills get orca-cli`
+#
+# scripts.setup 在 Orca 创建新工作树（worktree）后运行，
+# cwd = 新工作树的仓库根目录，shell = /bin/bash。
+#
+# 注意：仓库级 setup 脚本需要在 Orca 界面里批准（信任）后才执行；
+# 脚本内容变更后需要重新批准，否则会被跳过。
+scripts:
+  setup: bash Tools/setup-orca-worktree.sh
