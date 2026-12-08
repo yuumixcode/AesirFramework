@@ -66,7 +66,7 @@ var model = GameContext.Instance.GetModel<IScoreModel>();
 | 场景 | 行为 |
 |------|------|
 | `GetModel<T>()` 未注册 | 抛 `InvalidOperationException`,消息含修复提示与近失识别 |
-| 获取已注册但尚未初始化的模块 | 抛异常,提示注册顺序错误或循环依赖 |
+| 获取已注册但尚未初始化的模块 | 不校验初始化状态,直接返回已注册实例 —— 注册顺序由调用方负责(注册一律在 `Configure()` 中完成) |
 | 同类型重复 `RegisterModel`(动态替换) | 输出 Warning,Dispose 旧实例;**旧实例上的事件订阅不会迁移** |
 | 初始化失败 | 不缓存半成品实例,根因异常每次抛出(`_instance` 仅在成功后赋值) |
 
