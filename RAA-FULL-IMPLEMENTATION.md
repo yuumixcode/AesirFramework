@@ -16,8 +16,11 @@
 | 3 | `62639203` | F7 + `CloneCollection` 租借字节级恢复（1 个文件） |
 | 4 | `f5a55ad3` | 文档站 `AbstractContext-of-T.md` 重生成 + 根 `CHANGELOG.md` 同步 |
 | 5 | 本文件所在提交 | 证据文件 |
+| 6 | `3eb4a39d` | 文档站三页过期 API 页重生成（`AesirTimerState` / `Editor/AesirTimerSnapshot` / `CapabilityExtensions`） |
+| 7 | `2b2d0855` | 子包 `CHANGELOG.md` 补 F1/F3/F4/F7 条目 + 修正失实的 A2 租借描述 |
+| 8 | 本文件所在提交 | 收尾轮证据（§6） |
 
-每条提交信息都写明了「改了什么 / 为什么」，可仅凭 `git log` 复核。
+每条提交信息都写明了「改了什么 / 为什么」，可仅凭 `git log` 复核。F1 用例复核结论为「正确、未改动」，故本轮没有测试提交。
 
 ---
 
@@ -94,12 +97,106 @@
 
 1. **F1 用例是「改」而非「删」**：`OrderingAndLifecycleTests` 的初始化期注册用例改为断言新契约（`OnInitialize` 中注册的模块不在本轮快照内、不被初始化），
    用来锁住「注册必须在 `Configure` 中完成」。若你认为不受支持的用法不值得留用例，删掉这一个 `[Test]` 即可（夹具 `RegisteringModel` / `RegisteredLaterModel` / `RegisteringContext` 随之无用）。
-2. **子包 CHANGELOG 未扩展**：本次授权只要求同步根 `CHANGELOG.md`。`Assets/Runestone/AesirArchitecture/CHANGELOG.md` 因此没有 F1/F3/F4/F7 条目；
-   且其中 A2 条目写的「租借容量不低于 16」在本轮字节级恢复后已不再由代码保证（`ArrayPool.Shared` 最小桶恰好是 16，行为上仍成立，但代码不再显式夹取）。
-3. **文档站另有 3 页已过期**：见 §4 表格，重生成即可。
+2. **子包 CHANGELOG 未扩展**：~~本次授权只要求同步根 `CHANGELOG.md`~~ —— **已在收尾轮补齐**，见 §6.1。
+3. **文档站另有 3 页已过期**：~~见 §4 表格~~ —— **已在收尾轮重生成**，见 §6.1 / §6.2。
 4. **`AbstractContext-of-T.md` 的改动大于两段**：`git diff` 显示 34 增 / 43 删，其中包含此前几轮「注释精简」（`11895e6b` 起）带来的生成器忠实输出
    （`Initialized` 与若干参数说明显示为 `—`、类级备注换成现行源码文本）。这些都不是手改，是生成器对当前源码的输出；子包 CHANGELOG 早已预告「下次运行 Script Doc Generator 时会显示为空（—）」。
 5. **`Initialize` 备注里那句「落在另一容器的新模块不会被本轮初始化覆盖」**：F1 撤销后同容器的新注册模块同样不被本轮覆盖，该句在同容器方向上不再完整。
    文字属已撤销的 A1 文档，按「只做清单内」未改；如需补半句请告知。
 6. **`ICanInitialize.Initialized` 保留但运行时已无消费者**：`AbstractSubmodule` 仍维护该标志（`Initialize` 置位、`Dispose` 在 `finally` 重置），测试仍断言它。
    这是接口 API，按要求保留。
+
+---
+
+## 6. 收尾轮（owner「全部实施」后的 3 项遗留）
+
+- **授权**：owner 读 §5 后回复「全部实施」，并把方式选择权交出；coordinator 选定「全部收尾」。
+- **范围**：只做三项遗留（文档站 3 页重生成 / 子包 CHANGELOG / F1 用例复核）+ 验证。**未 push、未开 PR、未做清单外改动。**
+- **提交**：`3eb4a39d`（文档重生成）、`2b2d0855`（子包 CHANGELOG）、本文件所在提交（证据）。
+  F1 用例复核结论为「正确」，**未改动测试，故本轮没有测试提交**。
+
+### 6.1 逐项表
+
+| 项 | 文件:行（旧 → 新） | 改了什么 | 为什么 | 提交 |
+|---|---|---|---|---|
+| **文档页 1** | `docs/architecture/scripting-api/Runestone/AesirArchitecture/AesirTimerState.md`：旧 31（remarks 提「异常态（Uninitialized）排在最后」）、旧 43（字段表 `Uninitialized` 行）、旧 79–82（`Uninitialized` 成员段）→ 新 27–62 只剩四个成员、描述全为 `—` | 重生成后已删除的 `Uninitialized` 成员与提及全部消失；类级 summary / remarks 与四个成员的描述一并消失 | 成员已随 F3 从源码删除，生成器不再产出。描述消失是因为源码本轮已把这些 XML 文档降级为行内 `//`（`AesirTimerState.cs` 全文现在只有 `//` 注释），生成器读不到 XML 文档即输出 `—`——**是生成器对当前源码的忠实输出，不是手改** | `3eb4a39d` |
+| **文档页 2** | `docs/architecture/scripting-api/Runestone/AesirArchitecture/Editor/AesirTimerSnapshot.md`：31（同一行原地改写） | 「`default` 与「实例存在但从未被真正构造」（`Uninitialized`）是两件事，用 `HasTimer` 区分」→「`default` 表示"字段没有持有实例"，此时其余字段全为默认值，由 `HasTimer` 区分」 | 现行源码（`AesirTimerSnapshot.cs` 的 remarks）已随 F3 改成后者，文档页此前滞留旧文案 | `3eb4a39d` |
+| **文档页 3** | `docs/architecture/scripting-api/Runestone/AesirArchitecture/CapabilityExtensions.md`：旧 40 / 41（方法表两行）、旧 66（`GetModel` 段）、旧 95（`GetService` 段）→ 新 38 / 39、64、93 | 已随 F4 撤销的「已注册但尚未初始化」两段式诊断（含「抛出注册顺序错误或循环依赖异常」「属两阶段初始化的必然约束」）全部消失；`GetModel` / `GetService` 摘要收敛为「获取已注册的 Model / Service。」；`<returns>` 由「已注册且已初始化完成」改为「已注册」。同页 `ExecuteQuery` / `ExecuteCommand` 的 summary / remarks / 参数与返回值说明显示为 `—` | 诊断消息已从源码删除。其余 `—` 同为本轮注释精简（`11895e6b` 起，能力接口簇 remarks 上收为类级一份）的生成器忠实输出，子包 CHANGELOG 早已预告该现象 | `3eb4a39d` |
+| **CHANGELOG 新条目** | `Assets/Runestone/AesirArchitecture/CHANGELOG.md`：54–81（`### Changed` 新增一条，含 F1 / F3 / F4 / F7 四个子项 + 用例调整 + 文档页同步） | 逐项写明删了什么、为什么属过度防御（F1 防御不受支持的用法；F3 不可达状态；F4 热路径上的第二道诊断；F7 对调用方错误的防御），并记下 `HasTimer` 保留、未注册抛出仍由 `IContext` 覆盖 | 子包 CHANGELOG 此前只有 A1/A2/A3，没有 F1/F3/F4/F7，用户读子包日志看不到这批撤销 | `2b2d0855` |
+| **CHANGELOG 失实修正** | 同上：46–49（A2 子项） | 「（集合契约保证 `CopyTo` 写入 `Count` 个元素；**租借容量不低于 16**）」→「直接按自报 `Count` 向 `ArrayPool<T>.Shared` 租借，**不再对 0 或不足值做夹取**」，并补「租借容量不足时由 `CopyTo` / 逐项写入直接抛出（fail-fast）」 | 代码已字节级恢复为 `ArrayPool<T>.Shared.Rent(count)`（`CloneCollection.cs:37`），「不低于 16」不再由代码保证，属失实描述 | `2b2d0855` |
+| **F1 用例复核** | `Assets/Runestone/AesirArchitecture/Tests/Editor/OrderingAndLifecycleTests.cs`：159–174（**未改动**） | 复核结论：正确，保留原样 | 见 §6.3（含变异验证：临时恢复旧行为后该用例确实失败） | —（无提交） |
+
+### 6.2 文档重生成方式（重生成，非手改）
+
+| 项 | 值 |
+|---|---|
+| 命令 | `/Applications/Unity/Hub/Editor/2022.3.62f3c1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath <worktree> -executeMethod Runestone.AesirModules.ScriptDocGenerator.Editor.TempDocRegenRunner.Run -quit -logFile /tmp/raa-docregen2.log`（Unity 退出码 0） |
+| API | `ScriptDocGeneratorAPI.GenerateDocsForTypes(types, ScriptDocGeneratorAPI.ZensicalSettings, "<worktree>/docs/architecture/scripting-api")`——与 `f5a55ad3` 同一套静态 API 与 Zensical 预设 |
+| 目标类型 | `Runestone.AesirArchitecture.AesirTimerState`、`Runestone.AesirArchitecture.Editor.AesirTimerSnapshot`、`Runestone.AesirArchitecture.CapabilityExtensions`（前两者是 `internal`，临时脚本按全名反射解析，不依赖 `InternalsVisibleTo`） |
+| 日志实证 | `[TempDocRegen] 脚本文档生成结果：3 个文档 → …/docs/architecture/scripting-api（设置：ZensicalScriptingAPI (ZensicalScriptingAPISettingsSO)）` + 三条「写入 …」 |
+| 增量合并 | 三页的 Front Matter 与 `## Additional Notes` 手写段均保留（逐页核对文件首尾） |
+| 临时产物 | `Assets/Runestone/AesirModules/Editor/ScriptDocGenerator/OdinInspector/TempDocRegenRunner.cs`（含 `.meta`）**跑完已删除**；`.codely-cli/extensions/TJGenerators` 符号链接**验证全部跑完后已删除**（该路径被 `.gitignore:129` 覆盖） |
+| 清单 | `Packages/manifest.json` 与 `packages-lock.json` **未改动** |
+
+### 6.3 F1 用例复核（结论：正确，未改动）
+
+用例 `OrderingAndLifecycleTests.Context_Initialize_RegisterDuringOnInitialize_NotInitializedInSameCall`
+（`OrderingAndLifecycleTests.cs:159–174`）断言 `OrderLog == "R0.Init"`。
+
+- **断言的是 F1 之后的契约**：`InitializePendingModules` 现为对 `GetAll()` 物化快照的单趟 `foreach`
+  （`AbstractContext.cs:354–363`）；`RegisterModel` 在 `Initialized == false` 时只登记不初始化
+  （`AbstractContext.cs:123–128`）；`GenericLocator.GetAll()` 返回物化快照（`GenericLocator.cs:105–113`）。
+  因此 `OnInitialize` 中注册的 `RegisteredLaterModel` 不在本轮快照内，`R1.Init` 不出现——正是 F1 撤销后的行为。
+- **不是假绿**：见下表的变异验证。
+
+| 步骤 | 结果 |
+|---|---|
+| 正常态运行（`/tmp/raa-leftover-editmode.xml`） | `Context_Initialize_RegisterDuringOnInitialize_NotInitializedInSameCall` → **Passed** |
+| **变异**：临时把 `InitializePendingModules` 换回 F1 撤销前的 `while (true)` 重复取快照 + `if (module.Initialized) continue;` 循环（按 `35611f08` 的 diff 逐字还原），只跑该用例（`/tmp/raa-mutation-editmode.xml`） | **Failed**（`total=1 passed=0 failed=1`，Unity 退出码 2），断言消息：`Expected: "R0.Init" But was: "R0.Init,R1.Init"` |
+| 还原 | `git checkout -- …/AbstractContext.cs`，`git status` 干净 |
+
+即：旧行为一旦回归，该用例立即变红。**未删除任何覆盖真实可达行为的用例**——
+「初始化期注册」本身是不受支持的用法，用例锁的是「注册必须在 `Configure` 中完成」这一契约。
+
+### 6.4 测试结果（实测）
+
+| 项 | 值 |
+|---|---|
+| 命令 | `/Applications/Unity/Hub/Editor/2022.3.62f3c1/Unity.app/Contents/MacOS/Unity -batchmode -nographics -projectPath <worktree> -runTests -testPlatform EditMode -testResults /tmp/raa-leftover-editmode.xml -logFile /tmp/raa-leftover-unity.log` |
+| 引擎 | Unity **2022.3.62f3c1**（与 `ProjectSettings/ProjectVersion.txt` 一致） |
+| 结果 | **947 total / 944 passed / 0 failed / 3 skipped**（`duration="7.2725749"`，Unity 退出码 0） |
+| `<failure` 出现次数 | **0** |
+| 与上一轮对比 | 上一轮为 947 / 944 / 0 / 3，**完全一致**（本轮只改文档与 CHANGELOG，代码零改动） |
+| 关键用例 | `OrderingAndLifecycleTests`（9 用例）全部 **Passed** |
+
+### 6.5 残留引用 grep（本轮收尾后）
+
+在 `Assets/`（排除第三方 `Assets/Plugins/`）与 `docs/` 中检索被移除的 API / 标志：
+
+| 检索串 | 范围 | 命中 |
+|---|---|---|
+| `Uninitialized` | `Assets/**/*.cs`（排除 `Assets/Plugins/`） | **0** |
+| `Uninitialized` | `docs/`（含三页重生成后的 API 页） | **0** |
+| `UninitializedColor` / `AesirTimerState.Uninitialized` | `Assets/`、`docs/` | **0** |
+| `module.Initialized` / `service.Initialized` | `Assets/**/*.cs` | **0** |
+| `count > 0 ? count : 16` | `Assets/`、`docs/` | **0** |
+| `ServiceHungryModel` / `HungryContext` / `NeverInitializedService` / `ModelWithServiceCapability` | `Assets/**/*.cs` | **0** |
+| `while (true)`（`AbstractContext.cs`） | — | **0** |
+| `array == null`（`CloneCollection.cs`） | — | **0** |
+| 「已注册但尚未初始化 / 已注册但未初始化 / 两阶段初始化 / 注册顺序错误或循环依赖」 | `Assets/**/*.cs`、`docs/` | 见下方「例外」 |
+
+**例外（非源码残留，逐条说明）**：
+
+| 位置 | 性质 | 处理 |
+|---|---|---|
+| `Assets/Runestone/AesirArchitecture/CHANGELOG.md:57,61,67,75,76` | 本轮**新写的条目本身**在描述「删除了什么」，按定义要提到这些标识符 | 有意保留 |
+| `Assets/Runestone/AesirArchitecture/CHANGELOG.md:1069,1483,1484`、`docs/changelog.md:624,625` | **历史版本条目**（0.31.0 / 0.33.0 等），记录当时的事实 | 有意保留（改动历史日志会失真） |
+| **`docs/architecture/concepts.md:69`** | **手写文档页**的失败语义表仍写「获取已注册但尚未初始化的模块 → 抛异常，提示注册顺序错误或循环依赖」——**这是已随 F4 撤销的行为，现行代码不再成立** | **未改**：该页不是 Script Doc Generator 产物，也不在本轮三项授权内。见 §6.6 |
+
+### 6.6 未做 / 需 owner 决定
+
+1. **`docs/architecture/concepts.md:69` 仍描述已撤销的 F4 行为**（手写页）。按「只做三项遗留、不做清单外改动」未动；
+   修法是删掉或改写该行（例如改为「未注册 → 抛异常；已注册即返回，不校验初始化状态」）。请 owner 决定是否另开一轮。
+2. **§5 第 5 条仍成立**：`AbstractContext.Initialize` 备注里「落在另一容器的新模块不会被本轮初始化覆盖」在同容器方向上不完整，未改。
+3. `AesirTimerState.md` 重生成后类级描述与四个成员描述全为 `—`（源码已改用行内 `//`）。若希望文档站保留这几句，
+   需把它们改回 XML 文档注释——属源码改动，不在本轮授权内。
