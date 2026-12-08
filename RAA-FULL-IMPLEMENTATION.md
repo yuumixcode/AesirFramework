@@ -274,3 +274,41 @@
 1. **`docs/product/features.md:101` 有同类失实**（未改，超出本次授权范围）：「只保留 `AesirTimer`（一次性延时 / 冷却进度 / 下一帧）;不做正计时秒表、每帧重复回调的 `Repeat`、对象池与暂停单个计时器」
    —— 「不做正计时秒表」「不暂停单个计时器」两点与 `AesirTimer.cs:61`、`AbstractTimer.cs:267` 冲突；「不做对象池」仍成立。
 2. §6.6 第 2 条、§6.6 第 3 条仍成立（未改）。
+
+## 9. 收尾轮补记（product/features.md:101 手写页，Orca item 7）
+
+- **授权**：修掉 §8.3 第 1 条留下的 `docs/product/features.md:101` 同类失实行。
+- **范围**：只改该一行 + 本证据。**无源码改动、未跑测试（纯文档）、未 push、未开 PR。**周围的「明确不做」清单与标题未动。
+- **提交**：`7be4e1e604b92e68416350907074d1c66b9e8c4d`
+
+### 9.1 改动前后
+
+**旧行**（`docs/product/features.md:101`）：
+
+> - **时间调度的完整形态** —— 只保留 `AesirTimer`(一次性延时 / 冷却进度 / 下一帧);不做正计时秒表、每帧重复回调的 `Repeat`、对象池与暂停单个计时器
+
+**新行**：
+
+> - **时间调度的完整形态** —— 只保留 `AesirTimer`(一次性延时 / 冷却进度 / 下一帧 / 正计时秒表 / 按间隔重复的 `Every` · `Interval` · `Frequency`,实例可 `Pause()` / `Resume()`);不做对象池,也没有每帧回调形态
+
+### 9.2 逐子句核对（grep / read 实测，非记忆）
+
+| 子句 | 结论 | 证据（file:line） |
+|---|---|---|
+| 一次性延时 | **仍成立** | `AesirTimer.cs:45-47` `public static CountdownTimer Countdown(float seconds, Action onFinished = null, bool unscaled = false)` |
+| 冷却进度 | **仍成立** | `AbstractTimer.cs:196-207` `public virtual float Progress`；`AesirTimer.cs:19-20` 示例注释「技能冷却 + UI 进度」 |
+| 下一帧 | **仍成立** | `AesirTimer.cs:58` `public static NextFrameTimer NextFrame(Action onFinished)` |
+| 形态清单只有这三项 | **不完整 → 已补** | `AesirTimer.cs:51` `Every`、`:61` `Stopwatch`、`:65` `Interval`、`:73` `Frequency`，均为 public 静态工厂；只列三项会让读者以为重复 / 秒表不存在 |
+| **不做正计时秒表** | **失实 → 已改** | `AesirTimer.cs:60-61` `public static StopwatchTimer Stopwatch(bool unscaled = false)`；`StopwatchTimer.cs:22` 的 `Elapsed` |
+| **不做暂停单个计时器** | **失实 → 已改** | `AbstractTimer.cs:267` `public void Pause()`；`AbstractTimer.cs:284` `public void Resume()`；`AbstractTimer.cs:216` `public bool IsPaused`；`AbstractTimer.cs:18` 「暂停有两层……实例级靠 `Pause` / `Resume`」 |
+| **不做每帧重复回调的 `Repeat`** | **部分失实 → 已改** | 模块内没有名为 `Repeat` 的方法（`grep -rn "Repeat" Runtime/` 只命中 `RepeatingTimer` 类名与注释）；重复形态为 `Every` / `Interval` / `Frequency`，均按间隔触发，`RepeatingTimer.cs:10-11`「每次结算最多回调一次……不补发」，`RepeatingTimer.cs:14-15` 指明每帧逻辑应改用 `MonoLifecycleProxy`。故「没有每帧回调形态」仍成立，但 API 名与「不做 Repeat」的写法已不准确 |
+| 不做对象池 | **仍成立** | `AbstractTimer.cs:25`：「每个计时器一次 Gen0 堆分配，不做对象池」 |
+
+### 9.3 与架构页的一致性
+
+与 `dfeab214` 修正后的 `docs/architecture/features.md:92` 表述对齐：形态清单、实例级 `Pause()` / `Resume()`、正计时秒表、不做对象池、没有每帧回调形态五点一致；产品页保持「明确不做」清单的语体，只写边界，不复述实现细节。
+
+### 9.4 未做 / 仍需 owner 决定
+
+1. `docs/product/features.md:67`（计时器小节）只提 `Countdown` / `NextFrame` / `unscaled`，未提秒表与重复形态；该行没有失实陈述（未声称"只有"），本次授权范围外，**未改**。
+2. §6.6 第 2 条、§6.6 第 3 条仍成立（未改）。
