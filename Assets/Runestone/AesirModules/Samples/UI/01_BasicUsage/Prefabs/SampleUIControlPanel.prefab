@@ -588,7 +588,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\u5173\u95ED\u5168\u90E8\u7A97\u53E3"
+  m_Text: "\u6279\u91CF\u5173\u95ED\uFF08\u4FDD\u7559 Loading\uFF09"
 --- !u!1 &5374809646828471646
 GameObject:
   m_ObjectHideFlags: 0

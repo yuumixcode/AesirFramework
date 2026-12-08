@@ -122,6 +122,35 @@ UIModule.RegisterWindowPrefab<SettingWindow>(prefab);
 **共用同一份预制体注册表与资源加载器**（类型系统天然分桶），但两套入口跨契约互斥——Panel
 类型误入窗口入口（或反之）会报错并指向正确入口，不会误报「未挂载组件」或产生歧义实例。
 
+### 批量关闭、白名单与只读状态 {#batch-close-readonly}
+
+场景切换、Loading 过场或退出玩法时，直接关闭调用开始时的受管实例，并保留本次需要继续显示的 UI：
+
+```csharp
+// 关闭全部旧场景面板/窗口，但保留 Loading；返回实际关闭的开放实例数
+var hiddenPanels = UIModule.HideAll(typeof(LoadingPanel));
+var closedWindows = UIModule.CloseAll(typeof(LoadingWindow));
+
+// 实例侧长名等价；白名单也支持基类和接口
+var closed = UIModule.Instance.CloseAllWindows(typeof(ModalWindowBase));
+```
+
+实例侧为 `HideAllPanels` / `CloseAllWindows`，静态短门面为 `HideAll` / `CloseAll`（C# 不允许同名同参的静态与实例方法并存）。无参数、空数组或 null 数组表示无豁免，null 元素忽略。只统计实际发起关闭的开放实例，已隐藏、仅预热、已销毁和豁免实例不计数。静态入口在无模块时返回 0，不创建模块、宿主或 UIRoot。
+
+批次使用“类型 + 实例”调用时快照：关闭回调移除注册记录不会使字典枚举失效；回调中重建的同类型新实例不属于本批次，不会被误关。每个实例仍按自身 `DestroyOnHide` 销毁或隐藏，注册表外孤儿不由批量 API 兜底。业务生命周期异常 fail-fast；窗口路径在 `finally` 中完成最终蒙版结算，整批不逐项产生蒙版中间态，受控销毁后的帧末 `OnDestroy` 不重复刷新。
+
+模块数据经以下只读成员观察，无需反射私有字段：
+
+| 数据 | 只读 API |
+|------|----------|
+| Panel / Window 实例注册 | `RegisteredPanels` / `RegisteredWindows` |
+| 预制体与 path 来源 | `RegisteredPrefabs` / `PrefabSourcePaths` / `GetPrefab` / `TryGetPrefab` / `TryGetPrefabSourcePath` |
+| 单实例精确/静默查询 | `GetPanel(Type)` / `GetWindow(Type)` / `TryGetPanel` / `TryGetWindow` |
+| 加载与根节点 | `AssetLoader` / `Root` / `UICamera` |
+| DDOL 与单例 | `DontDestroyOnLoadEnabled` / `HasInstance` / `TryGetExisting` |
+
+**集合属性是独立只读快照，不是内部字典视图。** 直接把 `Dictionary` 以 `IReadOnlyDictionary` 返回，调用方仍可强转回可写字典绕过 UIModule 改注册关系；而且调用方枚举实时字典时，Show/Hide/销毁回调修改字典会导致 `InvalidOperationException`。独立副本加 `ReadOnlyDictionary` 固定观察时点、隔离写尝试并保证旧快照可继续枚举。每次读取需 O(n) 复制和分配，适合诊断与场景清理冷路径；逐帧读取单个实例应使用 Get/TryGet。快照值仍是 Unity 活对象，“只读”指不能经集合修改注册关系，生命周期仍由 UIModule 驱动。
+
 ### path 传参与查询语义
 
 - **资源路径传参**：`Show<T>()` / `Open<T>()` 均有 `path:` 双参版与 **`Show<T>(string path)` 单参重载**
@@ -324,6 +353,7 @@ public interface IUIAssetLoader
   tie / 叠遮独立 / 点击蒙版 / 无 Mask 子物体无操作）；Binder 窗口感知由
   `Tests/Editor/OdinInspector/BinderAssistantWindowTests.cs` 锁定（5 用例：默认脚本名后缀、默认基类、后缀去重、基类下拉窗口家族、Context
   下拉触发）；
+- 批量关闭与只读状态由 `Tests/Editor/UI/UIModuleBatchTests.cs` 及 `Tests/Runtime/UIModuleWindowPlayModeTests.cs` 的新增用例锁定（白名单/返回计数、重入替换实例保护、快照独立与元数据、无模块不创建、真实 Destroy 后蒙版一致）；
 - 单例配置资产由 `Tests/Editor/UI/UIModuleConfigSOTests.cs` 锁定（10 用例：Resources 解析与缓存、加载器优先于
   Resources、重复注册 fail-fast、注销恢复兜底、加载器返回 null 落内存默认、CreateDefault 默认值、UIModule
   蒙版初值取自配置、运行时切换不改写资产）；

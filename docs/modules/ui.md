@@ -22,6 +22,7 @@ Aesir Modules 的 UI 框架采用 Manager-of-Managers 单例模式:`UIRoot` 负�
 |-----|------|
 | `UIModule.Show<T>(payload, path)` | 显示面板(可带强类型 payload 与 Resources 路径) |
 | `UIModule.Hide<T>()` | 隐藏面板(按 `DestroyOnHide` 决定销毁或缓存) |
+| `UIModule.HideAll(params Type[])` | 批量关闭面板并保留调用级白名单,返回实际关闭数 |
 | `UIModule.Get<T>()` | 获取已注册面板实例 |
 | `UIModule.RegisterPrefab<T>(prefab)` | 注册面板预制体 |
 | `UIModule.ContainPrefab<T>()` | 查询预制体是否已注册 |
@@ -87,6 +88,7 @@ XxxWindow(根: Canvas + CanvasScaler + GraphicRaycaster + 窗口脚本; 类名 =
 |-----|------|
 | `UIModule.Open<T>(payload, path)` | 打开窗口(已存在则置顶并重新 OnShow) |
 | `UIModule.Close<T>()` | 关闭窗口(按 `DestroyOnHide` 决定销毁或缓存) |
+| `UIModule.CloseAll(params Type[])` | 批量关闭窗口并保留调用级白名单,统一结算蒙版,返回实际关闭数 |
 | `UIModule.GetWindow<T>()` | 获取已注册窗口实例 |
 | `UIModule.RegisterWindowPrefab<T>(prefab)` | 注册窗口预制体(与面板共用注册表, 类型系统天然分桶) |
 | `UIModule.PrewarmWindow<T>(path)` | 预实例化并隐藏, 首次 Open 直接复用 |
@@ -107,7 +109,31 @@ XxxWindow(根: Canvas + CanvasScaler + GraphicRaycaster + 窗口脚本; 类名 =
 
 蒙版点击经 `Mask` 子物体的 Button 在 `OnInit` 自动接线, 回调虚方法 `OnMaskClicked()` —— 默认按 `closeOnMaskClick`(默认关)决定是否关闭本窗口, 子类可覆写自定义行为; 运行时经 `UIModule.MaskMode` 切换(初值取自 `UIModuleConfigSO`, 运行时切换只覆盖内存值并立即重算)。无 `Mask` 子物体的窗口(如全屏不透明加载页)不参与遮挡。
 
-运行示例见包内 `Samples/UI/01_BasicUsage`(面板与窗口协作、蒙版单遮 / 叠遮运行时切换对照、点击蒙版关闭、全屏加载窗口 payload 自动关闭)。
+运行示例见包内 `Samples/UI/01_BasicUsage`(面板与窗口协作、蒙版单遮 / 叠遮运行时切换对照、点击蒙版关闭、全屏加载窗口 payload 自动关闭、批量关闭白名单与只读注册表)。
+
+## 批量关闭与完整只读状态 {#batch-close-readonly}
+
+场景切换、Loading 过场或退出玩法时,一次收起旧场景 UI,同时保留本次仍要显示的 Loading:
+
+```csharp
+var hidden = UIModule.HideAll(typeof(LoadingPanel));
+var closed = UIModule.CloseAll(typeof(LoadingWindow));
+
+var module = UIModule.Instance;
+var panels = module.RegisteredPanels;
+var windows = module.RegisteredWindows;
+var prefabs = module.RegisteredPrefabs;
+var paths = module.PrefabSourcePaths;
+```
+
+实例侧长名是 `HideAllPanels` / `CloseAllWindows`。白名单支持实际类型、基类和接口;无参数、空数组或 null 数组表示无豁免。返回值只统计实际发起关闭的开放实例,已隐藏、仅预热、已销毁和豁免实例不计数。静态入口在无模块时返回 0,不创建模块、宿主或 UIRoot。
+
+批次固定调用开始时的“类型 + 实例”快照,因此关闭回调可以修改注册表,且回调中重建的同类型新实例不会被外层批次误关。每个实例仍按 `DestroyOnHide` 销毁或缓存;注册表外孤儿不在本批范围。生命周期异常 fail-fast,窗口蒙版在 finally 中最终结算,不在每个 Close 后产生中间态;受控销毁后的帧末 OnDestroy 不重复刷新。
+
+完整只读面还包括 `GetPanel(Type)` / `GetWindow(Type)`、`TryGetPanel` / `TryGetWindow` / `TryGetPrefab` / `TryGetPrefabSourcePath`、`AssetLoader`、`Root`、`DontDestroyOnLoadEnabled`、`HasInstance` 与 `TryGetExisting`。非必要不提供集合写入口。
+
+!!! note "为什么集合返回独立快照"
+    直接把内部 `Dictionary` 声明为 `IReadOnlyDictionary` 返回,调用方仍可强转回可写类型,绕过 UIModule 改注册关系;调用方枚举实时字典时,Show/Hide/OnDestroy 修改字典还会抛 `InvalidOperationException`。独立副本加 `ReadOnlyDictionary` 固定观察时点、隔离写尝试并保证旧快照可继续枚举。每次读取有 O(n) 分配,适合诊断与场景清理冷路径;逐帧单实例读取使用 Get/TryGet。快照值仍是 Unity 活对象,只读指注册关系不可经集合修改,生命周期继续由 UIModule 驱动。
 
 ## 世界空间 UI(World Space Canvas)
 

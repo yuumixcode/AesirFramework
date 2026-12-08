@@ -6,7 +6,7 @@
 
 | 类型 | 说明 |
 |------|------|
-| `UIModule` | UI 管理器单例(Manager of Managers):面板注册、显示、隐藏、预热与注册表维护;提供静态快捷 API 全局调用 |
+| `UIModule` | UI 管理器单例(共享核心/Panel/Window partial):注册、显示、隐藏、预热、批量关闭白名单与完整只读状态;提供静态快捷 API 全局调用 |
 | `UIRoot` | UI 根节点:构建四层 Canvas(Background / Normal / Popup / Top)+ UICamera + EventSystem,Canvas 统一配置经 `UICanvasConfigSO` |
 | `IUIPanel` | 面板契约:生命周期 `Initialize → Show(payload) → Hide → DestroyPanel`;属性 `Layer` / `DestroyOnHide` / `IsOpen` |
 | `AesirBasePanel` | 面板基类:虚方法 `OnInit` / `OnShow` / `OnHide` / `OnClose`,便捷方法 `HideSelf()` |
