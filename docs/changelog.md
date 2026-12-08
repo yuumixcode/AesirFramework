@@ -11,19 +11,28 @@
 
 | 子包 | 包名 | 版本 |
 |------|------|------|
-| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.37.0** |
-| Aesir Modules | `cn.runestone.aesir.modules` | **0.37.0** |
+| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.38.0** |
+| Aesir Modules | `cn.runestone.aesir.modules` | **0.38.0** |
 
 !!! tip "版本策略"
     两包同号发版(CI 校验一致),推荐同版本安装。Aesir Modules 依赖 Aesir Architecture;Aesir Architecture 不依赖任何 Aesir 子包。
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-08
+
+**破坏性变更版本**:RAM 的 UI 面板层由 `UILayer` 枚举改为整数 sortingOrder(`IUIPanel.Layer` / `AesirBasePanel.layer` 变为 `int`),旧面板与 `UIRoot.layerCanvases` 中序列化的 0 / 1 / 2 / 3 必须迁移为 100 / 200 / 300 / 400;升级前请备份工程并先执行一次 `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`。RAA 无运行时变更,仅同步版本号。
+
 **Aesir Modules**
 
+- **UI 面板层改为整数 sortingOrder(Issue #3,破坏性)**:移除 `UILayer` 枚举与固定排序字典,新增 `UILayers` 四个预设常量(100 / 200 / 300 / 400);`IUIPanel.Layer` / `AesirBasePanel.layer` 改为 `int`,`UIRoot.EnsureLayer(int)` 幂等创建并接线自定义层,Show / Prewarm 与复用面板再次 Show 均自动确保目标层,Build 保留动态层。Window / WorldSpace 新组件默认 sortingOrder 分别调整为 2000 / 1000,面板推荐自定义区间为 401–999(非硬限制)。**迁移要求**:旧面板与 `UIRoot.layerCanvases` 中序列化的 0 / 1 / 2 / 3 必须映射为 100 / 200 / 300 / 400;升级后备份工程并先执行一次 `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`,再使用自定义整数层;Builder 生成物需改 Builder 后重建;已有 Window / WorldSpace 的显式序列化排序值不被批量改写;缺层行为由报错中止改为自动创建或修复
 - **UIModule 批量关闭与只读状态(Issue #2)**:新增 `HideAllPanels` / `CloseAllWindows` 与静态 `HideAll` / `CloseAll`,服务场景切换、Loading 过场和退出玩法时“收起旧界面、保留 Loading”的需求;支持基类/接口白名单、实际关闭计数和重入实例快照。Panel/Window/Prefab/来源路径/加载器/UIRoot/DDOL 等数据均提供只读查询
 - **只读集合为何使用快照**:内部 `Dictionary` 即使按 `IReadOnlyDictionary` 暴露仍可被强转写回,实时字典在外部枚举期间被 UI 回调修改还会抛 `InvalidOperationException`;独立 `ReadOnlyDictionary` 快照固定观察时点并隔离写操作。读取为 O(n) 冷路径,高频查询用 Get/TryGet
 - **结构与蒙版**:UIModule 拆为共享核心、Panel、Window 三个 partial 文件,原脚本 GUID 不变;单个/批量窗口关闭统一结算蒙版,延迟 OnDestroy 不重复刷新
+
+**Aesir Architecture**
+
+- 无运行时变更,与 Aesir Modules 0.38.0 同号发版;仅同步版本号
 
 ## [0.37.0] - 2026-12-08
 

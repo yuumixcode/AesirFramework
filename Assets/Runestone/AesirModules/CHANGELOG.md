@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-08
+
 ### Added
 
 - **UIModule 批量关闭与调用级白名单（Issue #2）** — 新增实例侧 `HideAllPanels` / `CloseAllWindows` 与静态短门面 `HideAll` / `CloseAll`，返回实际关闭的开放实例数；白名单支持实际类型、基类与接口。**需求场景**：切换场景、进入 Loading 过场或退出玩法时，需要一次收起旧场景界面但保留 Loading 面板/窗口盖住画面，业务侧不再遍历 UIRoot 层级树反查组件，也不必逐个调用 Close 触发中间蒙版状态。批次采用“类型 + 实例”调用时快照，关闭回调中重建的同类型新实例不会被误关；沿用 DestroyOnHide、幂等和注册表外实例不受管理的边界，生命周期异常 fail-fast。
@@ -14,7 +16,7 @@
 
 ### Changed
 
-- **UI 面板层改为整数 sortingOrder，支持运行时自定义层（破坏性）** — 移除 `UILayer` 枚举与固定排序字典，新增 `UILayers` 四个预设常量（100 / 200 / 300 / 400）；`IUIPanel.Layer` / `AesirBasePanel.layer` 改为 `int`，`UIRoot.EnsureLayer(int)` 幂等创建并接线自定义层，Show / Prewarm 与复用面板再次 Show 均自动确保目标层，Build 保留动态层。Window / WorldSpace 新组件默认 sortingOrder 分别调整为 2000 / 1000，面板推荐自定义区间为 401–999（非硬限制）。**迁移要求**：旧面板与 `UIRoot.layerCanvases` 中序列化的 0 / 1 / 2 / 3 必须映射为 100 / 200 / 300 / 400；升级后备份工程并先执行一次 `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`，再使用自定义整数层；Builder 生成物需改 Builder 后重建。已有 Window / WorldSpace 的显式序列化排序值不被批量改写。缺层行为由报错中止改为自动创建或修复。
+- **UI 面板层改为整数 sortingOrder，支持运行时自定义层（破坏性，Issue #3）** — 移除 `UILayer` 枚举与固定排序字典，新增 `UILayers` 四个预设常量（100 / 200 / 300 / 400）；`IUIPanel.Layer` / `AesirBasePanel.layer` 改为 `int`，`UIRoot.EnsureLayer(int)` 幂等创建并接线自定义层，Show / Prewarm 与复用面板再次 Show 均自动确保目标层，Build 保留动态层。Window / WorldSpace 新组件默认 sortingOrder 分别调整为 2000 / 1000，面板推荐自定义区间为 401–999（非硬限制）。**迁移要求**：旧面板与 `UIRoot.layerCanvases` 中序列化的 0 / 1 / 2 / 3 必须映射为 100 / 200 / 300 / 400；升级后备份工程并先执行一次 `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`，再使用自定义整数层；Builder 生成物需改 Builder 后重建。已有 Window / WorldSpace 的显式序列化排序值不被批量改写。缺层行为由报错中止改为自动创建或修复。
 - **UIModule 按 Panel / Window 拆为 partial 分部类** — `UIModule.cs` 保留共享单例、加载器与预制体逻辑，`UIModule.Panel.cs` / `UIModule.Window.cs` 分别承载两类 UI 注册表和生命周期；原 `UIModule.cs.meta` GUID 不变，场景/预制体组件引用不受影响。
 - **窗口关闭统一结算蒙版** — 单个与批量关闭共用 Core，并在公开路径末尾（含异常 finally）刷新；受控销毁后的延迟 OnDestroy 不再重复刷新，外部直接 Destroy 仍会清表并回落蒙版。
 

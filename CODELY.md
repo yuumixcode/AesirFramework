@@ -23,8 +23,8 @@
 
 | 包 | 包 ID | 版本 | 说明 |
 |---|---|---|---|
-| **Aesir Architecture（RAA）** | `cn.runestone.aesir.architecture` | 0.37.0 | 渐进式 MVC 架构：能力接口组合、Command/Query（CQRS 风格）、MiniEvent、ObservableValue / 可观察集合、AesirPlayerLoop、AesirTimer、纯 C# Context + MonoBehaviour 适配层 |
-| **Aesir Modules（RAM）** | `cn.runestone.aesir.modules` | 0.37.0 | 功能模块：UI 框架（Panel + Canvas 根 Window）、事件模块、音频模块、场景模块、保存模块、脚本文档生成（需 Odin） |
+| **Aesir Architecture（RAA）** | `cn.runestone.aesir.architecture` | 0.38.0 | 渐进式 MVC 架构：能力接口组合、Command/Query（CQRS 风格）、MiniEvent、ObservableValue / 可观察集合、AesirPlayerLoop、AesirTimer、纯 C# Context + MonoBehaviour 适配层 |
+| **Aesir Modules（RAM）** | `cn.runestone.aesir.modules` | 0.38.0 | 功能模块：UI 框架（Panel + Canvas 根 Window）、事件模块、音频模块、场景模块、保存模块、脚本文档生成（需 Odin） |
 
 依赖关系：**RAA 不依赖任何 Aesir 包**；**RAM 依赖 RAA**（`package.json` 中**不声明**该依赖，见下方"依赖补全"）。
 
@@ -514,7 +514,12 @@ Unity 侧无自定义构建脚本；示例脚本整文件 `#if UNITY_EDITOR`，�
 
 ## 当前状态与待办（2026-12-08）
 
-- 已发布 **0.37.0**（2026-12-08，破坏性变更版）。上一稳定版 0.36.2（2026-11-27，文档与工具链版）。
+- 已发布 **0.38.0**（2026-12-08，UI 功能版，含面板层迁移的破坏性变更）。上一稳定版 0.37.0（2026-12-08，破坏性变更版）。
+- **0.38.0 落地内容**：
+  1. **（RAM·破坏性·Issue #3）UI 面板层改为整数 sortingOrder，支持运行时自定义层** —— 移除 `UILayer` 枚举与固定排序字典，新增 `UILayers` 四个预设常量（100 / 200 / 300 / 400）；`IUIPanel.Layer` / `AesirBasePanel.layer` 改为 `int`，`UIRoot.EnsureLayer(int)` 幂等创建并接线自定义层，Show / Prewarm 与复用面板再次 Show 自动确保目标层，Build 保留动态层。Window / WorldSpace 新组件默认 sortingOrder 调整为 2000 / 1000，面板推荐自定义区间 401–999。**迁移要求**：旧面板与 `UIRoot.layerCanvases` 中序列化的 0 / 1 / 2 / 3 必须映射为 100 / 200 / 300 / 400——升级后备份工程并先执行一次 `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`（`UILayerMigrationMenuItems`，配套 `UILayerMigrationTests`），Builder 生成物需改 Builder 后重建；已有 Window / WorldSpace 的显式序列化排序值不被批量改写。
+  2. **（RAM·Issue #2）UIModule 批量关闭与完整只读状态** —— 新增 `HideAllPanels` / `CloseAllWindows` 及静态 `HideAll` / `CloseAll`，支持调用级类型/基类/接口白名单与实际关闭计数；批次采用「类型 + 实例」调用时快照，关闭回调中重建的新实例不被误关。同步公开 Panel/Window/Prefab/来源路径/加载器/UIRoot/DDOL 与单例状态查询，集合返回独立 `ReadOnlyDictionary` 快照（防止强转写回与枚举期间字典修改），每次读取 O(n) 分配，逐帧单实例查询用 Get/TryGet。配套 `UIModuleBatchTests`。
+  3. **（RAM）UIModule 按 Panel / Window 拆为 partial 文件** —— 共享核心、Panel、Window 分别位于 `UIModule.cs`、`UIModule.Panel.cs`、`UIModule.Window.cs`，原脚本 GUID 与组件引用不变；窗口单个/批量关闭统一在末尾结算蒙版，受控销毁后的帧末 OnDestroy 不重复刷新。
+  4. **（RAA）无运行时变更** —— 与 RAM 0.38.0 同号发版，保持两包版本同步。
 - **0.37.0 落地内容**：
   1. **（RAM·破坏性）Odin 程序集按运行时 / 编辑器职责拆分** —— 脚本文档生成的反射分析层（19 个文件）迁入仅编辑器的 `Runestone.AesirModules.Editor.OdinInspector`，玩家构建不再携带；`[Summary]` / `[ReferenceLinkURL]` 标注特性留在全平台的 `Runestone.AesirModules.OdinInspector`。**此前随玩家包编译的反射分析 API（`TypeData`、`TypeAnalyzerStaticExtensions` 等）不再可在玩家运行时引用，需改为在编辑器代码中引用编辑器 Odin 程序集**；编辑器内生成功能与输出不变。新增 EditMode 静态守卫 `OdinRuntimeAssemblyBoundaryGuardTests`，阻止编辑器 API 回流运行时程序集或运行时组件骨架被误迁出。
   2. **（RAM）Binder 编辑器工具链归位编辑器程序集** —— `BinderCodeGenerator` / `BinderEditorSettings` / `BinderAssistant` 类内编辑器段迁至 `Editor/UI/OdinInspector/Binder/`，重组为编辑器控制器 + AttributeProcessor + Drawer + 编译后回调；运行时只留组件骨架，预制体引用与脚本 GUID 不变，Inspector 交互行为保持（`ShowIf` 的命名空间成员路径跨程序集不生效，已回退为 `@` 表达式调用编辑器侧静态谓词）。

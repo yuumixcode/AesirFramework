@@ -20,8 +20,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 | 子包 / Sub-Package | 包名 / Package ID | 版本 / Version |
 |---|---|---|
-| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.37.0** |
-| Aesir Modules | `cn.runestone.aesir.modules` | **0.37.0** |
+| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.38.0** |
+| Aesir Modules | `cn.runestone.aesir.modules` | **0.38.0** |
 
 > **安装方式 / Installation**：本仓库作为单一 monorepo 发布，两个子包均通过 [UPM Git URL](https://github.com/yuumixcode/AesirFramework.git) 拉取（推荐常驻 `latest` 分支 `#AesirArchitecture-latest` / `#AesirModules-latest`——一次输入持续更新，升级 = 移除后用同一 URL 重新添加；钉旧版本用 Release tag），按需选用。
 > *The repository is published as a single monorepo. Both sub-packages are pulled via [UPM Git URL](https://github.com/yuumixcode/AesirFramework.git) (evergreen `latest` branches recommended — enter the URL once and re-add it to upgrade; pin older releases via Release tags) and used on demand.*
@@ -34,6 +34,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-08
+
+> **破坏性变更版本**：RAM 的 UI 面板层由 `UILayer` 枚举改为整数 sortingOrder，`IUIPanel.Layer` / `AesirBasePanel.layer` 的类型变为 `int`，旧面板与 `UIRoot.layerCanvases` 中序列化的 0 / 1 / 2 / 3 必须迁移为 100 / 200 / 300 / 400。升级前请备份工程，并先执行一次 `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`。RAA 无运行时变更，仅同步版本号。
+
 ### [modules] Aesir Modules
 
 **Added**
@@ -43,7 +47,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 **Changed**
 
+- **UI 面板层改为整数 sortingOrder，支持运行时自定义层（破坏性，Issue #3）** — 移除 `UILayer` 枚举与固定排序字典，新增 `UILayers` 四个预设常量（100 / 200 / 300 / 400）；`IUIPanel.Layer` / `AesirBasePanel.layer` 改为 `int`，`UIRoot.EnsureLayer(int)` 幂等创建并接线自定义层，Show / Prewarm 与复用面板再次 Show 均自动确保目标层，Build 保留动态层。Window / WorldSpace 新组件默认 sortingOrder 分别调整为 2000 / 1000，面板推荐自定义区间为 401–999（非硬限制）。**迁移要求**：旧面板与 `UIRoot.layerCanvases` 中序列化的 0 / 1 / 2 / 3 必须映射为 100 / 200 / 300 / 400；升级后备份工程并先执行一次 `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`，再使用自定义整数层；Builder 生成物需改 Builder 后重建。已有 Window / WorldSpace 的显式序列化排序值不被批量改写。缺层行为由报错中止改为自动创建或修复。
 - **UIModule 按 Panel / Window 拆为 partial 文件** — 共享核心、Panel、Window 分别位于 `UIModule.cs`、`UIModule.Panel.cs`、`UIModule.Window.cs`；原脚本 GUID 与 Unity 组件引用保持不变。窗口单个/批量关闭统一在末尾结算蒙版，受控销毁后的帧末 OnDestroy 不重复刷新，外部 Destroy 的反清理行为保留。
+
+---
+
+### [architecture] Aesir Architecture
+
+本包无运行时变更，与 Aesir Modules 0.38.0 同号发版（仅同步版本号）。Aesir Modules 的 UI 面板层改为整数 sortingOrder 并支持自定义动态层，详见上方 Aesir Modules 条目。
 
 ## [0.37.0] - 2026-12-08
 
