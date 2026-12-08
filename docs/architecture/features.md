@@ -89,7 +89,7 @@ AesirTimer.Countdown(0.2f, FadeOut, unscaled: true);
 | 纯 C# 类只需要"到点做一件事" / "冷却进度" | `AesirTimer` |
 | 需要协程语义(多段等待、依赖对象或动画) | 驱动方挂 GameObject 用协程 |
 
-设计边界:没有 `Start` / `Pause` / `Resume` / `Tick`(工厂方法即开始,暂停靠 `Time.timeScale`);不提供正计时秒表(用 `Time.time` 差值,永不结束的计时器是泄漏源);不做对象池,也不做每帧重复回调的 `Repeat`(到期回调里重建即可)。
+设计边界:没有 public `Start` / `Tick`(工厂方法创建即开始,推进由 `AesirPlayerLoop.BeforeUpdate` 承担);暂停分两层——全局靠 `Time.timeScale = 0`(`unscaled` 实例不受影响),实例级靠 `Pause()` / `Resume()`,另有 `Restart()` / `Cancel()` / `Dispose()`;提供正计时秒表 `AesirTimer.Stopwatch()`,但它不会自动结束,持有方必须自行 `Cancel` / `Dispose`(永不结束的计时器是泄漏源;只想读当前时间戳仍直接用 `Time.time` 差值);不做对象池;重复形态按间隔触发(`Every` / `Interval` / `Frequency`,每次结算最多回调一次、卡顿不补发),没有每帧回调形态。
 ## MonoLifecycleProxy — 生命周期代理
 
 将 Unity 原生回调统一为可订阅的 MiniEvent;调用期增删监听为**快照语义**(挂起队列趟末应用,对齐原生多播委托),稳态零分配。仓库级完整游戏案例 `Assets/PlaneWar`(Mono 版)即用原生回调对照这一能力。
