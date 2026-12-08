@@ -114,6 +114,42 @@ namespace Runestone.AesirModules.Tests
         }
 
         /// <summary>
+        /// 批量关闭销毁型顶层窗口并保留 Loading 型窗口：最终蒙版立即回落，帧末真实 OnDestroy 后保持一致。
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CloseAllWindows_DestroyAndWhitelist_RemainsConsistentAfterOnDestroy()
+        {
+            var module = UIModule.Instance;
+            var prefabA = CreateInactiveWindowPrefab<PlayModeWindowA>("PMWindowBatchKeep", 500);
+            var prefabB = CreateInactiveWindowPrefab<PlayModeWindowB>("PMWindowBatchDestroy", 600);
+            UIModule.RegisterWindowPrefab<PlayModeWindowA>(prefabA);
+            UIModule.RegisterWindowPrefab<PlayModeWindowB>(prefabB);
+            module.MaskMode = UIMaskMode.Single;
+
+            var kept = module.OpenWindow<PlayModeWindowA>();
+            var destroyed = module.OpenWindow<PlayModeWindowB>();
+            SetDestroyOnHide(kept, false);
+            SetDestroyOnHide(destroyed, true);
+            var destroyedGo = destroyed.gameObject;
+
+            var closed = module.CloseAllWindows(typeof(PlayModeWindowA));
+
+            Assert.AreEqual(1, closed);
+            Assert.IsTrue(kept.IsOpen);
+            Assert.IsTrue(IsMaskActive(kept.gameObject), "批量结束应立即把蒙版结算到白名单窗口");
+            yield return null;
+
+            Assert.IsTrue(destroyedGo == null, "销毁型窗口应在帧末真实销毁");
+            Assert.IsTrue(kept.IsOpen);
+            Assert.IsTrue(IsMaskActive(kept.gameObject), "OnDestroy 反清理不得破坏已结算蒙版");
+            Assert.AreEqual(1, module.RegisteredWindows.Count);
+
+            Object.Destroy(prefabA);
+            Object.Destroy(prefabB);
+            yield return null;
+        }
+
+        /// <summary>
         /// 按 Canvas 根约定创建停用窗口"预制体"（停用态建具避免预制体自身触发 Awake/OnEnable）。
         /// 根节点自带 Canvas + CanvasScaler + GraphicRaycaster，挂窗口脚本与全屏蒙版子物体。
         /// </summary>
