@@ -267,7 +267,7 @@
 | **不提供正计时秒表** | **失实 → 已改** | `AesirTimer.cs:60-61` `public static StopwatchTimer Stopwatch(bool unscaled = false)`；`StopwatchTimer.cs:17-22`（`Elapsed`）；子包 `CHANGELOG.md:162`（`[0.34.0]` 六形态拆分） |
 | 「永不结束的计时器是泄漏源」 | **保留（改写为现行责任）** | `StopwatchTimer.cs:12-14`：持有方必须 `Cancel` / `Dispose`；只想读时间戳仍用 `Time.time`；`AesirTimer.cs:60`「不会自动结束，需持有引用」 |
 | 不做对象池 | **仍成立** | `AbstractTimer.cs:25`：「每个计时器一次 Gen0 堆分配，不做对象池」 |
-| **不做每帧重复回调的 `Repeat`** | **部分失实 → 已改** | 全模块无 `Repeat` 方法（`grep "public .*Repeat"` 零命中）；实际重复形态为 `AesirTimer.cs:51` `Every` / `:65` `Interval` / `:73` `Frequency`，均按间隔触发，且 `RepeatingTimer.cs:10-11`、`FrequencyTimer.cs:12`「每次结算最多回调一次、卡顿不补发」。故「没有每帧回调形态」仍成立，但 API 名与「到期回调里重建即可」的说法已不准确 |
+| **不做每帧重复回调的 `Repeat`** | **部分失实 → 已改** | 全模块无名为 `Repeat` 的方法（`grep -E "(public|internal|protected)[^=]*\bRepeat\s*\("` 零命中；只有 `RepeatingTimer` 类，由 `Every` 工厂创建）；实际重复形态为 `AesirTimer.cs:51` `Every` / `:65` `Interval` / `:73` `Frequency`，均按间隔触发，且 `RepeatingTimer.cs:10-11`、`FrequencyTimer.cs:12`「每次结算最多回调一次、卡顿不补发」。故「没有每帧回调形态」仍成立，但 API 名与「到期回调里重建即可」的说法已不准确 |
 
 ### 8.3 未做 / 仍需 owner 决定
 
