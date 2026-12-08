@@ -61,6 +61,7 @@ description: "Runestone.AesirModules 系列命名空间的 Scripting API 参考"
 | [`ScriptBindingInfo<TEventArgs>`](<Runestone/AesirModules/ScriptBindingInfo-of-TEventArgs.md>) | Script 订阅绑定。持有 Action{T} 委托，注册后直接调用—— 无反射、无表达式树、无参数数组，分发热路径只是一次虚调用加一次委托调用。 |
 | [`SubclassSelectorAttribute`](<Runestone/AesirModules/SubclassSelectorAttribute.md>) | 标记 [SerializeReference] 字段在 Inspector 中使用子类下拉选择器。 点击下拉按钮弹出字段声明类型的全部可选子类（按命名空间分组）， 选择后自动创… |
 | [`UICanvasConfigSO`](<Runestone/AesirModules/UICanvasConfigSO.md>) | UI Canvas 配置资产。创建路径：Assets → Create → Aesir Modules → UI → Default UICanvasConfig。 |
+| [`UILayers`](<Runestone/AesirModules/UILayers.md>) | 预设 UI 层的 Canvas sortingOrder。业务可使用任意整数作为自定义层排序值。 |
 | [`UIModule`](<Runestone/AesirModules/UIModule.md>) | UI 管理器（MonoBehaviour 单例）。 负责面板生命周期管理，UI 根节点构建委托给 UIRoot。 |
 | [`UIModuleConfigSO`](<Runestone/AesirModules/UIModuleConfigSO.md>) | UI 模块全局配置（单例资产）。承载无需预放置 [UIModule] 即可调整的模块级配置： 在 Project 窗口直接编辑本资产即可生效，不再要求预放置 UIModule … |
 | [`UIRoot`](<Runestone/AesirModules/UIRoot.md>) | UI 根节点组件。 负责创建 UICamera、EventSystem、分层 Canvas 以及应用 Canvas 统一配置。 |
@@ -113,7 +114,6 @@ description: "Runestone.AesirModules 系列命名空间的 Scripting API 参考"
 | [`SceneAssetWrapperState`](<Runestone/AesirModules/SceneAssetWrapperState.md>) | SceneAssetWrapper 的可用状态。 Unsafe：引用不安全（空引用，或场景既不在 BuildSettings 也不可 Addressable） Regular：… |
 | [`SceneAssetWrapperUnsafeReason`](<Runestone/AesirModules/SceneAssetWrapperUnsafeReason.md>) | 描述 SceneAssetWrapper 不安全的具体原因。 |
 | [`SubscriberPriority`](<Runestone/AesirModules/SubscriberPriority.md>) | 事件订阅者优先级。4 档排序：First → High → Medium → Last。 Medium 为 Script 订阅（AddListener<T>）默认值；High … |
-| [`UILayer`](<Runestone/AesirModules/UILayer.md>) | UI 层级。Background < Normal < Popup < Top。 |
 | [`UIMaskMode`](<Runestone/AesirModules/UIMaskMode.md>) | 窗口蒙版调度模式，初始值配置于 UIModuleConfigSO（Resources 兜底资产， 可显式创建；缺资产时用内存默认配置），运行时可经 MaskMode 切换。 |
 | [`WorldSpaceUICanvas.WorldSpaceBillboardMode`](<Runestone/AesirModules/WorldSpaceUICanvas.WorldSpaceBillboardMode.md>) | 世界空间 UI 的朝向模式。 |
 

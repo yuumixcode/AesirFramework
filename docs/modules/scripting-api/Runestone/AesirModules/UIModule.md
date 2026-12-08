@@ -129,7 +129,7 @@ public static UIModule Instance { get; }
 
 | 名称 | 描述 |
 | :--- | :--- |
-| [`ShowPanel(Type, object, string)`](#method-showpanel-type-object-string) | 打开面板。已存在（激活或停用）则置顶并重新 Show；不存在则实例化并驱动生命周期。 新面板以停用状态实例化，按 挂层 → Initialize → Show 顺序驱动， Awake/OnEnable 推迟到 Show 内部激活时才触发，保证 OnEnable 可安全访问 OnInit 之后才有值的引用。  面板注册表以实例的实际类型为键：以基类类型调用且注册表已存在派生实例时记录错误并返回 null （不会重复实例化）；需以实际类型（或面板内 HideSelf）操作。  面板所属层的 Canvas 缺失（UIRoot 层级结构性损坏）时记录错误并中止本次显示，不保留半挂载实例。 |
+| [`ShowPanel(Type, object, string)`](#method-showpanel-type-object-string) | 打开面板。已存在（激活或停用）则置顶并重新 Show；不存在则实例化并驱动生命周期。 新面板以停用状态实例化，按 挂层 → Initialize → Show 顺序驱动， Awake/OnEnable 推迟到 Show 内部激活时才触发，保证 OnEnable 可安全访问 OnInit 之后才有值的引用。  面板注册表以实例的实际类型为键：以基类类型调用且注册表已存在派生实例时记录错误并返回 null （不会重复实例化）；需以实际类型（或面板内 HideSelf）操作。  面板所属层的 Canvas 不存在时自动创建；已注册面板再次显示时也按当前 Layer 确保目标层并重新挂载。 |
 | [`GetWindow(Type)`](#method-getwindow-type) | 获取已注册的窗口实例。键为窗口实例的实际类型；精确未命中时静默返回 null， 仅当注册表存在派生实例（疑似以基类类型误查）时记录键语义警告。 |
 | [`OpenWindow(Type, object, string)`](#method-openwindow-type-object-string) | 打开窗口。不存在（激活或停用）则实例化并驱动生命周期；已存在则置顶并重新 Show。 新窗口以停用状态实例化，按 挂载 UIRoot → 接线根 Canvas（相机/渲染模式/统一缩放配置/sortingOrder）→ 递归设 UI 层 → Initialize → Show 顺序驱动； Awake/OnEnable 推迟到 Show 内部激活时才触发（与面板同一契约）。  窗口注册表以实例的实际类型为键：以基类类型调用且注册表已存在派生实例时记录错误并返回 null； 根节点缺少 Canvas 组件（违反 Canvas 根约定）时记录错误并中止，不保留半挂载实例。 |
 | [`GetPanel()`](#method-getpanel) | 获取已注册的面板实例。键为面板实例的实际类型；精确未命中时静默返回 null， 仅当注册表存在派生实例（疑似以基类类型误查）时记录键语义警告。 |
@@ -250,7 +250,7 @@ public static UIModule Instance { get; }
 
 面板注册表以实例的实际类型为键：以基类类型调用且注册表已存在派生实例时记录错误并返回 null （不会重复实例化）；需以实际类型（或面板内 HideSelf）操作。
 
-面板所属层的 Canvas 缺失（UIRoot 层级结构性损坏）时记录错误并中止本次显示，不保留半挂载实例。
+面板所属层的 Canvas 不存在时自动创建；已注册面板再次显示时也按当前 Layer 确保目标层并重新挂载。
 
 ``` csharp
 public IUIPanel ShowPanel(Type panelType, object payload = null, string path = null)

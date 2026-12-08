@@ -34,9 +34,9 @@ UI 面板基类。子类覆写生命周期虚方法，通过 Context 访问 Mode
 
 | 名称 | 描述 |
 | :--- | :--- |
-| [`Layer`](#property-layer) | 面板所在的 UI 层级。 |
 | [`DestroyOnHide`](#property-destroyonhide) | 隐藏时是否销毁并回收实例。 |
 | [`IsOpen`](#property-isopen) | 当前是否处于显示状态。由 UIModule 驱动。 |
+| [`Layer`](#property-layer) | — |
 
 </div>
 
@@ -72,14 +72,6 @@ UI 面板基类。子类覆写生命周期虚方法，通过 Context 访问 Mode
 
 </div>
 
-### Layer {#property-layer}
-
-面板所在的 UI 层级。
-
-``` csharp
-public UILayer Layer { get; }
-```
-
 ### DestroyOnHide {#property-destroyonhide}
 
 隐藏时是否销毁并回收实例。
@@ -94,6 +86,12 @@ public bool DestroyOnHide { get; }
 
 ``` csharp
 public bool IsOpen { get; private set; }
+```
+
+### Layer {#property-layer}
+
+``` csharp
+public int Layer { get; }
 ```
 
 ## 方法

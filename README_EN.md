@@ -20,7 +20,7 @@
 | Sub-Package | Purpose | Package ID | Version |
 |---|---|---|---|
 | **Aesir Architecture** | Progressive MVC architecture (capability composition, Command/Query, PlayerLoop lifecycle, reactive properties) | `cn.runestone.aesir.architecture` | `0.37.0` |
-| **Aesir Modules** | UI framework (single facade + multiple registries, 4-layer Canvas, panel lifecycle, Canvas-root windows with masks) + event module + audio management + scene management tools + script documentation generator (requires Odin) | `cn.runestone.aesir.modules` | `0.37.0` |
+| **Aesir Modules** | UI framework (single facade + multiple registries, preset and custom integer Canvas layers, panel lifecycle, Canvas-root windows with masks) + event module + audio management + scene management tools + script documentation generator (requires Odin) | `cn.runestone.aesir.modules` | `0.37.0` |
 
 > 📝 **Namespaces**: All sub-packages use `Runestone.*` namespaces (brand: "Runestone" / 符文石).
 
@@ -83,7 +83,7 @@ Direct writes are legal at the Quick tier (great for prototypes); the Standard t
 ### UI Framework
 
 - **`UIModule` (single-facade singleton with multiple registries, no sub-manager hierarchy)** — Static shortcut API: `UIModule.Show<T>()` / `Hide<T>()` / `Get<T>()` / `Prewarm<T>()` / `RegisterPrefab<T>()`; panel state machine: active → deactivated cache → destroyed
-- **`UIRoot` 4-layer Canvas hierarchy** — One-click construction of Background / Normal / Popup / Top layered Canvases + UICamera + EventSystem (`GameObject → Aesir Modules → Create UIRoot`); layer Canvas references are serialized and persisted
+- **`UIRoot` preset and custom Canvas layers** — One-click construction of Background / Normal / Popup / Top layered Canvases + UICamera + EventSystem; panel layers use integer sortingOrder values, and `EnsureLayer` or `Show` creates custom layers automatically; layer Canvas references are serialized and persisted
 - **Panel lifecycle** — `IUIPanel` contract `Initialize → Show(payload) → Hide → DestroyPanel`; `AesirBasePanel` offers virtual `OnInit` / `OnShow` / `OnHide` / `OnClose`; `DestroyOnHide` decides whether hiding destroys the panel or caches it for reuse
 - **World-space UI Canvas preset** — attach `WorldSpaceUICanvas` to a scene object for a `RenderMode.WorldSpace` root that follows the object / can face the camera (health bars, nameplates, interaction hints); create at runtime via `UIRoot.CreateWorldSpaceCanvas(target)`, configured through a separate chain (`UIRoot.WorldSpaceCanvasConfig`), outside the UIModule registry
 - **Pluggable asset loading** — `ResourcesUILoader` by default (Resources folder); implement `IUIAssetLoader` to swap in Addressables or anything else
@@ -235,7 +235,7 @@ UIModule.Show<MainMenuPanel>();
 UIModule.Show<ConfirmDialogPanel, ConfirmData>(new ConfirmData { message = "Confirm?" });
 ```
 
-The UI framework provides a single-facade singleton (multiple registries), a 4-layer Canvas hierarchy (`UILayer`), panel lifecycle (active → deactivated cache → destroyed), a pluggable asset loader (Resources by default, Addressables-ready), and Canvas-root windows with masks — a second UI form beside panels (`AesirBaseWindow`, `UIModule.Open<T>()` / `Close<T>()`, prefab root carries its own Canvas mounted directly under UIRoot with `sortingOrder` 500 always above the panel layers; the `Mask` child blocks all input below with single/stacked scheduling and close-on-click).
+The UI framework provides a single-facade singleton (multiple registries), four preset Canvas layers plus arbitrary integer custom layers (`UILayers` + `UIRoot.EnsureLayer`), panel lifecycle (active → deactivated cache → destroyed), a pluggable asset loader (Resources by default, Addressables-ready), and Canvas-root windows with masks — a second UI form beside panels (`AesirBaseWindow`, `UIModule.Open<T>()` / `Close<T>()`, prefab root carries its own Canvas mounted directly under UIRoot with default `sortingOrder` 2000 above the recommended custom panel range; the `Mask` child blocks all input below with single/stacked scheduling and close-on-click).
 
 Full guide: [`Assets/Runestone/AesirModules/README_EN.md`](./Assets/Runestone/AesirModules/README_EN.md) (English) / [`README.md`](./Assets/Runestone/AesirModules/README.md) (中文).
 

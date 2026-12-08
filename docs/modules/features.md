@@ -14,7 +14,7 @@
 | `AesirBasePanelViewController<T>` | MVC 模式面板控制器基类:继承 `AesirBasePanel` 并按 Context 类型绑定,可执行 Command / Query |
 | `IUIAssetLoader` / `ResourcesUILoader` | 可插拔资源加载契约(同步语义)与默认实现 |
 | `UICanvasConfigSO` | Canvas 统一配置资产(层序基准 100/200/300/400 每次初始化强制覆盖) |
-| `UILayer` | 层级枚举:Background / Normal / Popup / Top |
+| `UILayers` | 预设层 sortingOrder 常量:Background 100 / Normal 200 / Popup 300 / Top 400;支持自定义整数层 |
 
 ### 面板生命周期
 

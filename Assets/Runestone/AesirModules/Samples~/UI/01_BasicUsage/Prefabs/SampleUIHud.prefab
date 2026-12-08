@@ -137,6 +137,6 @@ MonoBehaviour:
     PrefabModificationsReferencedUnityObjects: []
     PrefabModifications: []
     SerializationNodes: []
-  layer: 3
+  layer: 450
   destroyOnHide: 1
   logText: {fileID: 4243390891172555850}
