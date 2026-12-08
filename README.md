@@ -3,13 +3,13 @@
 Aesir Architecture (RAA) 的功能模块包。当前提供 UI 框架（单门面 + 多注册表）、事件模块、音频管理、场景管理、保存模块与脚本文档生成工具。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE.md)
-[![Version](https://img.shields.io/badge/version-0.38.0-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.38.1-blue.svg)](./CHANGELOG.md)
 [![Unity](https://img.shields.io/badge/Unity-2022.3%2B-black.svg)](https://unity.com/)
 [![Install via Git URL](https://img.shields.io/badge/UPM-Git%20URL-blueviolet.svg)](#安装)
 [![English](https://img.shields.io/badge/README-English-blue.svg)](./README_EN.md)
 
 > 📦 **本包是 [AesirFramework](https://github.com/yuumixcode/AesirFramework) monorepo 的一部分**。本包**依赖**：
-> - **[Aesir Architecture](https://github.com/yuumixcode/AesirFramework)**（`>= 0.38.0`）
+> - **[Aesir Architecture](https://github.com/yuumixcode/AesirFramework)**（`>= 0.38.1`）
 
 ## 模块总览
 
@@ -28,7 +28,7 @@ Aesir Architecture (RAA) 的功能模块包。当前提供 UI 框架（单门面
 
 ## 依赖
 
-- **Aesir Architecture (RAA)** `cn.runestone.aesir.architecture` >= 0.38.0（必需）
+- **Aesir Architecture (RAA)** `cn.runestone.aesir.architecture` >= 0.38.1（必需）
 - **Odin Inspector**（可选）：仅通过 `#if ODIN_INSPECTOR` 条件编译参与，未导入时自动排除。Odin 只负责面板样式增强：
   **Scene 模块的 `SceneAssetWrapper` 拖拽赋值、着色与一键修复按钮**，装 Odin 时由 Processor 面板提供，未装时由原生
   PropertyDrawer 兜底（等价信息量）；`SceneModuleConfigSO` 的配置项在两种环境下都可编辑（未装 Odin 走原生
@@ -155,7 +155,7 @@ UIModule.Hide<ConfirmDialogPanel>();
 UIModule.Prewarm<MainMenuPanel>();
 ```
 
-面板的 `layer` 字段就是所属层 Canvas 的 `sortingOrder`。可直接使用 `UILayers.Normal` 等预设常量，或在 Inspector 填自定义整数（推荐 401–999）；`Show` / `Prewarm` 会自动建层，无需注册。也可提前调用 `UIRoot.Instance.EnsureLayer(450)`。从旧版升级时，先执行一次 `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`，再开始使用自定义整数层。
+面板的 `layer` 字段就是所属层 Canvas 的 `sortingOrder`。可直接使用 `UILayers.Normal` 等预设常量，或在 Inspector 填自定义整数（推荐 401–999）——Odin 下是「预设下拉按钮 + 右侧整数输入框」，下拉选预设、输入框直接键入，两者绑定同一个字段；`Show` / `Prewarm` 会自动建层，无需注册。也可提前调用 `UIRoot.Instance.EnsureLayer(450)`。从旧版升级时，先执行一次 `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`，再开始使用自定义整数层。
 
 需要自定义资源加载时替换默认加载器：
 
