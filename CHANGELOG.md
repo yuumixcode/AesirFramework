@@ -34,6 +34,18 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### [architecture] Aesir Architecture
+
+**Changed**
+
+- **撤销过度防御（审查 A1 / A2 / A3 与复核 F1 / F3 / F4 / F7）** — 被撤销的分支防御的是正确用法下不可能发生的场景，改由文档与 fail-fast 承担：
+  - **A1 / F1 初始化期注册**：`Initialize` 为顺序两阶段（先 Model 后 Service），`InitializePendingModules` 单趟遍历 `GetAll()` 快照——所有注册必须在 `Configure()` 中完成，`OnInitialize` 中注册不受支持。
+  - **A2 / F7 批量操作结算**：`CloneCollection` 按源自报 `Count` 结算（`ArrayPool<T>.Shared.Rent(count)`），并删除 null 数组兜底分支。
+  - **A3 释放链异常隔离**：`AbstractContext.Dispose` 恢复简单 fail-fast 释放链（收尾不变量仍在 `finally`）。
+  - **F4 二线守卫**：`CapabilityExtensions.GetModel` / `GetService` 删除「已注册但未初始化」守卫与两段式诊断，未注册仍由 `IContext.GetModel` / `GetService` 抛出。
+  - **F3 幽灵态**：删除不可达的 `AesirTimerState.Uninitialized` 及其分支与配色（`HasTimer` 保留）。
+  - 文档站 `AbstractContext<T>` API 页已重新生成；详见子包 CHANGELOG。
+
 ## [0.36.2] - 2026-11-27
 
 > 文档与工具链版本：随包 AI 技能扩展 AesirFrameworkGame 升级至 1.6.0，并清理开发仓库中未入库的 Easy Save 3 收费插件本地副本；两包运行时代码零改动。
