@@ -3,13 +3,13 @@
 Aesir Architecture (RAA) 的功能模块包。当前提供 UI 框架（单门面 + 多注册表）、事件模块、音频管理、场景管理、保存模块与脚本文档生成工具。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE.md)
-[![Version](https://img.shields.io/badge/version-0.36.2-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.37.0-blue.svg)](./CHANGELOG.md)
 [![Unity](https://img.shields.io/badge/Unity-2022.3%2B-black.svg)](https://unity.com/)
 [![Install via Git URL](https://img.shields.io/badge/UPM-Git%20URL-blueviolet.svg)](#安装)
 [![English](https://img.shields.io/badge/README-English-blue.svg)](./README_EN.md)
 
 > 📦 **本包是 [AesirFramework](https://github.com/yuumixcode/AesirFramework) monorepo 的一部分**。本包**依赖**：
-> - **[Aesir Architecture](https://github.com/yuumixcode/AesirFramework)**（`>= 0.36.2`）
+> - **[Aesir Architecture](https://github.com/yuumixcode/AesirFramework)**（`>= 0.37.0`）
 
 ## 模块总览
 
@@ -22,12 +22,13 @@ Aesir Architecture (RAA) 的功能模块包。当前提供 UI 框架（单门面
 | Save               | 已实现            | `SaveModule` 静态门面（存档槽 Save/Load + 事务式写入崩溃不丢档 + CRC32 校验与备份回退）+ 批量原子会话（一组条目一次事务提交）+ 默认值加载 + 存档时间戳 + 三轨序列化（JsonUtility 默认 / Odin / Newtonsoft 可选）+ 四扩展点（序列化器 / 存储 / 保存管理器 / 变换链，实现 `ISaveManager` 可整体接入云存档等自定义方案）+ 版本迁移 + 自动保存（周期 + 切后台/退出钩子） |
 | ScriptDocGenerator | 已实现（需 Odin） | 反射分析 C# 类型生成结构化 API 文档（增量保留手写内容）+ Summary 工具（XML `<summary>` 与 `[Summary]` 特性同步，特性优先）                                                                                                                                                                                   |
 
-> 另有两项可选能力：**Binder 组件绑定**（`Runtime/UI/OdinInspector/Binder/`，需 Odin Inspector）与 **Input System
-> 输入模块适配**（`Runtime/UI/InputSystem/`，独立程序集，启用 Input System 时自动生效）。
+> 另有两项可选能力：**Binder 组件绑定**（组件骨架在 `Runtime/UI/OdinInspector/Binder/`，编辑器工具链在
+> `Editor/UI/OdinInspector/Binder/`，需 Odin Inspector）与 **Input System
+> 输入模块适配**（`Runtime/Integration/InputSystem/`，独立程序集，启用 Input System 时自动生效）。
 
 ## 依赖
 
-- **Aesir Architecture (RAA)** `cn.runestone.aesir.architecture` >= 0.36.2（必需）
+- **Aesir Architecture (RAA)** `cn.runestone.aesir.architecture` >= 0.37.0（必需）
 - **Odin Inspector**（可选）：仅通过 `#if ODIN_INSPECTOR` 条件编译参与，未导入时自动排除。Odin 只负责面板样式增强：
   **Scene 模块的 `SceneAssetWrapper` 拖拽赋值、着色与一键修复按钮**，装 Odin 时由 Processor 面板提供，未装时由原生
   PropertyDrawer 兜底（等价信息量）；`SceneModuleConfigSO` 的配置项在两种环境下都可编辑（未装 Odin 走原生
@@ -260,12 +261,12 @@ Runtime/UI/                        # 汇入核心运行时程序集（层根锚�
 ├── WorldSpaceUICanvas.cs          # 世界空间 UI Canvas 预设组件（跟随 / 朝向 / 接线）
 ├── UIModuleConfigSO.cs            # UI 模块全局配置资产（单例：蒙版模式等，Resources 兜底 + 可注册加载器）
 ├── UIAssetLoader/                 # IUIAssetLoader + ResourcesUILoader
-├── InputSystem/                   # Input System 输入模块适配（独立可选程序集）
-└── OdinInspector/Binder/          # Binder 全家桶（经 asmref 汇入 Odin 程序集）
+└── OdinInspector/Binder/          # Binder 组件骨架（经 asmref 汇入全平台 Odin 程序集，随玩家包编译）
+Runtime/Integration/InputSystem/   # Input System 输入模块适配（独立可选程序集）
 Editor/UI/                         # 汇入核心编辑器程序集（层根锚点）
 ├── UIModuleMenuItems.cs           # Create UIRoot / Default UICanvasConfig 菜单项
 ├── UIModuleConfigAssetInitializer.cs # UIModuleConfig 资产显式创建入口（幂等；导入时不自动执行，菜单见 Editor/Common/ModuleConfigAssetsMenuItem.cs）
-└── OdinInspector/                 # Odin AttributeProcessors（经 asmref 汇入 Odin 编辑器程序集）
+└── OdinInspector/                 # Odin AttributeProcessors + Binder 编辑器工具链（经 asmref 汇入仅编辑器 Odin 程序集）
 ```
 
 > **设计边界**：
@@ -616,8 +617,10 @@ Editor/UniTask/
 
 ## Binder 组件绑定（Odin 可选）
 
-位于 `Runtime/UI/OdinInspector/Binder/`（经 asmref 汇入 Odin 程序集，需 Odin Inspector）。Binder 全部收录于 Odin
-程序集（含 `[BinderBaseType]`）：其类型选择器（组件 / 基类的 ValueDropdown）强依赖 Odin Inspector。
+组件骨架（`BinderAssistant` / `BinderTag` / `BinderInfo` / `[BinderBaseType]`）位于 `Runtime/UI/OdinInspector/Binder/`，经 asmref
+汇入全平台的 `Runestone.AesirModules.OdinInspector`、随玩家包编译；代码生成、校验与 Inspector 工具链位于
+`Editor/UI/OdinInspector/Binder/`，经 asmref 汇入仅编辑器的 `Runestone.AesirModules.Editor.OdinInspector`、不进玩家包
+（需 Odin Inspector，未安装时两个程序集整体排除）。其类型选择器（组件 / 基类的 ValueDropdown）强依赖 Odin Inspector。
 
 - `BinderTag` 挂在需要绑定引用的子物体上做标记（默认绑定 1 个组件），用「绑定组件数量」声明要绑定的组件个数；层级右键菜单
   `GameObject/Aesir/` 可为选中物体一键挂载 `BinderAssistant` / `BinderTag`；
@@ -640,9 +643,11 @@ Editor/UniTask/
 
 ## 脚本文档生成模块（需 Odin）
 
-位于 `Runtime/ScriptDocGenerator/OdinInspector/` 与 `Editor/ScriptDocGenerator/OdinInspector/`（经 asmref 汇入
-Odin 程序集，**强依赖 Odin Inspector**，未安装时自动排除）。命名空间 `Runestone.AesirModules.ScriptDocGenerator`
-（.Editor）。
+反射分析层与编辑器工具位于 `Editor/ScriptDocGenerator/OdinInspector/`（含 `Reflection/`，经 asmref 汇入仅编辑器的
+`Runestone.AesirModules.Editor.OdinInspector`，不进玩家包）；供用户标注的 `[Summary]` / `[ReferenceLinkURL]` 特性位于
+`Runtime/ScriptDocGenerator/OdinInspector/Attributes/`（经 asmref 汇入全平台的
+`Runestone.AesirModules.OdinInspector`，随玩家包编译）。**强依赖 Odin Inspector**，未安装时两个程序集整体自动排除。
+命名空间 `Runestone.AesirModules.ScriptDocGenerator`（.Editor）。
 
 - **Script Doc Generator** — 反射分析 C# 类型信息生成结构化 API 文档：全离线、单类型毫秒级、增量生成（保留
   `## Additional Notes` 之后的手写内容与 Front Matter）、Markdown 输出可直接用于 AI
