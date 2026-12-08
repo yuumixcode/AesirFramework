@@ -191,12 +191,47 @@
 |---|---|---|
 | `Assets/Runestone/AesirArchitecture/CHANGELOG.md:57,61,67,75,76` | 本轮**新写的条目本身**在描述「删除了什么」，按定义要提到这些标识符 | 有意保留 |
 | `Assets/Runestone/AesirArchitecture/CHANGELOG.md:1069,1483,1484`、`docs/changelog.md:624,625` | **历史版本条目**（0.31.0 / 0.33.0 等），记录当时的事实 | 有意保留（改动历史日志会失真） |
-| **`docs/architecture/concepts.md:69`** | **手写文档页**的失败语义表仍写「获取已注册但尚未初始化的模块 → 抛异常，提示注册顺序错误或循环依赖」——**这是已随 F4 撤销的行为，现行代码不再成立** | **未改**：该页不是 Script Doc Generator 产物，也不在本轮三项授权内。见 §6.6 |
+| **`docs/architecture/concepts.md:69`** | **手写文档页**的失败语义表仍写「获取已注册但尚未初始化的模块 → 抛异常，提示注册顺序错误或循环依赖」——**这是已随 F4 撤销的行为，现行代码不再成立** | **已在补记轮修正**，见 §7.1（提交 `4712379d`） |
 
 ### 6.6 未做 / 需 owner 决定
 
-1. **`docs/architecture/concepts.md:69` 仍描述已撤销的 F4 行为**（手写页）。按「只做三项遗留、不做清单外改动」未动；
-   修法是删掉或改写该行（例如改为「未注册 → 抛异常；已注册即返回，不校验初始化状态」）。请 owner 决定是否另开一轮。
+1. **`docs/architecture/concepts.md:69` 仍描述已撤销的 F4 行为**（手写页）—— **已在补记轮修正，见 §7.1**（提交 `4712379d`）。
 2. **§5 第 5 条仍成立**：`AbstractContext.Initialize` 备注里「落在另一容器的新模块不会被本轮初始化覆盖」在同容器方向上不完整，未改。
 3. `AesirTimerState.md` 重生成后类级描述与四个成员描述全为 `—`（源码已改用行内 `//`）。若希望文档站保留这几句，
    需把它们改回 XML 文档注释——属源码改动，不在本轮授权内。
+
+---
+
+## 7. 收尾轮补记（concepts.md 手写页）
+
+- **授权**：owner「全部收尾」+ 方式选择权交出后，coordinator 追加授权修掉 §6.6 第 1 条这一行手写文档。
+- **范围**：只改 `docs/architecture/concepts.md` 一行 + 本证据。**无源码改动、未跑测试（纯文档）、未 push、未开 PR。**
+
+### 7.1 逐项表
+
+| 项 | 文件:行 | 改了什么 | 为什么 | 提交 |
+|---|---|---|---|---|
+| **手写页失实行** | `docs/architecture/concepts.md:69`（「注册与获取的失败语义」表第 2 行，原地改写） | 「获取已注册但尚未初始化的模块 → 抛异常,提示注册顺序错误或循环依赖」→「不校验初始化状态,直接返回已注册实例 —— 注册顺序由调用方负责(注册一律在 `Configure()` 中完成)」 | 该行描述的是已随 F4 删除的 `CapabilityExtensions` `Initialized` 二线守卫与两段式诊断；现行 `GetModel` / `GetService` 直接返回 `IContext.GetXxx` 的结果。**保留而非删除该行**：场景本身仍可达（注册顺序错误时，Model 阶段取到尚未初始化的 Service），只是不再是失败模式，如实写出比删掉更能提醒读者行为已变 | `4712379d` |
+
+### 7.2 `docs/architecture/` 手写页残留检索（排除生成页 `scripting-api/**`）
+
+对 `concepts.md` / `features.md` / `getting-started.md` / `index.md` / `mode-decisions.md` / `modules.md` /
+`observable-collections.md` / `observable.md` / `updater.md` 九页检索五类已撤销行为：
+
+| 已撤销行为 | 检索串 | 命中 | 结论 |
+|---|---|---|---|
+| F4「已注册未初始化」二线守卫 | `已注册但` / `尚未初始化` / `未初始化` / `注册顺序错误` / `循环依赖` / `两阶段` | `concepts.md:69`（本轮已修）、`concepts.md:16`（仅列 `ICanInitialize` 的 `Initialize()` / `Initialized` 接口成员，仍成立） | **无其它残留** |
+| F1 初始化期注册补齐循环 | `重复取快照` / `补齐` / `初始化期注册` / `OnInitialize 中注册` / `动态注册` | `updater.md:46`（「按同 tag 校验补齐文件清单」，与 F1 无关） | **无残留** |
+| F3 `Uninitialized` 幽灵态 | `Uninitialized` / `幽灵` | 无 | **无残留** |
+| A3 释放链逐模块异常隔离 | `ExceptionDispatchInfo` / `逐模块` / `异常隔离` / `DisposeFailureModuleKey` / `释放链` | 仅「隔离」命中 4 处，均指程序集 / 命名空间 / 条件编译隔离（`modules.md:10,103`、`observable-collections.md:85`、`features.md:21,125`），与释放链无关 | **无残留** |
+| A2 自报 `Count` 下限夹取 | `不低于 16` / `自报` / `租借` / `CloneCollection` / `ArrayPool` | 无 | **无残留** |
+
+另：`concepts.md:55`「`Dispose()` 时逆序销毁:Service → Model」与 `modules.md:158`「按注册顺序初始化 Model → Service、逆序 Dispose」
+经核对仍是现行行为（A3 只删了异常隔离，未改顺序），不算残留。
+
+### 7.3 未做 / 仍需 owner 决定
+
+1. **与本轮撤销无关的既有失实**（**未改**，超出本次授权）：`docs/architecture/features.md:92` 写 AesirTimer「设计边界:没有 `Start` / `Pause` / `Resume` / `Tick`」，
+   但 `Pause()` / `Resume()` / `Restart()` / `RemainingExecutions` 自 0.33.0 起已存在（见子包 CHANGELOG `[0.33.0]`）。属另一条线的文档滞后，未在本次触碰。
+2. §6.6 第 2 条仍成立：`AbstractContext.Initialize` 备注里「落在另一容器的新模块不会被本轮初始化覆盖」在同容器方向上不完整，未改。
+3. §6.6 第 3 条仍成立：`AesirTimerState.md` 重生成后描述全为 `—`，若要恢复需把源码里的行内 `//` 改回 XML 文档注释，属源码改动。
