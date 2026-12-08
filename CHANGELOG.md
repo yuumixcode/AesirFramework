@@ -44,12 +44,41 @@
     **所有模块注册必须在 `Configure()` 中完成；在模块 `OnInitialize` 中注册新模块不是受支持的场景**
     （此时 `GetAll()` 快照已取定、`Initialized` 仍为 `false`，落在另一容器的新模块不会被本轮初始化覆盖）。
   - **A2 批量操作按自报 Count 结算**：`CloneCollection` 恢复 `ICollection<T>.CopyTo` 分支并以源自报 `Count` 结算
-    （集合契约保证 `CopyTo` 写入 `Count` 个元素；租借容量不低于 16）。自报 `Count` 与枚举结果不一致属源集合
-    自身的实现缺陷（调用方错误），框架不为破坏契约的源兜底。
+    （集合契约保证 `CopyTo` 写入 `Count` 个元素；直接按自报 `Count` 向 `ArrayPool<T>.Shared` 租借，
+    不再对 0 或不足值做夹取）。自报 `Count` 与枚举结果不一致属源集合自身的实现缺陷（调用方错误），
+    框架不为破坏契约的源兜底——租借容量不足时由 `CopyTo` / 逐项写入直接抛出（fail-fast）。
   - **A3 释放链异常隔离**：`AbstractContext.Dispose` 移除逐模块 `try/catch`、`ExceptionDispatchInfo` 与失败记账，
     恢复为简单 fail-fast 释放链（收尾不变量 `Initialized = false` / 解除单例缓存仍在 `finally`）；
     `AbstractSubmodule` 移除公开的 `DisposeFailureModuleKey` 常量、`Disposed` 属性与异常打标 `catch`
     （保留 `finally` 收尾）。相关回归用例同步删除。
+- **撤销四项过度防御（审查 F1 / F3 / F4 / F7）** — 同一判据的延续：防御的是不受支持的用法或不可达的状态，
+  一律删除，改由文档与 fail-fast 承担：
+  - **F1 初始化期注册补齐循环**：`InitializePendingModules` 删除「重复取快照直到没有未初始化模块」的
+    `while (true)` 循环与 `if (module.Initialized) continue;` 跳过守卫，恢复为对 `GetAll()` 物化快照的单趟
+    `foreach`。被防御的场景是「模块在 `OnInitialize` 中注册新模块」——不受支持的用法（A1 已写明注册一律在
+    `Configure()` 中完成）；撤销后该文档字面为真，同时省掉每容器一次多余的 `List<T>` 快照分配。
+  - **F3 计时器幽灵态 `AesirTimerState.Uninitialized`**：删除该枚举成员及其文档、`AbstractTimer.State` 的
+    `if (_totalTicks == 0) return Uninitialized;`、`AesirTimerText.UninitializedColor` 与 `DescribeState` /
+    `StateColor` 的 `default:` 分支（两处 switch 收敛为穷尽 switch 表达式）、`AesirTimerSnapshot` 中
+    「`default` 与 `Uninitialized` 是两件事」的文档区分。该状态不可达：具体计时器类型全部 `internal` 构造且无
+    `[Serializable]` / `[SerializeReference]` 使用方，Unity 无法反序列化出「从未真正构造」的残影实例；
+    允许执行次数为 0 的实例同样无法构造。**`HasTimer` 保留**——它守卫真实可达的空字段。
+  - **F4「已注册但未初始化」二线守卫**：`CapabilityExtensions.GetModel` / `GetService` 删除
+    `if (!model.Initialized)` / `if (!service.Initialized)` 守卫与两段式诊断消息，恢复为直接返回
+    `IContext.GetModel` / `IContext.GetService` 的结果（表达式体），`<returns>` / `<exception>` 注释同步收窄。
+    在既有抛出（未注册即抛）之上再叠第二道诊断，且落在热路径；未注册时的清晰异常仍由 `IContext` 抛出，
+    未新增任何守卫。
+  - **F7 `CloneCollection` 的 null 数组兜底**：`EnumerableCollection` 构造函数删除 `array == null` 退化为空集合的
+    分支（参数改 `T[]`，调用点用 `array!`；字段保持可空，`Dispose` 置空）。全部 `AsEnumerable()` 调用点都在
+    `using` 块内、`Dispose` 之前，`null` 只可能出现在 `Dispose` 之后——为「已释放的克隆再被枚举」兜底属对
+    调用方错误的防御。
+  - 相关回归用例同步调整：`ModelWithServiceCapability_DuringInit_ThrowsWithTwoPhaseHint` 及其夹具
+    （`ServiceHungryModel` / `NeverInitializedService` / `HungryContext`）删除——它断言的正是被删除的诊断；
+    `Context_Initialize_RegisterDuringOnInitialize_*` 改名并改为断言新契约（初始化期注册的新模块不在本轮快照内、
+    不被初始化）。未注册抛出仍由 `AbstractContextInitializationTests.GetModel_NotRegistered_*` /
+    `GetService_NotRegistered_*` 覆盖。
+  - 文档站 `AesirTimerState` / `Editor/AesirTimerSnapshot` / `CapabilityExtensions` 三页 API 文档已用
+    Script Doc Generator 同步重生成（此前三页仍在描述已删除的 `Uninitialized` 成员与两段式诊断）。
 
 ### Fixed
 
