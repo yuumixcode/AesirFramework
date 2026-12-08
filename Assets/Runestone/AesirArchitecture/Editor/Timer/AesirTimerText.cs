@@ -33,9 +33,8 @@ namespace Runestone.AesirArchitecture.Editor
         internal static readonly Color PausedColor = new Color(0.95f, 0.76f, 0.30f);
         internal static readonly Color FinishedColor = new Color(0.62f, 0.62f, 0.62f);
         internal static readonly Color CancelledColor = new Color(0.88f, 0.46f, 0.42f);
-        internal static readonly Color UninitializedColor = new Color(0.62f, 0.62f, 0.62f);
 
-        /// <summary>状态词：运行中 / 已暂停 / 已到期 / 已取消 / 未初始化。</summary>
+        /// <summary>状态词：运行中 / 已暂停 / 已到期 / 已取消。</summary>
         internal static string DescribeState(in AesirTimerSnapshot timer)
         {
             if (!timer.HasTimer)
@@ -43,19 +42,13 @@ namespace Runestone.AesirArchitecture.Editor
                 return EmptyText;
             }
 
-            switch (timer.State)
+            return timer.State switch
             {
-                case AesirTimerState.Running:
-                    return "运行中";
-                case AesirTimerState.Paused:
-                    return "已暂停";
-                case AesirTimerState.Finished:
-                    return "已到期";
-                case AesirTimerState.Cancelled:
-                    return "已取消";
-                default:
-                    return "未初始化（反序列化残留）";
-            }
+                AesirTimerState.Running => "运行中",
+                AesirTimerState.Paused => "已暂停",
+                AesirTimerState.Finished => "已到期",
+                AesirTimerState.Cancelled => "已取消"
+            };
         }
 
         /// <summary>状态对应的文本颜色（深色主题下可读，浅色主题下仍然可辨）。</summary>
@@ -66,19 +59,13 @@ namespace Runestone.AesirArchitecture.Editor
                 return FinishedColor;
             }
 
-            switch (timer.State)
+            return timer.State switch
             {
-                case AesirTimerState.Running:
-                    return RunningColor;
-                case AesirTimerState.Paused:
-                    return PausedColor;
-                case AesirTimerState.Cancelled:
-                    return CancelledColor;
-                case AesirTimerState.Finished:
-                    return FinishedColor;
-                default:
-                    return UninitializedColor;
-            }
+                AesirTimerState.Running => RunningColor,
+                AesirTimerState.Paused => PausedColor,
+                AesirTimerState.Cancelled => CancelledColor,
+                AesirTimerState.Finished => FinishedColor
+            };
         }
 
         /// <summary>形态词：单次 / 下一帧 / 重复 ×N / 重复 ∞。</summary>
