@@ -19,7 +19,7 @@ namespace Runestone.AesirArchitecture.Internal
         // 长度为实际元素数，非租借容量
         public ReadOnlySpan<T> Span => array.AsSpan(0, length);
 
-        public IEnumerable<T> AsEnumerable() => new EnumerableCollection(array, length);
+        public IEnumerable<T> AsEnumerable() => new EnumerableCollection(array!, length);
 
         /// <summary>
         /// 从可枚举源物化克隆。源可提供非枚举计数（<c>TryGetNonEnumeratedCount</c>）时按该计数租借并结算，
@@ -34,8 +34,7 @@ namespace Runestone.AesirArchitecture.Internal
         {
             if (source.TryGetNonEnumeratedCount(out var count))
             {
-                // 租借容量不低于 16（自报 0 时倍增公式不成立）
-                var array = ArrayPool<T>.Shared.Rent(count > 0 ? count : 16);
+                var array = ArrayPool<T>.Shared.Rent(count);
 
                 if (source is ICollection<T> c)
                 {
@@ -110,18 +109,10 @@ namespace Runestone.AesirArchitecture.Internal
             readonly T[] array;
             readonly int count;
 
-            public EnumerableCollection(T[]? array, int count)
+            public EnumerableCollection(T[] array, int count)
             {
-                if (array == null)
-                {
-                    this.array = Array.Empty<T>();
-                    this.count = 0;
-                }
-                else
-                {
-                    this.array = array;
-                    this.count = count;
-                }
+                this.array = array;
+                this.count = count;
             }
 
             public int Count => count;
