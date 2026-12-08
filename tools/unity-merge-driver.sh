@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# 团结引擎 SmartMerge 合并驱动（macOS / Linux 版）
+# Unity / 团结引擎 SmartMerge 合并驱动（macOS / Linux 版）
 #
 # 解决两件事：
 #
 # 1) git 调用自定义 merge driver 时，base / ours / theirs 是**没有扩展名**的临时文件
-#    （形如 .merge_file_XXXX），而 TuanjieYAMLMerge 靠扩展名判断资产类型，
+#    （形如 .merge_file_XXXX），而 UnityYAMLMerge / TuanjieYAMLMerge 靠扩展名判断资产类型，
 #    直接调用会报 "Couldn't locate merge tool to handle extension merge_file_XXXX"。
 #    这里先用 git 的对象哈希反查冲突文件的真实路径与扩展名，
 #    再把三份临时文件复制成带正确扩展名的副本交给它。
 #
-# 2) TuanjieYAMLMerge 只能自动合并「不同对象 / 不同属性」的改动；
+# 2) UnityYAMLMerge 只能自动合并「不同对象 / 不同属性」的改动；
 #    同一个属性被改成不同值时它会尝试外部 fallback 工具（本机没有）并返回非零。
 #    这时退回 git 的文本合并，产出带冲突标记的文件交给开发者处理。
 #
@@ -37,7 +37,11 @@ done
 REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 
 # ---------------------------------------------------------------------------
-# 1. 定位 TuanjieYAMLMerge（优先匹配 ProjectVersion.txt 里的引擎版本）
+# 1. 定位 UnityYAMLMerge（优先匹配 ProjectVersion.txt 里的引擎版本）
+#
+# 本仓库是 Unity 工程，所以查找顺序 Unity 优先、团结引擎其次；
+# 团结引擎工程（版本号形如 2022.3.62t17）在 Unity 目录下匹配不到，自然落到 Tuanjie 那一份。
+# 也可用环境变量 UNITY_YAMLMERGE（或 TUANJIE_YAMLMERGE）直接指定可执行文件。
 # ---------------------------------------------------------------------------
 preferred_version() {
   local vfile="$1"
@@ -45,42 +49,63 @@ preferred_version() {
   sed -n 's/^m_EditorVersion:[[:space:]]*//p' "$vfile" | head -1
 }
 
+# Hub 的编辑器安装目录，顺序即查找优先级（Unity 在前）
+HUB_DIRS=(
+  "/Applications/Unity/Hub/Editor" "$HOME/Applications/Unity/Hub/Editor"
+  "/Applications/Tuanjie/Hub/Editor" "$HOME/Applications/Tuanjie/Hub/Editor"
+)
+
+# 按版本号精确查找：$1 = 版本，$2 = 应用名（Unity / Tuanjie）
+exact_tool() {
+  local base exe
+  for base in "${HUB_DIRS[@]}"; do
+    exe="$base/$1/$2.app/Contents/Tools/${2}YAMLMerge"
+    [ -x "$exe" ] && { printf '%s\n' "$exe"; return 0; }
+  done
+  return 1
+}
+
+# 回退查找：在 $1（应用名）的所有安装里取版本号最大的一个
+newest_tool() {
+  local base d exe
+  for base in "${HUB_DIRS[@]}"; do
+    [ -d "$base" ] || continue
+    for d in "$base"/*/; do
+      exe="${d}$1.app/Contents/Tools/${1}YAMLMerge"
+      [ -x "$exe" ] && printf '%s\t%s\n' "$(basename "$d")" "$exe"
+    done
+  done | sort -V | tail -1 | cut -f2
+}
+
 find_yamlmerge() {
-  local exe
+  local app exe preferred
+  if [ -n "${UNITY_YAMLMERGE:-}" ] && [ -x "${UNITY_YAMLMERGE}" ]; then
+    printf '%s\n' "${UNITY_YAMLMERGE}"
+    return 0
+  fi
   if [ -n "${TUANJIE_YAMLMERGE:-}" ] && [ -x "${TUANJIE_YAMLMERGE}" ]; then
     printf '%s\n' "${TUANJIE_YAMLMERGE}"
     return 0
   fi
 
-  local base d v preferred
   preferred="$(preferred_version "$REPO_ROOT/ProjectSettings/ProjectVersion.txt" || true)"
 
-  # 先按偏好版本精确匹配
+  # 先按工程版本精确匹配：Unity 优先，其次团结
   if [ -n "$preferred" ]; then
-    for base in "/Applications/Tuanjie/Hub/Editor" "$HOME/Applications/Tuanjie/Hub/Editor" "/Applications/Unity/Hub/Editor"; do
-      [ -d "$base" ] || continue
-      d="$base/$preferred/"
-      for exe in "${d}Tuanjie.app/Contents/Tools/TuanjieYAMLMerge" "${d}Unity.app/Contents/Tools/UnityYAMLMerge"; do
-        [ -x "$exe" ] && { printf '%s\n' "$exe"; return 0; }
-      done
+    for app in Unity Tuanjie; do
+      exe="$(exact_tool "$preferred" "$app")" && { printf '%s\n' "$exe"; return 0; }
     done
   fi
 
-  # 回退：取已安装版本号最大的一个
-  for base in "/Applications/Tuanjie/Hub/Editor" "$HOME/Applications/Tuanjie/Hub/Editor" "/Applications/Unity/Hub/Editor"; do
-    [ -d "$base" ] || continue
-    for d in "$base"/*/; do
-      [ -d "$d" ] || continue
-      v="$(basename "$d")"
-      for exe in "${d}Tuanjie.app/Contents/Tools/TuanjieYAMLMerge" "${d}Unity.app/Contents/Tools/UnityYAMLMerge"; do
-        [ -x "$exe" ] && printf '%s\t%s\n' "$v" "$exe"
-      done
-    done
-  done | sort -V | tail -1 | cut -f2
+  # 回退：Unity 安装里版本号最大的，没有再取团结的
+  for app in Unity Tuanjie; do
+    exe="$(newest_tool "$app")"
+    [ -n "$exe" ] && { printf '%s\n' "$exe"; return 0; }
+  done
 }
 
 YAMLMERGE="$(find_yamlmerge)"
-[ -n "$YAMLMERGE" ] || fail "未找到 TuanjieYAMLMerge，请确认团结引擎已安装（或设置 TUANJIE_YAMLMERGE 环境变量指向可执行文件）"
+[ -n "$YAMLMERGE" ] || fail "未找到 UnityYAMLMerge（或 TuanjieYAMLMerge），请确认 Unity / 团结引擎已安装（或设置 UNITY_YAMLMERGE / TUANJIE_YAMLMERGE 环境变量指向可执行文件）"
 
 # ---------------------------------------------------------------------------
 # 2. 反查冲突文件的真实路径（拿扩展名）
@@ -121,7 +146,7 @@ EXT="${CONFLICT_PATH##*.}"
 [ -n "$EXT" ] && [ "$EXT" != "$CONFLICT_PATH" ] || fail "无法从路径推断扩展名：$CONFLICT_PATH"
 
 # ---------------------------------------------------------------------------
-# 3. 复制成带扩展名的副本，跑 TuanjieYAMLMerge
+# 3. 复制成带扩展名的副本，跑 UnityYAMLMerge
 # ---------------------------------------------------------------------------
 TMP_WORK="$(mktemp -d "${TMPDIR:-/tmp}/ttw-merge-XXXXXX")" || fail "创建临时目录失败"
 trap 'rm -rf -- "$TMP_WORK"' EXIT

@@ -6,6 +6,8 @@
 - 首个提交：`9ba6b974bc9351a64e02e6f83c54ee36f1678214`
   `chore: 引入 Orca 工作树 setup 脚本（含团结 SmartMerge 合并驱动）`
 - 本文件在紧随其后的第二个提交里加入（哈希见该提交本身，避免自引用）
+- 第三个提交把合并驱动的工具查找改为 Unity 优先并统一了措辞（见「合并驱动的 Unity 优先适配」，
+  哈希见该提交本身）
 - 验证日期：2026-12-08，分支 `main`，未 push
 - 来源仓库：`/Users/yuumix/Projects/Tuanjie/TileTheWay`
 
@@ -20,8 +22,8 @@
 | --- | --- | --- |
 | `orca.yaml` | `TileTheWay/orca.yaml` | 逐字节一致（原件没有任何 TileTheWay 专属措辞） |
 | `tools/setup-orca-worktree.sh` | `TileTheWay/Tools/setup-orca-worktree.sh` | 见下文「setup 脚本的适配」 |
-| `tools/setup-git-merge-driver.sh` | `TileTheWay/Tools/setup-git-merge-driver.sh` | 仅 `Tools/` → `tools/`（1 行用法注释 + 驱动路径的 2 行代码） |
-| `tools/unity-merge-driver.sh` | `TileTheWay/Tools/unity-merge-driver.sh` | 仅第 17 行调试示例注释里的 `Tools/` → `tools/`，代码未改 |
+| `tools/setup-git-merge-driver.sh` | `TileTheWay/Tools/setup-git-merge-driver.sh` | `Tools/` → `tools/`（1 行用法注释 + 驱动路径的 2 行代码）；措辞改为 Unity / 团结通用；注册名改为 `Unity SmartMerge` |
+| `tools/unity-merge-driver.sh` | `TileTheWay/Tools/unity-merge-driver.sh` | 路径引用 `Tools/` → `tools/`；工具查找改为 Unity 优先；注释与报错措辞改为 Unity / 团结通用。合并与回退逻辑未改 |
 | `tools/setup-git-merge-driver.ps1` | `TileTheWay/Tools/setup-git-merge-driver.ps1` | 逐字节一致，保留 UTF-8 BOM 与可执行权限位 |
 | `.gitattributes` | 新建 | 只含 5 条合并策略行，见下文 |
 | `SETUP-SCRIPT-EVIDENCE.md` | 新建 | 本文件 |
@@ -103,7 +105,7 @@ AesirFramework 不使用 Git LFS，已核实：
 本仓库所有工作树共用，不污染全局配置。本机执行后的实际结果：
 
 ```
-merge.unityyamlmerge.name Tuanjie SmartMerge
+merge.unityyamlmerge.name Unity SmartMerge
 merge.unityyamlmerge.driver "/Users/yuumix/Projects/Unity/AesirFramework/tools/unity-merge-driver.sh" merge -p %O %A %B %A
 merge.unityyamlmerge.recursive binary
 ```
@@ -119,7 +121,41 @@ merge.unityyamlmerge.recursive binary
 - `/Applications/Tuanjie/Hub/Editor/2022.3.62t19/Tuanjie.app/Contents/Tools/TuanjieYAMLMerge`
 
 本仓库 `ProjectSettings/ProjectVersion.txt` 的版本是 `2022.3.62f3c1`，驱动按版本精确匹配后
-选用的是第一项 `UnityYAMLMerge`（不是版本号更高的 Tuanjie 工具）。
+选用的是第一项 `UnityYAMLMerge`（不是版本号更高的 Tuanjie 工具）。查找规则见下一节。
+
+## 合并驱动的 Unity 优先适配
+
+AesirFramework 是 Unity 工程，不是团结引擎工程，而 TileTheWay 原件是按团结引擎写的。
+第三个提交对驱动做了两处适配，合并与回退逻辑没有改动：
+
+1. **工具查找改为 Unity 优先。** 查找顺序是：
+   - 环境变量 `UNITY_YAMLMERGE`，其次 `TUANJIE_YAMLMERGE`（兼容原名）；
+   - 按 `ProjectVersion.txt` 的版本号精确匹配，先在 Unity Hub 的安装目录里找
+     `Unity.app/Contents/Tools/UnityYAMLMerge`，再在团结 Hub 的安装目录里找
+     `Tuanjie.app/Contents/Tools/TuanjieYAMLMerge`；
+   - 都没有时回退：Unity 安装里版本号最大的，没有再取团结的。
+
+   原件先搜团结目录、后搜 Unity 目录，回退时把 Unity 与团结的版本号混在一起取最大值。
+   对本仓库，原件的精确匹配其实也能命中 Unity 的工具（Unity 目录原本就在搜索范围内）；
+   但在没有 `ProjectVersion.txt` 或版本对不上的情况下，回退可能选中团结的工具。
+   改为 Unity 优先后，这两种情况都落在 Unity 的工具上。团结引擎工程的版本号（形如
+   `2022.3.62t17`）在 Unity 目录下匹配不到，仍然会落到团结的工具上，所以脚本对两类工程都可用。
+
+2. **措辞改为 Unity / 团结通用。** 注释与报错信息里的 `TuanjieYAMLMerge` 改为
+   `UnityYAMLMerge`（或并列写出两者），`merge.unityyamlmerge.name` 由 `Tuanjie SmartMerge`
+   改为 `Unity SmartMerge`。
+
+本机实测的查找结果：
+
+| 场景 | 解析到的工具 |
+| --- | --- |
+| 工程版本 `2022.3.62f3c1`（本仓库） | `/Applications/Unity/Hub/Editor/2022.3.62f3c1/Unity.app/Contents/Tools/UnityYAMLMerge` |
+| 设置了 `TUANJIE_YAMLMERGE` | 该环境变量指定的可执行文件 |
+| 同时设置了 `UNITY_YAMLMERGE` 与 `TUANJIE_YAMLMERGE` | `UNITY_YAMLMERGE` 指定的可执行文件 |
+| 没有 `ProjectVersion.txt`（回退） | Unity 安装里版本号最大的一个，本机即 `2022.3.62f3c1` |
+| 团结工程版本 `2022.3.62t17` | `/Applications/Tuanjie/Hub/Editor/2022.3.62t17/Tuanjie.app/Contents/Tools/TuanjieYAMLMerge` |
+
+五个场景在 bash 3.2.57 下全部符合预期。
 
 ## 验证结果
 
@@ -143,7 +179,7 @@ merge.unityyamlmerge.recursive binary
 | B | 两个分支把同一个属性改成不同的值 | 驱动退出非零，文件保持未合并状态，带冲突标记，双方改动都保留 |
 | C | `.meta` 文件冲突 | 驱动改用 git 文本合并（diff3 标记），退出非零，文件保持未合并状态 |
 
-三个用例用系统 `/bin/bash` 3.2.57（Orca 实际使用的 shell）又跑了一遍，退出码与冲突标记情况相同。
+三个用例在 Unity 优先适配之后重跑了一遍（系统 `/bin/bash` 3.2.57，Orca 实际使用的 shell），全部通过。
 
 ## 所有者需要知道的事
 
@@ -156,18 +192,20 @@ merge.unityyamlmerge.recursive binary
    音频资源会是 130 字节的指针文本”，紧接着又打印“LFS 资源已全部实体化”。对本仓库来说
    这两条都不适用（仓库没有 LFS 文件），脚本不会因此失败。保留这一步是为了与 TileTheWay
    的脚本保持一致；如果想去掉，删掉第 1 步的 `if` 块即可。
-4. **Windows 版 `.ps1` 与 `.sh` 版有两处行为不同**，这是原件就有的差异，本次未改：
-   `.ps1` 写的是全局配置（`--global`），且直接指向 `TuanjieYAMLMerge.exe` 而不经过
-   `unity-merge-driver.sh`（因此没有“补扩展名”和“失败时退回文本合并”的处理），
-   也只在 `C:\Program Files\Tuanjie\Hub\Editor` 下查找。本机是 macOS，`.ps1` 未经实跑验证。
-5. **未 push。** 两个提交都只在本地 `main` 上。
+4. **Windows 版 `.ps1` 与 `.sh` 版行为不同，且仍只支持团结引擎**，这是原件就有的差异，本次未改：
+   `.ps1` 写的是全局配置（`--global`），注册名仍是 `Tuanjie SmartMerge`，只在
+   `C:\Program Files\Tuanjie\Hub\Editor` 下查找，且直接指向 `TuanjieYAMLMerge.exe` 而不经过
+   `unity-merge-driver.sh`（因此没有“补扩展名”和“失败时退回文本合并”的处理）。
+   本仓库是 Unity 工程，在 Windows 上使用 `.ps1` 需要自行把查找路径改为 Unity Hub 的安装目录。
+   本机是 macOS，`.ps1` 未经实跑验证。
+5. **未 push。** 三个提交都只在本地 `main` 上。
 
 ## 回退方式
 
-两个提交是紧挨着的普通提交，可以整体撤销：
+三个提交是紧挨着的普通提交，可以整体撤销（按从新到旧的顺序）：
 
 ```sh
-git revert --no-commit <本文件所在提交> 9ba6b974bc9351a64e02e6f83c54ee36f1678214 && git commit
+git revert --no-commit <Unity 优先适配的提交> <本文件所在提交> 9ba6b974bc9351a64e02e6f83c54ee36f1678214 && git commit
 ```
 
 回退后，本机 `.git/config` 里的 `merge.unityyamlmerge.*` 三个键不会自动消失。

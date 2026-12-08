@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# 注册团结引擎 SmartMerge 合并驱动（macOS / Linux 版；Windows 用同目录的 .ps1 版本）
+# 注册 Unity / 团结引擎 SmartMerge 合并驱动（macOS / Linux 版；Windows 用同目录的 .ps1 版本）
 #
 # 作用：让 git 在合并 .unity / .scene / .prefab / .asset / .meta 冲突时，
-#       调用 TuanjieYAMLMerge 按对象智能合并，而不是按文本行合并
+#       调用 UnityYAMLMerge（团结引擎为 TuanjieYAMLMerge）按对象智能合并，而不是按文本行合并
 #       （后者对场景 / Prefab 几乎无法人工解决）。
 #
 # 注册范围：只写当前仓库的本地配置（git config --local），
@@ -34,7 +34,7 @@ if [ -n "$MAIN_WORKTREE" ] && [ -f "$MAIN_WORKTREE/tools/unity-merge-driver.sh" 
   DRIVER_TARGET="$MAIN_WORKTREE/tools/unity-merge-driver.sh"
 fi
 
-git config --local merge.unityyamlmerge.name 'Tuanjie SmartMerge'
+git config --local merge.unityyamlmerge.name 'Unity SmartMerge'
 git config --local merge.unityyamlmerge.driver "\"$DRIVER_TARGET\" merge -p %O %A %B %A"
 git config --local merge.unityyamlmerge.recursive binary
 
