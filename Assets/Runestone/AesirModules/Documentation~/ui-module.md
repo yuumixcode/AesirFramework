@@ -37,7 +37,7 @@ UIRoot（预放置或运行时创建）
 
 `AesirBasePanel.layer` / `IUIPanel.Layer` 是所属层 Canvas 的 `sortingOrder`。`UILayers` 提供 Background 100、Normal 200、Popup 300、Top 400 四个预设常量，`UIRoot.Build()` 默认只补齐这四个预设层并保留已有动态层。
 
-业务可在面板 Inspector 填任意整数（推荐 401–999），之后照常 `Show` / `Prewarm`，框架会通过 `UIRoot.EnsureLayer(int)` 自动创建并接线层 Canvas；已注册面板再次 `Show` 时也会按当前 `Layer` 确保目标层并重新挂载。重复调用 `EnsureLayer` 返回同一层，子物体被删除后再次调用会修复。也可提前执行：
+业务可在面板 Inspector 填任意整数（推荐 401–999）——Odin 下「UI 层 Sorting Order」渲染为**预设下拉按钮 + 右侧整数输入框**：下拉从四个预设里选，输入框可直接键入 450 这类自定义值，两者同步同一字段。之后照常 `Show` / `Prewarm`，框架会通过 `UIRoot.EnsureLayer(int)` 自动创建并接线层 Canvas；已注册面板再次 `Show` 时也会按当前 `Layer` 确保目标层并重新挂载。重复调用 `EnsureLayer` 返回同一层，子物体被删除后再次调用会修复。也可提前执行：
 
 ```csharp
 UIRoot.Instance.EnsureLayer(450);

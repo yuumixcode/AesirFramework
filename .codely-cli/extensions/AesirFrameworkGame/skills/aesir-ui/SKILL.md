@@ -50,7 +50,7 @@ ResolvePrefab → InstantiateInactive（不触发 Awake/OnEnable）
 
 因此 **`OnInit` 取代了 Awake 的初始化角色**：需要在 OnEnable 里安全访问的引用，都应在 `OnInit` 里就绪。
 
-- 层级：`UILayers` 提供四个预设常量（100 / 200 / 300 / 400），面板 `layer` 可填任意整数（推荐 401–999）；Show / Prewarm 自动调用 `UIRoot.EnsureLayer(int)` 建层，无需注册。旧版先运行一次 `Tools/Aesir/Modules/Migrate UI Layers to Sorting Orders` 再写自定义层。
+- 层级：`UILayers` 提供四个预设常量（100 / 200 / 300 / 400），面板 `layer` 可填任意整数（推荐 401–999）——Odin 下是「预设下拉按钮 + 右侧整数输入框」，下拉选预设、输入框直接键入，同一个字段；Show / Prewarm 自动调用 `UIRoot.EnsureLayer(int)` 建层，无需注册。旧版先运行一次 `Tools/Aesir/Modules/Migrate UI Layers to Sorting Orders` 再写自定义层。
 - 面板基类家族：`AesirBasePanel`、`AesirBasePanelView<T>`（MVP）、`AesirBasePanelViewController<T>`（MVC）。
 - 注册表以**实例实际类型**为键：注册 `<Base>` 但预制体挂 `<Derived>` 时，用基类再 Show 会被报错拒绝，Hide/Get 只警告返回 null。**注册、显示、关闭、获取统一用同一类型**。
 

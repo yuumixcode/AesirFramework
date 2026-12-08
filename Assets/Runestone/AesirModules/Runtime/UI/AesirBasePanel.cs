@@ -13,7 +13,7 @@ namespace Runestone.AesirModules
 
         internal static int[] GetPresetLayers() => UILayers.Preset;
 
-        [Tooltip("面板所属层 Canvas 的 sortingOrder。显示或预热时自动创建对应层")]
+        [Tooltip("面板所属层 Canvas 的 sortingOrder。显示或预热时自动创建对应层；可填任意整数，面板推荐 401–999")]
         [SerializeField]
         int layer = UILayers.Normal;
 
