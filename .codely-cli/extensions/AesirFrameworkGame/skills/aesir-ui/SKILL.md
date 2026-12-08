@@ -68,6 +68,10 @@ UIModule.Open<SettingWindow>(payload);        // 已存在则置顶并重新 OnS
 UIModule.Close<SettingWindow>();
 UIModule.GetWindow<SettingWindow>();
 UIModule.PrewarmWindow<SettingWindow>("UI/SettingWindow");
+
+// 场景切换/Loading：批量收起旧 UI，保留本次白名单；返回实际关闭数
+var hidden = UIModule.HideAll(typeof(LoadingPanel));
+var closed = UIModule.CloseAll(typeof(LoadingWindow));
 ```
 
 - `sortingOrder` 由窗口自身 `[SerializeField] int sortingOrder = 2000` 声明并应用到根 Canvas，默认高于面板推荐自定义区间；同值时后开者居上。
@@ -76,6 +80,7 @@ UIModule.PrewarmWindow<SettingWindow>("UI/SettingWindow");
 - 蒙版是每个窗口预制体内的 `Mask` 子物体，由 `UIModuleConfigSO.maskMode` 统一调度：**单遮（默认）**只让最高层窗口的蒙版生效，**叠遮**逐层叠加。点击走虚方法 `OnMaskClicked()`，默认按 `closeOnMaskClick`（默认 false）关闭，子类可覆写。
 - `UIModuleConfigSO` 需显式创建：在 Project 窗口建 `Assets/Resources/UIModuleConfig/UIModuleConfig.asset`，或点菜单 `Tools/Aesir/Modules/Create Module Config Assets` 一键生成（包导入时不会自动写工程）；也可 `UIModuleConfigSO.RegisterConfigLoader(...)` 走自定义路径。三者都没做时运行时用内存默认配置（单遮），不落盘。
 - 注册表、预制体注册表与资源加载器**与面板共用**；Panel 类型误入窗口入口（或反之）会报错并指向正确入口。
+- 只读：`RegisteredPanels/Windows/Prefabs`、`PrefabSourcePaths`、`AssetLoader`、`Root`、`HasInstance` 及 Get/TryGet。集合为独立快照，防强转写回与枚举改表异常；O(n) 冷路径，逐帧单实例查询用 Get/TryGet。
 
 ## 世界空间 UI（血条 / 名字牌）
 

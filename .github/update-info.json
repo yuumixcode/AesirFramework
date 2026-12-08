@@ -538,6 +538,8 @@
         "Assets/Runestone/AesirModules/Runtime/UI/UICanvasConfigSO.cs",
         "Assets/Runestone/AesirModules/Runtime/UI/UILayer.cs",
         "Assets/Runestone/AesirModules/Runtime/UI/UIMaskMode.cs",
+        "Assets/Runestone/AesirModules/Runtime/UI/UIModule.Panel.cs",
+        "Assets/Runestone/AesirModules/Runtime/UI/UIModule.Window.cs",
         "Assets/Runestone/AesirModules/Runtime/UI/UIModule.cs",
         "Assets/Runestone/AesirModules/Runtime/UI/UIModuleConfigSO.cs",
         "Assets/Runestone/AesirModules/Runtime/UI/UIRoot.cs",

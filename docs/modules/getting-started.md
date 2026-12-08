@@ -14,7 +14,7 @@
 
 ### 1. 创建 UIRoot
 
-菜单 `GameObject → Aesir Modules → Create UIRoot`,一键构建四层 Canvas(Background / Normal / Popup / Top)+ UICamera + EventSystem。层 Canvas / UICamera / EventSystem 为序列化引用持久化,构建后可自由调整。
+菜单 `GameObject → Aesir Modules → Create UIRoot`,一键构建四个预设 Canvas 层(Background / Normal / Popup / Top)+ UICamera + EventSystem;面板也可声明自定义整数层并由 Show 自动创建。层 Canvas / UICamera / EventSystem 为序列化引用持久化,构建后可自由调整。
 
 ### 2. 编写面板脚本
 
@@ -73,7 +73,7 @@ Package Manager → Aesir Modules → **Samples**:
 | `Events/04_Cancellation` | 取消传播:四档优先级订阅同一伤害事件,Space 观察执行链,Shift 对照不可取消事件 |
 | `Events/05_Diagnostics` | 诊断 API:订阅 `TraceProduced` 实时展示事件链路快照 |
 | `Audio/01_BasicUsage` | 音频模块基础用法:SFX 播放、BGM 淡入淡出切歌、三通道音量与静音持久化 |
-| `UI/01_BasicUsage` | UI 模块基础用法:面板与 Canvas 根窗口协作、蒙版单遮/叠遮切换对照、点击蒙版关闭、全屏加载窗口 |
+| `UI/01_BasicUsage` | UI 模块基础用法:面板与 Canvas 根窗口协作、蒙版单遮/叠遮切换对照、点击蒙版关闭、全屏加载窗口、批量关闭白名单与只读注册表 |
 
 > Getting Started 窗口(Tools → Aesir → Getting Started)可一键导入:未导入示例点击右侧「导入 Sample」按钮,确认框含示例介绍与导入位置(可取消),确认后直接导入到 `Assets/Samples/` 并自动刷新示例清单。
 

@@ -36,7 +36,7 @@ UI 面板基类。子类覆写生命周期虚方法，通过 Context 访问 Mode
 | :--- | :--- |
 | [`DestroyOnHide`](#property-destroyonhide) | 隐藏时是否销毁并回收实例。 |
 | [`IsOpen`](#property-isopen) | 当前是否处于显示状态。由 UIModule 驱动。 |
-| [`Layer`](#property-layer) | — |
+| [`Layer`](#property-layer) | 面板所属层 Canvas 的 sortingOrder。显示或预热时自动创建对应层。 |
 
 </div>
 
@@ -89,6 +89,8 @@ public bool IsOpen { get; private set; }
 ```
 
 ### Layer {#property-layer}
+
+面板所属层 Canvas 的 sortingOrder。显示或预热时自动创建对应层。
 
 ``` csharp
 public int Layer { get; }

@@ -25,7 +25,7 @@ Sirenix.Serialization.ISupportsPrefabSerialization,
 UnityEngine.ISerializationCallbackReceiver
 ```
 
-UI 管理器（MonoBehaviour 单例）。 负责面板生命周期管理，UI 根节点构建委托给 UIRoot。
+UI 管理器（MonoBehaviour 单例）。Panel 与 Window 生命周期分别由对应 partial 文件实现， 本文件持有共享单例、预制体、资源加载器与 UIRoot 状态。
 
 **备注**
 
@@ -56,8 +56,16 @@ public UIModule()
 | 名称 | 描述 |
 | :--- | :--- |
 | [`UICamera`](#property-uicamera) | UI 专用相机。正交、depth=1、cullingMask=含 UI 层 (5) 和 TransparentFX 层 (1)。 |
-| [`MaskMode`](#property-maskmode) | 窗口蒙版调度模式。初值来自 UIModuleConfigSO（在 Project 窗口编辑配置资产即可调整， 不要求预放置本组件）；运行时可切换，切换后立即重算全部窗口蒙版。 |
+| [`RegisteredPrefabs`](#property-registeredprefabs) | — |
+| [`RegisteredPanels`](#property-registeredpanels) | — |
+| [`RegisteredWindows`](#property-registeredwindows) | — |
+| [`PrefabSourcePaths`](#property-prefabsourcepaths) | — |
+| [`AssetLoader`](#property-assetloader) | — |
+| [`MaskMode`](#property-maskmode) | — |
+| [`Root`](#property-root) | 当前模块使用的 UIRoot；首次访问时按既有规则发现或创建。 |
+| [`DontDestroyOnLoadEnabled`](#property-dontdestroyonloadenabled) | 序列化的 DDOL 配置。只读访问不会修改场景或配置资产。 |
 | [`Instance`](#property-instance) | 全局单例入口。 优先在已加载场景中查找预放置的实例；未找到时在 AesirModules（DDOL）下创建子物体。 |
+| [`HasInstance`](#property-hasinstance) | — |
 
 </div>
 
@@ -105,12 +113,56 @@ UIRoot 缺失或已销毁时返回 null：显式 == null 走 Unity 假 null 语�
 public Camera UICamera { get; }
 ```
 
-### MaskMode {#property-maskmode}
+### RegisteredPrefabs {#property-registeredprefabs}
 
-窗口蒙版调度模式。初值来自 UIModuleConfigSO（在 Project 窗口编辑配置资产即可调整， 不要求预放置本组件）；运行时可切换，切换后立即重算全部窗口蒙版。
+``` csharp
+public IReadOnlyDictionary<Type, GameObject> RegisteredPrefabs { get; }
+```
+
+### RegisteredPanels {#property-registeredpanels}
+
+``` csharp
+public IReadOnlyDictionary<Type, IUIPanel> RegisteredPanels { get; }
+```
+
+### RegisteredWindows {#property-registeredwindows}
+
+``` csharp
+public IReadOnlyDictionary<Type, IUIWindow> RegisteredWindows { get; }
+```
+
+### PrefabSourcePaths {#property-prefabsourcepaths}
+
+``` csharp
+public IReadOnlyDictionary<Type, string> PrefabSourcePaths { get; }
+```
+
+### AssetLoader {#property-assetloader}
+
+``` csharp
+public IUIAssetLoader AssetLoader { get; }
+```
+
+### MaskMode {#property-maskmode}
 
 ``` csharp
 public UIMaskMode MaskMode { get; set; }
+```
+
+### Root {#property-root}
+
+当前模块使用的 UIRoot；首次访问时按既有规则发现或创建。
+
+``` csharp
+public UIRoot Root { get; }
+```
+
+### DontDestroyOnLoadEnabled {#property-dontdestroyonloadenabled}
+
+序列化的 DDOL 配置。只读访问不会修改场景或配置资产。
+
+``` csharp
+public bool DontDestroyOnLoadEnabled { get; }
 ```
 
 ### Instance {#property-instance}
@@ -121,6 +173,12 @@ public UIMaskMode MaskMode { get; set; }
 public static UIModule Instance { get; }
 ```
 
+### HasInstance {#property-hasinstance}
+
+``` csharp
+public static bool HasInstance { get; }
+```
+
 ## 方法
 
 **声明的方法**
@@ -129,43 +187,54 @@ public static UIModule Instance { get; }
 
 | 名称 | 描述 |
 | :--- | :--- |
-| [`ShowPanel(Type, object, string)`](#method-showpanel-type-object-string) | 打开面板。已存在（激活或停用）则置顶并重新 Show；不存在则实例化并驱动生命周期。 新面板以停用状态实例化，按 挂层 → Initialize → Show 顺序驱动， Awake/OnEnable 推迟到 Show 内部激活时才触发，保证 OnEnable 可安全访问 OnInit 之后才有值的引用。  面板注册表以实例的实际类型为键：以基类类型调用且注册表已存在派生实例时记录错误并返回 null （不会重复实例化）；需以实际类型（或面板内 HideSelf）操作。  面板所属层的 Canvas 不存在时自动创建；已注册面板再次显示时也按当前 Layer 确保目标层并重新挂载。 |
-| [`GetWindow(Type)`](#method-getwindow-type) | 获取已注册的窗口实例。键为窗口实例的实际类型；精确未命中时静默返回 null， 仅当注册表存在派生实例（疑似以基类类型误查）时记录键语义警告。 |
-| [`OpenWindow(Type, object, string)`](#method-openwindow-type-object-string) | 打开窗口。不存在（激活或停用）则实例化并驱动生命周期；已存在则置顶并重新 Show。 新窗口以停用状态实例化，按 挂载 UIRoot → 接线根 Canvas（相机/渲染模式/统一缩放配置/sortingOrder）→ 递归设 UI 层 → Initialize → Show 顺序驱动； Awake/OnEnable 推迟到 Show 内部激活时才触发（与面板同一契约）。  窗口注册表以实例的实际类型为键：以基类类型调用且注册表已存在派生实例时记录错误并返回 null； 根节点缺少 Canvas 组件（违反 Canvas 根约定）时记录错误并中止，不保留半挂载实例。 |
-| [`GetPanel()`](#method-getpanel) | 获取已注册的面板实例。键为面板实例的实际类型；精确未命中时静默返回 null， 仅当注册表存在派生实例（疑似以基类类型误查）时记录键语义警告。 |
-| [`OpenWindow(object, string)`](#method-openwindow-object-string) | 打开窗口（泛型）。不存在则实例化并驱动生命周期；已存在则置顶并重新 Show。 |
-| [`ShowPanel(object, string)`](#method-showpanel-object-string) | 打开面板（泛型）。已存在则置顶并重新 Show；不存在则实例化并驱动生命周期。 |
-| [`ShowPanel(TPayload, string)`](#method-showpanel-tpayload-string) | 打开面板（泛型 + 强类型 payload）。payload 以泛型参数传递，调用侧获得编译期类型约束； 面板内部仍经 Show(object) 接收后按需转换（运行时类型安全仍由面板内转换保证）。 |
+| [`GetPrefab(Type)`](#method-getprefab-type) | 获取面板或窗口类型对应的已注册预制体；未注册或类型为空时返回 null。 |
+| [`GetPanel(Type)`](#method-getpanel-type) | — |
+| [`ShowPanel(Type, object, string)`](#method-showpanel-type-object-string) | — |
+| [`GetWindow(Type)`](#method-getwindow-type) | — |
+| [`OpenWindow(Type, object, string)`](#method-openwindow-type-object-string) | — |
+| [`GetPanel()`](#method-getpanel) | — |
+| [`OpenWindow(object, string)`](#method-openwindow-object-string) | — |
+| [`ShowPanel(object, string)`](#method-showpanel-object-string) | — |
+| [`ShowPanel(TPayload, string)`](#method-showpanel-tpayload-string) | — |
 | [`ContainPrefabAsset()`](#method-containprefabasset) | — |
-| [`ContainWindowPrefabAsset(Type)`](#method-containwindowprefabasset-type) | 窗口类型对应的预制体是否已注册（与面板共用同一份预制体注册表）。 |
-| [`PrewarmPanel(Type, string)`](#method-prewarmpanel-type-string) | 预热面板。预实例化并隐藏面板，后续 ShowPanel(Type, object, string) 直接复用， 避免首次打开时的实例化卡顿。 面板以停用状态实例化，预热期不触发 Awake/OnEnable，待首次 Show 时再激活。 |
-| [`PrewarmPanel(string)`](#method-prewarmpanel-string) | 预热面板（泛型）。预实例化并隐藏面板，后续 ShowPanel{T}(object, string) 直接复用， 避免首次打开时的实例化卡顿。 |
-| [`PrewarmWindow(Type, string)`](#method-prewarmwindow-type-string) | 预热窗口。预实例化并隐藏窗口，后续 OpenWindow(Type, object, string) 直接复用， 避免首次打开时的实例化卡顿。 窗口以停用状态实例化，预热期不触发 Awake/OnEnable，待首次打开时再激活（与面板同一契约）。 |
-| [`CloseWindow(Type)`](#method-closewindow-type) | 关闭窗口。按 DestroyOnHide 决定销毁或隐藏； 键语义与幂等约定与 HidePanel(Type) 一致。 |
-| [`CloseWindow()`](#method-closewindow) | 关闭窗口（泛型）。按 DestroyOnHide 决定销毁或隐藏。 |
-| [`HidePanel(Type)`](#method-hidepanel-type) | 关闭面板。按 DestroyOnHide 决定销毁或隐藏。 注册表以面板实例的实际类型为键：以基类类型调用且注册表已存在派生实例时记录警告提示键语义； 无关联实例时按幂等语义静默返回。已停用（或未显示）的面板重复关闭同样为幂等操作。 |
-| [`HidePanel()`](#method-hidepanel) | 关闭面板（泛型）。按 DestroyOnHide 决定销毁或隐藏。 |
-| [`PrewarmAll(Action)`](#method-prewarmall-action) | 预热所有已注册的面板，逐帧实例化以分摊性能开销。 |
-| [`RegisterAssetLoader(IUIAssetLoader)`](#method-registerassetloader-iuiassetloader) | 替换默认的面板资源加载器。 |
-| [`RegisterPanelPrefab(Type, GameObject)`](#method-registerpanelprefab-type-gameobject) | 注册面板类型对应的预制体。 |
-| [`RegisterPanelPrefab(GameObject)`](#method-registerpanelprefab-gameobject) | 注册面板类型对应的预制体（泛型版本）。 |
-| [`RegisterWindowPrefab(Type, GameObject)`](#method-registerwindowprefab-type-gameobject) | 注册窗口类型对应的预制体（与面板共用同一份预制体注册表，类型系统天然分桶）。 |
-| [`Get()`](#method-get) | 静态快捷：获取已注册的面板实例。 |
-| [`GetWindow()`](#method-getwindow) | 静态快捷：获取已注册的窗口实例。 |
-| [`Open(object, string)`](#method-open-object-string) | 静态快捷：打开窗口。 |
-| [`Open(string)`](#method-open-string) | 静态快捷：打开窗口（资源路径版本）。Open<T>("UI/Xxx") 的字符串经本重载进入 path 形参——消除位置参数版中路径被 object payload 吞掉的陷阱（同 Show{T}(string)）。 |
-| [`Show(object, string)`](#method-show-object-string) | 静态快捷：打开面板。 |
-| [`Show(string)`](#method-show-string) | 静态快捷：打开面板（资源路径版本）。Show<T>("UI/Xxx") 的字符串经本重载进入 path 形参——消除位置参数版中路径被 object payload 吞掉、 随后报"未注册预制体且未提供 path"且不揭示真实原因的陷阱。 |
-| [`Show(TPayload, string)`](#method-show-tpayload-string) | 静态快捷：打开面板（强类型 payload 版本，同 ShowPanel{TPanel, TPayload}(TPayload, string)）。 |
-| [`ContainPrefab()`](#method-containprefab) | 静态快捷：面板类型对应的预制体是否已注册。 |
-| [`ContainWindowPrefab()`](#method-containwindowprefab) | 静态快捷：窗口类型对应的预制体是否已注册。 |
-| [`Prewarm(string)`](#method-prewarm-string) | 静态快捷：预热面板。 |
-| [`PrewarmWindow(string)`](#method-prewarmwindow-string) | 静态快捷：预热窗口。 |
-| [`Close()`](#method-close) | 静态快捷：关闭窗口。 |
-| [`Hide()`](#method-hide) | 静态快捷：关闭面板。 |
-| [`RegisterPrefab(GameObject)`](#method-registerprefab-gameobject) | 静态快捷：注册面板预制体。 |
-| [`RegisterPrefab(T)`](#method-registerprefab-t) | 静态快捷：注册面板预制体。 |
-| [`RegisterWindowPrefab(GameObject)`](#method-registerwindowprefab-gameobject) | 静态快捷：注册窗口类型对应的预制体。 |
+| [`ContainWindowPrefabAsset(Type)`](#method-containwindowprefabasset-type) | — |
+| [`PrewarmPanel(Type, string)`](#method-prewarmpanel-type-string) | — |
+| [`PrewarmPanel(string)`](#method-prewarmpanel-string) | — |
+| [`PrewarmWindow(Type, string)`](#method-prewarmwindow-type-string) | — |
+| [`TryGetPanel(Type, ref IUIPanel)`](#method-trygetpanel-type-ref-iuipanel) | — |
+| [`TryGetPrefab(Type, ref GameObject)`](#method-trygetprefab-type-ref-gameobject) | 尝试获取面板或窗口类型对应的已注册预制体，不输出键语义诊断。 |
+| [`TryGetPrefabSourcePath(Type, ref string)`](#method-trygetprefabsourcepath-type-ref-string) | 尝试获取 path 加载条目的来源路径；引用注册、未注册或类型为空时返回 false。 |
+| [`TryGetWindow(Type, ref IUIWindow)`](#method-trygetwindow-type-ref-iuiwindow) | — |
+| [`CloseAllWindows(Type[])`](#method-closeallwindows-type) | — |
+| [`HideAllPanels(Type[])`](#method-hideallpanels-type) | — |
+| [`CloseWindow(Type)`](#method-closewindow-type) | — |
+| [`CloseWindow()`](#method-closewindow) | — |
+| [`HidePanel(Type)`](#method-hidepanel-type) | — |
+| [`HidePanel()`](#method-hidepanel) | — |
+| [`PrewarmAll(Action)`](#method-prewarmall-action) | 预热所有已注册的面板与窗口，逐帧实例化以分摊性能开销。 |
+| [`RegisterAssetLoader(IUIAssetLoader)`](#method-registerassetloader-iuiassetloader) | 替换默认的面板/窗口资源加载器。 |
+| [`RegisterPanelPrefab(Type, GameObject)`](#method-registerpanelprefab-type-gameobject) | — |
+| [`RegisterPanelPrefab(GameObject)`](#method-registerpanelprefab-gameobject) | — |
+| [`RegisterWindowPrefab(Type, GameObject)`](#method-registerwindowprefab-type-gameobject) | — |
+| [`Get()`](#method-get) | — |
+| [`GetWindow()`](#method-getwindow) | — |
+| [`Open(object, string)`](#method-open-object-string) | — |
+| [`Open(string)`](#method-open-string) | — |
+| [`Show(object, string)`](#method-show-object-string) | — |
+| [`Show(string)`](#method-show-string) | — |
+| [`Show(TPayload, string)`](#method-show-tpayload-string) | — |
+| [`ContainPrefab()`](#method-containprefab) | — |
+| [`ContainWindowPrefab()`](#method-containwindowprefab) | — |
+| [`Prewarm(string)`](#method-prewarm-string) | — |
+| [`PrewarmWindow(string)`](#method-prewarmwindow-string) | — |
+| [`TryGetExisting(ref UIModule)`](#method-trygetexisting-ref-uimodule) | 非创建式单例获取：实例不存在时返回 false，不触发懒创建。 适用于只读诊断及场景卸载/销毁阶段的关闭操作。 |
+| [`CloseAll(Type[])`](#method-closeall-type) | — |
+| [`HideAll(Type[])`](#method-hideall-type) | — |
+| [`Close()`](#method-close) | — |
+| [`Hide()`](#method-hide) | — |
+| [`RegisterPrefab(GameObject)`](#method-registerprefab-gameobject) | — |
+| [`RegisterPrefab(T)`](#method-registerprefab-t) | — |
+| [`RegisterWindowPrefab(GameObject)`](#method-registerwindowprefab-gameobject) | — |
 
 </div>
 
@@ -243,14 +312,61 @@ public static UIModule Instance { get; }
 
 </div>
 
+### GetPrefab(Type) {#method-getprefab-type}
+
+获取面板或窗口类型对应的已注册预制体；未注册或类型为空时返回 null。
+
+``` csharp
+public GameObject GetPrefab(Type uiType)
+```
+
+**参数**
+
+<div class="api-params-table" markdown="1">
+
+| 名称 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `uiType` | `Type` | — |
+
+</div>
+
+**返回值**
+
+<div class="api-returns-table" markdown="1">
+
+| 类型 | 说明 |
+| :--- | :--- |
+| `GameObject` | — |
+
+</div>
+
+### GetPanel(Type) {#method-getpanel-type}
+
+``` csharp
+public IUIPanel GetPanel(Type panelType)
+```
+
+**参数**
+
+<div class="api-params-table" markdown="1">
+
+| 名称 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `panelType` | `Type` | — |
+
+</div>
+
+**返回值**
+
+<div class="api-returns-table" markdown="1">
+
+| 类型 | 说明 |
+| :--- | :--- |
+| `IUIPanel` | — |
+
+</div>
+
 ### ShowPanel(Type, object, string) {#method-showpanel-type-object-string}
-
-打开面板。已存在（激活或停用）则置顶并重新 Show；不存在则实例化并驱动生命周期。
-新面板以停用状态实例化，按 挂层 → Initialize → Show 顺序驱动， Awake/OnEnable 推迟到 Show 内部激活时才触发，保证 OnEnable 可安全访问 OnInit 之后才有值的引用。
-
-面板注册表以实例的实际类型为键：以基类类型调用且注册表已存在派生实例时记录错误并返回 null （不会重复实例化）；需以实际类型（或面板内 HideSelf）操作。
-
-面板所属层的 Canvas 不存在时自动创建；已注册面板再次显示时也按当前 Layer 确保目标层并重新挂载。
 
 ``` csharp
 public IUIPanel ShowPanel(Type panelType, object payload = null, string path = null)
@@ -262,9 +378,9 @@ public IUIPanel ShowPanel(Type panelType, object payload = null, string path = n
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `panelType` | `Type` | 面板类型。 |
-| `payload` | `object` | 传递给 OnShow 的数据。 |
-| `path` | `string` | 可选的资源路径。注册表中不存在时通过加载器加载，加载后自动注册到注册表。 |
+| `panelType` | `Type` | — |
+| `payload` | `object` | — |
+| `path` | `string` | — |
 
 </div>
 
@@ -274,17 +390,11 @@ public IUIPanel ShowPanel(Type panelType, object payload = null, string path = n
 
 | 类型 | 说明 |
 | :--- | :--- |
-| `IUIPanel` | 面板实例，失败返回 null。 |
+| `IUIPanel` | — |
 
 </div>
 
 ### GetWindow(Type) {#method-getwindow-type}
-
-获取已注册的窗口实例。键为窗口实例的实际类型；精确未命中时静默返回 null， 仅当注册表存在派生实例（疑似以基类类型误查）时记录键语义警告。
-
-**备注**
-
-纯查询不创建模块实例（理由同 Get{T}）。
 
 ``` csharp
 public IUIWindow GetWindow(Type windowType)
@@ -296,7 +406,7 @@ public IUIWindow GetWindow(Type windowType)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `windowType` | `Type` | 窗口类型。 |
+| `windowType` | `Type` | — |
 
 </div>
 
@@ -306,16 +416,11 @@ public IUIWindow GetWindow(Type windowType)
 
 | 类型 | 说明 |
 | :--- | :--- |
-| `IUIWindow` | 窗口实例，未注册返回 null。 |
+| `IUIWindow` | — |
 
 </div>
 
 ### OpenWindow(Type, object, string) {#method-openwindow-type-object-string}
-
-打开窗口。不存在（激活或停用）则实例化并驱动生命周期；已存在则置顶并重新 Show。
-新窗口以停用状态实例化，按 挂载 UIRoot → 接线根 Canvas（相机/渲染模式/统一缩放配置/sortingOrder）→ 递归设 UI 层 → Initialize → Show 顺序驱动； Awake/OnEnable 推迟到 Show 内部激活时才触发（与面板同一契约）。
-
-窗口注册表以实例的实际类型为键：以基类类型调用且注册表已存在派生实例时记录错误并返回 null； 根节点缺少 Canvas 组件（违反 Canvas 根约定）时记录错误并中止，不保留半挂载实例。
 
 ``` csharp
 public IUIWindow OpenWindow(Type windowType, object payload = null, string path = null)
@@ -327,9 +432,9 @@ public IUIWindow OpenWindow(Type windowType, object payload = null, string path 
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `windowType` | `Type` | 窗口类型。 |
-| `payload` | `object` | 传递给 OnShow 的数据。 |
-| `path` | `string` | 可选的资源路径。注册表中不存在时通过加载器加载，加载后自动注册到注册表。 |
+| `windowType` | `Type` | — |
+| `payload` | `object` | — |
+| `path` | `string` | — |
 
 </div>
 
@@ -339,13 +444,11 @@ public IUIWindow OpenWindow(Type windowType, object payload = null, string path 
 
 | 类型 | 说明 |
 | :--- | :--- |
-| `IUIWindow` | 窗口实例，失败返回 null。 |
+| `IUIWindow` | — |
 
 </div>
 
 ### GetPanel() {#method-getpanel}
-
-获取已注册的面板实例。键为面板实例的实际类型；精确未命中时静默返回 null， 仅当注册表存在派生实例（疑似以基类类型误查）时记录键语义警告。
 
 ``` csharp
 public T GetPanel<T>()
@@ -357,13 +460,11 @@ public T GetPanel<T>()
 
 | 类型 | 说明 |
 | :--- | :--- |
-| `T` | 面板实例，未注册返回 null。 |
+| `T` | — |
 
 </div>
 
 ### OpenWindow(object, string) {#method-openwindow-object-string}
-
-打开窗口（泛型）。不存在则实例化并驱动生命周期；已存在则置顶并重新 Show。
 
 ``` csharp
 public T OpenWindow<T>(object payload = null, string path = null)
@@ -375,8 +476,8 @@ public T OpenWindow<T>(object payload = null, string path = null)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `payload` | `object` | 传递给 OnShow 的数据。 |
-| `path` | `string` | 可选的资源路径。注册表中不存在时通过加载器加载，加载后自动注册到注册表。 |
+| `payload` | `object` | — |
+| `path` | `string` | — |
 
 </div>
 
@@ -386,13 +487,11 @@ public T OpenWindow<T>(object payload = null, string path = null)
 
 | 类型 | 说明 |
 | :--- | :--- |
-| `T` | 窗口实例，失败返回 null。 |
+| `T` | — |
 
 </div>
 
 ### ShowPanel(object, string) {#method-showpanel-object-string}
-
-打开面板（泛型）。已存在则置顶并重新 Show；不存在则实例化并驱动生命周期。
 
 ``` csharp
 public T ShowPanel<T>(object payload = null, string path = null)
@@ -404,8 +503,8 @@ public T ShowPanel<T>(object payload = null, string path = null)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `payload` | `object` | 传递给 OnShow 的数据。 |
-| `path` | `string` | 可选的资源路径。注册表中不存在时通过加载器加载，加载后自动注册到注册表。 |
+| `payload` | `object` | — |
+| `path` | `string` | — |
 
 </div>
 
@@ -415,13 +514,11 @@ public T ShowPanel<T>(object payload = null, string path = null)
 
 | 类型 | 说明 |
 | :--- | :--- |
-| `T` | 面板实例，失败返回 null。 |
+| `T` | — |
 
 </div>
 
 ### ShowPanel(TPayload, string) {#method-showpanel-tpayload-string}
-
-打开面板（泛型 + 强类型 payload）。payload 以泛型参数传递，调用侧获得编译期类型约束； 面板内部仍经 Show(object) 接收后按需转换（运行时类型安全仍由面板内转换保证）。
 
 ``` csharp
 public TPanel ShowPanel<TPanel, TPayload>(TPayload payload, string path = null)
@@ -433,8 +530,8 @@ public TPanel ShowPanel<TPanel, TPayload>(TPayload payload, string path = null)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `payload` | `TPayload` | 传递给 OnShow 的强类型数据。 |
-| `path` | `string` | 可选的资源路径。注册表中不存在时通过加载器加载，加载后自动注册到注册表。 |
+| `payload` | `TPayload` | — |
+| `path` | `string` | — |
 
 </div>
 
@@ -444,7 +541,7 @@ public TPanel ShowPanel<TPanel, TPayload>(TPayload payload, string path = null)
 
 | 类型 | 说明 |
 | :--- | :--- |
-| `TPanel` | 面板实例，失败返回 null。 |
+| `TPanel` | — |
 
 </div>
 
@@ -466,8 +563,6 @@ public bool ContainPrefabAsset<T>()
 
 ### ContainWindowPrefabAsset(Type) {#method-containwindowprefabasset-type}
 
-窗口类型对应的预制体是否已注册（与面板共用同一份预制体注册表）。
-
 ``` csharp
 public bool ContainWindowPrefabAsset(Type windowType)
 ```
@@ -478,7 +573,7 @@ public bool ContainWindowPrefabAsset(Type windowType)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `windowType` | `Type` | 窗口类型。 |
+| `windowType` | `Type` | — |
 
 </div>
 
@@ -494,9 +589,6 @@ public bool ContainWindowPrefabAsset(Type windowType)
 
 ### PrewarmPanel(Type, string) {#method-prewarmpanel-type-string}
 
-预热面板。预实例化并隐藏面板，后续 ShowPanel(Type, object, string) 直接复用， 避免首次打开时的实例化卡顿。
-面板以停用状态实例化，预热期不触发 Awake/OnEnable，待首次 Show 时再激活。
-
 ``` csharp
 public bool PrewarmPanel(Type panelType, string path = null)
 ```
@@ -507,8 +599,8 @@ public bool PrewarmPanel(Type panelType, string path = null)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `panelType` | `Type` | 面板类型。 |
-| `path` | `string` | 可选的资源路径。注册表中不存在时通过加载器加载，加载后自动注册到注册表。 |
+| `panelType` | `Type` | — |
+| `path` | `string` | — |
 
 </div>
 
@@ -518,13 +610,11 @@ public bool PrewarmPanel(Type panelType, string path = null)
 
 | 类型 | 说明 |
 | :--- | :--- |
-| `bool` | 预热成功或面板已存在时返回 true。 |
+| `bool` | — |
 
 </div>
 
 ### PrewarmPanel(string) {#method-prewarmpanel-string}
-
-预热面板（泛型）。预实例化并隐藏面板，后续 ShowPanel{T}(object, string) 直接复用， 避免首次打开时的实例化卡顿。
 
 ``` csharp
 public bool PrewarmPanel<T>(string path = null)
@@ -536,7 +626,7 @@ public bool PrewarmPanel<T>(string path = null)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `path` | `string` | 可选的资源路径。注册表中不存在时通过加载器加载，加载后自动注册到注册表。 |
+| `path` | `string` | — |
 
 </div>
 
@@ -546,14 +636,11 @@ public bool PrewarmPanel<T>(string path = null)
 
 | 类型 | 说明 |
 | :--- | :--- |
-| `bool` | 预热成功或面板已存在时返回 true。 |
+| `bool` | — |
 
 </div>
 
 ### PrewarmWindow(Type, string) {#method-prewarmwindow-type-string}
-
-预热窗口。预实例化并隐藏窗口，后续 OpenWindow(Type, object, string) 直接复用， 避免首次打开时的实例化卡顿。
-窗口以停用状态实例化，预热期不触发 Awake/OnEnable，待首次打开时再激活（与面板同一契约）。
 
 ``` csharp
 public bool PrewarmWindow(Type windowType, string path = null)
@@ -565,8 +652,8 @@ public bool PrewarmWindow(Type windowType, string path = null)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `windowType` | `Type` | 窗口类型。 |
-| `path` | `string` | 可选的资源路径。注册表中不存在时通过加载器加载，加载后自动注册到注册表。 |
+| `windowType` | `Type` | — |
+| `path` | `string` | — |
 
 </div>
 
@@ -576,13 +663,175 @@ public bool PrewarmWindow(Type windowType, string path = null)
 
 | 类型 | 说明 |
 | :--- | :--- |
-| `bool` | 预热成功或窗口已存在时返回 true。 |
+| `bool` | — |
+
+</div>
+
+### TryGetPanel(Type, ref IUIPanel) {#method-trygetpanel-type-ref-iuipanel}
+
+``` csharp
+public bool TryGetPanel(Type panelType, out ref IUIPanel panel)
+```
+
+**参数**
+
+<div class="api-params-table" markdown="1">
+
+| 名称 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `panelType` | `Type` | — |
+| `panel` | `ref IUIPanel` | — |
+
+</div>
+
+**返回值**
+
+<div class="api-returns-table" markdown="1">
+
+| 类型 | 说明 |
+| :--- | :--- |
+| `bool` | — |
+
+</div>
+
+### TryGetPrefab(Type, ref GameObject) {#method-trygetprefab-type-ref-gameobject}
+
+尝试获取面板或窗口类型对应的已注册预制体，不输出键语义诊断。
+
+``` csharp
+public bool TryGetPrefab(Type uiType, out ref GameObject prefab)
+```
+
+**参数**
+
+<div class="api-params-table" markdown="1">
+
+| 名称 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `uiType` | `Type` | — |
+| `prefab` | `ref GameObject` | — |
+
+</div>
+
+**返回值**
+
+<div class="api-returns-table" markdown="1">
+
+| 类型 | 说明 |
+| :--- | :--- |
+| `bool` | — |
+
+</div>
+
+### TryGetPrefabSourcePath(Type, ref string) {#method-trygetprefabsourcepath-type-ref-string}
+
+尝试获取 path 加载条目的来源路径；引用注册、未注册或类型为空时返回 false。
+
+``` csharp
+public bool TryGetPrefabSourcePath(Type uiType, out ref string sourcePath)
+```
+
+**参数**
+
+<div class="api-params-table" markdown="1">
+
+| 名称 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `uiType` | `Type` | — |
+| `sourcePath` | `ref string` | — |
+
+</div>
+
+**返回值**
+
+<div class="api-returns-table" markdown="1">
+
+| 类型 | 说明 |
+| :--- | :--- |
+| `bool` | — |
+
+</div>
+
+### TryGetWindow(Type, ref IUIWindow) {#method-trygetwindow-type-ref-iuiwindow}
+
+``` csharp
+public bool TryGetWindow(Type windowType, out ref IUIWindow window)
+```
+
+**参数**
+
+<div class="api-params-table" markdown="1">
+
+| 名称 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `windowType` | `Type` | — |
+| `window` | `ref IUIWindow` | — |
+
+</div>
+
+**返回值**
+
+<div class="api-returns-table" markdown="1">
+
+| 类型 | 说明 |
+| :--- | :--- |
+| `bool` | — |
+
+</div>
+
+### CloseAllWindows(Type[]) {#method-closeallwindows-type}
+
+``` csharp
+public int CloseAllWindows(params Type[] exceptTypes)
+```
+
+**参数**
+
+<div class="api-params-table" markdown="1">
+
+| 名称 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `exceptTypes` | `Type[]` | — |
+
+</div>
+
+**返回值**
+
+<div class="api-returns-table" markdown="1">
+
+| 类型 | 说明 |
+| :--- | :--- |
+| `int` | — |
+
+</div>
+
+### HideAllPanels(Type[]) {#method-hideallpanels-type}
+
+``` csharp
+public int HideAllPanels(params Type[] exceptTypes)
+```
+
+**参数**
+
+<div class="api-params-table" markdown="1">
+
+| 名称 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `exceptTypes` | `Type[]` | — |
+
+</div>
+
+**返回值**
+
+<div class="api-returns-table" markdown="1">
+
+| 类型 | 说明 |
+| :--- | :--- |
+| `int` | — |
 
 </div>
 
 ### CloseWindow(Type) {#method-closewindow-type}
-
-关闭窗口。按 DestroyOnHide 决定销毁或隐藏； 键语义与幂等约定与 HidePanel(Type) 一致。
 
 ``` csharp
 public void CloseWindow(Type windowType)
@@ -594,22 +843,17 @@ public void CloseWindow(Type windowType)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `windowType` | `Type` | 窗口类型。 |
+| `windowType` | `Type` | — |
 
 </div>
 
 ### CloseWindow() {#method-closewindow}
-
-关闭窗口（泛型）。按 DestroyOnHide 决定销毁或隐藏。
 
 ``` csharp
 public void CloseWindow<T>()
 ```
 
 ### HidePanel(Type) {#method-hidepanel-type}
-
-关闭面板。按 DestroyOnHide 决定销毁或隐藏。
-注册表以面板实例的实际类型为键：以基类类型调用且注册表已存在派生实例时记录警告提示键语义； 无关联实例时按幂等语义静默返回。已停用（或未显示）的面板重复关闭同样为幂等操作。
 
 ``` csharp
 public void HidePanel(Type panelType)
@@ -621,13 +865,11 @@ public void HidePanel(Type panelType)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `panelType` | `Type` | 面板类型。 |
+| `panelType` | `Type` | — |
 
 </div>
 
 ### HidePanel() {#method-hidepanel}
-
-关闭面板（泛型）。按 DestroyOnHide 决定销毁或隐藏。
 
 ``` csharp
 public void HidePanel<T>()
@@ -635,7 +877,7 @@ public void HidePanel<T>()
 
 ### PrewarmAll(Action) {#method-prewarmall-action}
 
-预热所有已注册的面板，逐帧实例化以分摊性能开销。
+预热所有已注册的面板与窗口，逐帧实例化以分摊性能开销。
 
 ``` csharp
 public void PrewarmAll(Action onComplete = null)
@@ -653,7 +895,7 @@ public void PrewarmAll(Action onComplete = null)
 
 ### RegisterAssetLoader(IUIAssetLoader) {#method-registerassetloader-iuiassetloader}
 
-替换默认的面板资源加载器。
+替换默认的面板/窗口资源加载器。
 
 ``` csharp
 public void RegisterAssetLoader(IUIAssetLoader loader)
@@ -665,13 +907,11 @@ public void RegisterAssetLoader(IUIAssetLoader loader)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `loader` | `IUIAssetLoader` | 自定义加载器。加载契约为同步语义（如同步缓存、Resources）；Addressables 等异步管线需自行预加载后同步返回。为空时记录错误并保留现有加载器。 |
+| `loader` | `IUIAssetLoader` | 同步资源加载器；为空时记录错误并保留现有加载器。 |
 
 </div>
 
 ### RegisterPanelPrefab(Type, GameObject) {#method-registerpanelprefab-type-gameobject}
-
-注册面板类型对应的预制体。
 
 ``` csharp
 public void RegisterPanelPrefab(Type panelType, GameObject prefab)
@@ -683,14 +923,12 @@ public void RegisterPanelPrefab(Type panelType, GameObject prefab)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `panelType` | `Type` | 面板类型。 |
-| `prefab` | `GameObject` | 面板预制体。 |
+| `panelType` | `Type` | — |
+| `prefab` | `GameObject` | — |
 
 </div>
 
 ### RegisterPanelPrefab(GameObject) {#method-registerpanelprefab-gameobject}
-
-注册面板类型对应的预制体（泛型版本）。
 
 ``` csharp
 public void RegisterPanelPrefab<T>(GameObject prefab)
@@ -702,13 +940,11 @@ public void RegisterPanelPrefab<T>(GameObject prefab)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `prefab` | `GameObject` | 面板预制体。 |
+| `prefab` | `GameObject` | — |
 
 </div>
 
 ### RegisterWindowPrefab(Type, GameObject) {#method-registerwindowprefab-type-gameobject}
-
-注册窗口类型对应的预制体（与面板共用同一份预制体注册表，类型系统天然分桶）。
 
 ``` csharp
 public void RegisterWindowPrefab(Type windowType, GameObject prefab)
@@ -720,18 +956,12 @@ public void RegisterWindowPrefab(Type windowType, GameObject prefab)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `windowType` | `Type` | 窗口类型。 |
-| `prefab` | `GameObject` | 窗口预制体。 |
+| `windowType` | `Type` | — |
+| `prefab` | `GameObject` | — |
 
 </div>
 
 ### Get() {#method-get}
-
-静态快捷：获取已注册的面板实例。
-
-**备注**
-
-纯查询不创建模块实例：无实例（如场景卸载、启动即查询、编辑器期探测）时返回 null， 不再凭空造出 [Aesir Modules] 宿主树。
 
 ``` csharp
 public static T Get<T>()
@@ -749,12 +979,6 @@ public static T Get<T>()
 
 ### GetWindow() {#method-getwindow}
 
-静态快捷：获取已注册的窗口实例。
-
-**备注**
-
-纯查询不创建模块实例（理由同 Get{T}）。
-
 ``` csharp
 public static T GetWindow<T>()
 ```
@@ -765,13 +989,11 @@ public static T GetWindow<T>()
 
 | 类型 | 说明 |
 | :--- | :--- |
-| `T` | 窗口实例，未注册返回 null。 |
+| `T` | — |
 
 </div>
 
 ### Open(object, string) {#method-open-object-string}
-
-静态快捷：打开窗口。
 
 ``` csharp
 public static T Open<T>(object payload = null, string path = null)
@@ -783,8 +1005,8 @@ public static T Open<T>(object payload = null, string path = null)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `payload` | `object` | 传递给 OnShow 的数据。 |
-| `path` | `string` | 可选的资源路径。注册表中不存在时通过加载器加载，加载后自动注册到注册表。 |
+| `payload` | `object` | — |
+| `path` | `string` | — |
 
 </div>
 
@@ -794,13 +1016,11 @@ public static T Open<T>(object payload = null, string path = null)
 
 | 类型 | 说明 |
 | :--- | :--- |
-| `T` | 窗口实例，失败返回 null。 |
+| `T` | — |
 
 </div>
 
 ### Open(string) {#method-open-string}
-
-静态快捷：打开窗口（资源路径版本）。Open<T>("UI/Xxx") 的字符串经本重载进入 path 形参——消除位置参数版中路径被 object payload 吞掉的陷阱（同 Show{T}(string)）。
 
 ``` csharp
 public static T Open<T>(string path)
@@ -812,7 +1032,7 @@ public static T Open<T>(string path)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `path` | `string` | 资源路径，用于加载预制体。使用 UIAssetLoader 加载。 |
+| `path` | `string` | — |
 
 </div>
 
@@ -822,13 +1042,11 @@ public static T Open<T>(string path)
 
 | 类型 | 说明 |
 | :--- | :--- |
-| `T` | 窗口实例，失败返回 null。 |
+| `T` | — |
 
 </div>
 
 ### Show(object, string) {#method-show-object-string}
-
-静态快捷：打开面板。
 
 ``` csharp
 public static T Show<T>(object payload = null, string path = null)
@@ -840,8 +1058,8 @@ public static T Show<T>(object payload = null, string path = null)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `payload` | `object` | 传递给 OnShow 的数据。 |
-| `path` | `string` | 资源路径，用于加载预制体。使用 UIAssetLoader 加载。 |
+| `payload` | `object` | — |
+| `path` | `string` | — |
 
 </div>
 
@@ -851,13 +1069,11 @@ public static T Show<T>(object payload = null, string path = null)
 
 | 类型 | 说明 |
 | :--- | :--- |
-| `T` | 面板实例。 |
+| `T` | — |
 
 </div>
 
 ### Show(string) {#method-show-string}
-
-静态快捷：打开面板（资源路径版本）。Show<T>("UI/Xxx") 的字符串经本重载进入 path 形参——消除位置参数版中路径被 object payload 吞掉、 随后报"未注册预制体且未提供 path"且不揭示真实原因的陷阱。
 
 ``` csharp
 public static T Show<T>(string path)
@@ -869,7 +1085,7 @@ public static T Show<T>(string path)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `path` | `string` | 资源路径，用于加载预制体。使用 UIAssetLoader 加载。 |
+| `path` | `string` | — |
 
 </div>
 
@@ -879,13 +1095,11 @@ public static T Show<T>(string path)
 
 | 类型 | 说明 |
 | :--- | :--- |
-| `T` | 面板实例。 |
+| `T` | — |
 
 </div>
 
 ### Show(TPayload, string) {#method-show-tpayload-string}
-
-静态快捷：打开面板（强类型 payload 版本，同 ShowPanel{TPanel, TPayload}(TPayload, string)）。
 
 ``` csharp
 public static TPanel Show<TPanel, TPayload>(TPayload payload, string path = null)
@@ -897,8 +1111,8 @@ public static TPanel Show<TPanel, TPayload>(TPayload payload, string path = null
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `payload` | `TPayload` | 传递给 OnShow 的强类型数据。 |
-| `path` | `string` | 资源路径，用于加载预制体。使用 UIAssetLoader 加载。 |
+| `payload` | `TPayload` | — |
+| `path` | `string` | — |
 
 </div>
 
@@ -908,17 +1122,11 @@ public static TPanel Show<TPanel, TPayload>(TPayload payload, string path = null
 
 | 类型 | 说明 |
 | :--- | :--- |
-| `TPanel` | 面板实例，失败返回 null。 |
+| `TPanel` | — |
 
 </div>
 
 ### ContainPrefab() {#method-containprefab}
-
-静态快捷：面板类型对应的预制体是否已注册。
-
-**备注**
-
-纯查询不创建模块实例（理由同 Get{T}）。
 
 ``` csharp
 public static bool ContainPrefab<T>()
@@ -936,12 +1144,6 @@ public static bool ContainPrefab<T>()
 
 ### ContainWindowPrefab() {#method-containwindowprefab}
 
-静态快捷：窗口类型对应的预制体是否已注册。
-
-**备注**
-
-纯查询不创建模块实例（理由同 Get{T}）。
-
 ``` csharp
 public static bool ContainWindowPrefab<T>()
 ```
@@ -958,8 +1160,6 @@ public static bool ContainWindowPrefab<T>()
 
 ### Prewarm(string) {#method-prewarm-string}
 
-静态快捷：预热面板。
-
 ``` csharp
 public static bool Prewarm<T>(string path = null)
 ```
@@ -970,7 +1170,7 @@ public static bool Prewarm<T>(string path = null)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `path` | `string` | 可选的资源路径。注册表中不存在时通过加载器加载，加载后自动注册到注册表。 |
+| `path` | `string` | — |
 
 </div>
 
@@ -980,13 +1180,11 @@ public static bool Prewarm<T>(string path = null)
 
 | 类型 | 说明 |
 | :--- | :--- |
-| `bool` | 预热成功或面板已存在时返回 true。 |
+| `bool` | — |
 
 </div>
 
 ### PrewarmWindow(string) {#method-prewarmwindow-string}
-
-静态快捷：预热窗口。
 
 ``` csharp
 public static bool PrewarmWindow<T>(string path = null)
@@ -998,7 +1196,7 @@ public static bool PrewarmWindow<T>(string path = null)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `path` | `string` | 可选的资源路径。注册表中不存在时通过加载器加载，加载后自动注册到注册表。 |
+| `path` | `string` | — |
 
 </div>
 
@@ -1008,13 +1206,91 @@ public static bool PrewarmWindow<T>(string path = null)
 
 | 类型 | 说明 |
 | :--- | :--- |
-| `bool` | 预热成功或窗口已存在时返回 true。 |
+| `bool` | — |
+
+</div>
+
+### TryGetExisting(ref UIModule) {#method-trygetexisting-ref-uimodule}
+
+非创建式单例获取：实例不存在时返回 false，不触发懒创建。 适用于只读诊断及场景卸载/销毁阶段的关闭操作。
+
+``` csharp
+public static bool TryGetExisting(out ref UIModule module)
+```
+
+**参数**
+
+<div class="api-params-table" markdown="1">
+
+| 名称 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `module` | `ref UIModule` | 找到时输出现有实例；否则输出 null |
+
+</div>
+
+**返回值**
+
+<div class="api-returns-table" markdown="1">
+
+| 类型 | 说明 |
+| :--- | :--- |
+| `bool` | 存在可用实例则返回 true |
+
+</div>
+
+### CloseAll(Type[]) {#method-closeall-type}
+
+``` csharp
+public static int CloseAll(params Type[] exceptTypes)
+```
+
+**参数**
+
+<div class="api-params-table" markdown="1">
+
+| 名称 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `exceptTypes` | `Type[]` | — |
+
+</div>
+
+**返回值**
+
+<div class="api-returns-table" markdown="1">
+
+| 类型 | 说明 |
+| :--- | :--- |
+| `int` | — |
+
+</div>
+
+### HideAll(Type[]) {#method-hideall-type}
+
+``` csharp
+public static int HideAll(params Type[] exceptTypes)
+```
+
+**参数**
+
+<div class="api-params-table" markdown="1">
+
+| 名称 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `exceptTypes` | `Type[]` | — |
+
+</div>
+
+**返回值**
+
+<div class="api-returns-table" markdown="1">
+
+| 类型 | 说明 |
+| :--- | :--- |
+| `int` | — |
 
 </div>
 
 ### Close() {#method-close}
-
-静态快捷：关闭窗口。
 
 ``` csharp
 public static void Close<T>()
@@ -1022,15 +1298,11 @@ public static void Close<T>()
 
 ### Hide() {#method-hide}
 
-静态快捷：关闭面板。
-
 ``` csharp
 public static void Hide<T>()
 ```
 
 ### RegisterPrefab(GameObject) {#method-registerprefab-gameobject}
-
-静态快捷：注册面板预制体。
 
 ``` csharp
 public static void RegisterPrefab<T>(GameObject prefab)
@@ -1042,13 +1314,11 @@ public static void RegisterPrefab<T>(GameObject prefab)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `prefab` | `GameObject` | 面板预制体。 |
+| `prefab` | `GameObject` | — |
 
 </div>
 
 ### RegisterPrefab(T) {#method-registerprefab-t}
-
-静态快捷：注册面板预制体。
 
 ``` csharp
 public static void RegisterPrefab<T>(T prefab)
@@ -1060,13 +1330,11 @@ public static void RegisterPrefab<T>(T prefab)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `prefab` | `T` | 面板预制体。 |
+| `prefab` | `T` | — |
 
 </div>
 
 ### RegisterWindowPrefab(GameObject) {#method-registerwindowprefab-gameobject}
-
-静态快捷：注册窗口类型对应的预制体。
 
 ``` csharp
 public static void RegisterWindowPrefab<T>(GameObject prefab)
@@ -1078,7 +1346,7 @@ public static void RegisterWindowPrefab<T>(GameObject prefab)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `prefab` | `GameObject` | 窗口预制体。 |
+| `prefab` | `GameObject` | — |
 
 </div>
 

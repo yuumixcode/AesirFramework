@@ -17,6 +17,14 @@
 !!! tip "版本策略"
     两包同号发版(CI 校验一致),推荐同版本安装。Aesir Modules 依赖 Aesir Architecture;Aesir Architecture 不依赖任何 Aesir 子包。
 
+## [Unreleased]
+
+**Aesir Modules**
+
+- **UIModule 批量关闭与只读状态(Issue #2)**:新增 `HideAllPanels` / `CloseAllWindows` 与静态 `HideAll` / `CloseAll`,服务场景切换、Loading 过场和退出玩法时“收起旧界面、保留 Loading”的需求;支持基类/接口白名单、实际关闭计数和重入实例快照。Panel/Window/Prefab/来源路径/加载器/UIRoot/DDOL 等数据均提供只读查询
+- **只读集合为何使用快照**:内部 `Dictionary` 即使按 `IReadOnlyDictionary` 暴露仍可被强转写回,实时字典在外部枚举期间被 UI 回调修改还会抛 `InvalidOperationException`;独立 `ReadOnlyDictionary` 快照固定观察时点并隔离写操作。读取为 O(n) 冷路径,高频查询用 Get/TryGet
+- **结构与蒙版**:UIModule 拆为共享核心、Panel、Window 三个 partial 文件,原脚本 GUID 不变;单个/批量窗口关闭统一结算蒙版,延迟 OnDestroy 不重复刷新
+
 ## [0.37.0] - 2026-12-08
 
 **破坏性变更版本**:RAM 的 Odin 程序集按运行时 / 编辑器职责拆分(脚本文档生成的反射分析 API 不再随玩家包编译);RAA 撤销 7 项过度防御并删除 3 个公开 API 成员。升级前请读下方两条 Changed。

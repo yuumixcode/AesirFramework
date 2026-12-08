@@ -18,7 +18,7 @@ documentation generator.
 
 | Module             | Status                      | Description                                                                                                                                                                                                                                                                                                                                                                                                         |
 |--------------------|-----------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| UI                 | Implemented                 | `UIModule` singleton (single facade + multiple registries) + `UIRoot` preset and custom integer Canvas layers + panel lifecycle + Canvas-root windows (single/stacked mask) + pluggable asset loading                                                                                                                                                                                                                                        |
+| UI                 | Implemented                 | `UIModule` singleton (Panel/Window partial facades + multiple registries) + `UIRoot` preset and custom integer Canvas layers + lifecycles + batch-close whitelists + complete read-only snapshots + single/stacked masks + pluggable asset loading |
 | Event              | Implemented                 | `EventModule` Script subscription (precise handle unbinding) + 4 priority levels with stable sorting + snapshot/re-entrant-safe dispatch + direct delegate calls (no reflection) + subscriber filters (precise delivery) + dead-reference cleanup + SO assetization + cancellation propagation + public diagnostics API (`AesirEventDiagnostics`) + Monitor/Log/Tester debug windows (UI Toolkit / Odin dual-track) |
 | Audio              | Implemented                 | `AudioModule` singleton (minimal 2D audio facade) + SFX round-robin exclusive sources + BGM crossfade + 3-channel volume/mute persistence                                                                                                                                                                                                                                                                           |
 | Scene              | Implemented                 | `SceneModule` static facade (scene load/additive/unload/activate + scene lifecycle events, call `SceneModule.xxx` directly) + UniTask adapter assembly (optional, define auto-maintained: with UniTask the coroutine implementation is replaced by UniTask-driven flow and awaitable APIs are provided) + `SceneAssetWrapper` serializable reference + editor tools (BootstrapSceneHelper / Scene Module Settings)  |
@@ -129,8 +129,8 @@ menu `Tools → Aesir → Check for Updates` (shipped with Aesir Architecture).
 
 | Type                                   | Layer     | Description                                                                                                                                                                                                                                                                                                                                                        |
 |----------------------------------------|-----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `UIModule`                             | Component | UI manager singleton: panel registration, showing, hiding, prewarming and registry maintenance; static shortcut API for global access                                                                                                                                                                                                                              |
-| `UIRoot`                               | Component | UI root node: builds four preset Canvas layers (100 / 200 / 300 / 400) + UICamera + EventSystem; `EnsureLayer(int)` idempotently creates custom sorting layers; provides the world-space Canvas creation entry and config reference                                                                                                                                                      |
+| `UIModule`                             | Component | UI manager singleton: Panel/Window partial classes, registration/show/hide/prewarm, batch-close whitelists, complete read-only state and static shortcuts |
+| `UIRoot`                               | Component | UI root node: builds four preset Canvas layers (100 / 200 / 300 / 400) + UICamera + EventSystem; `EnsureLayer(int)` idempotently creates custom sorting layers; provides the world-space Canvas creation entry and config reference |
 | `WorldSpaceUICanvas`                   | Component | World-space UI Canvas preset: attach to a scene object for a `RenderMode.WorldSpace` root that follows the object / can face the camera; outside the UIModule registry                                                                                                                                                                                             |
 | `IUIPanel`                             | Engine    | Panel contract: lifecycle `Initialize → Show(payload) → Hide → DestroyPanel`; properties `Layer` / `DestroyOnHide` / `IsOpen`                                                                                                                                                                                                                                      |
 | `AesirBasePanel`                       | Component | Abstract panel base: virtual `OnInit` / `OnShow` / `OnHide` / `OnClose`, serialized fields `layer` / `destroyOnHide`, convenience `HideSelf()`                                                                                                                                                                                                                     |
@@ -249,6 +249,23 @@ own visibility. Mask clicks are wired automatically through the Button and call 
 virtual — by default `closeOnMaskClick` (default false) decides whether the window closes. Windows without a
 `Mask` child (e.g. opaque fullscreen loading pages) simply do not participate in masking.
 
+For scene transitions and loading screens, close the old UI in one batch while retaining the types needed for this call:
+
+```csharp
+var hidden = UIModule.HideAll(typeof(LoadingPanel));
+var closed = UIModule.CloseAll(typeof(LoadingWindow));
+
+var module = UIModule.Instance;
+var panels = module.RegisteredPanels;         // independent read-only snapshots
+var windows = module.RegisteredWindows;
+var prefabs = module.RegisteredPrefabs;
+var paths = module.PrefabSourcePaths;
+```
+
+The instance-side names are `HideAllPanels` / `CloseAllWindows`. Whitelists accept base classes and interfaces; the return value counts only open instances actually closed. A batch snapshots type-instance pairs, so replacements created by lifecycle callbacks are not closed by mistake. Window masks are settled once for the batch. Static batch calls return 0 without creating hosts when no module exists.
+
+Read-only state also covers `AssetLoader`, `Root`, `DontDestroyOnLoadEnabled`, `HasInstance`, `TryGetExisting`, and complete Get/TryGet queries. Registry collections are snapshots rather than internal dictionaries: callers cannot cast them back and mutate module state, and later UI callbacks cannot invalidate an enumeration. Snapshot reads allocate O(n) and are intended for diagnostics/scene-transition cold paths; use Get/TryGet for per-frame single-instance access. See the [UI module guide](./Documentation~/ui-module.md).
+
 **Panel vs. Window**: for persistent HUDs and co-existing non-modal info/list panels, use **Panel** (shared
 layer Canvas, batching-friendly; the default form for most projects); for modal popups, fullscreen flow pages
 (settings / pause / results / loading), and overlays needing independent sorting or render isolation, use
@@ -278,7 +295,9 @@ See [Documentation~/ui-module.md](./Documentation~/ui-module.md#世界空间-ui-
 
 ```
 Runtime/UI/                        # joins the core runtime assembly (layer-root anchor)
-├── UIModule.cs                    # UI manager singleton (panel/window registries + mask scheduling)
+├── UIModule.cs                    # UI manager shared core (singleton, prefabs, loader)
+├── UIModule.Panel.cs              # Panel registry, lifecycle, batch close and read-only snapshots
+├── UIModule.Window.cs             # Window registry, lifecycle, batch close and mask scheduling
 ├── UIRoot.cs                      # UI root node (preset/custom layers + world-space Canvas creation entry/config)
 ├── IUIPanel.cs                    # Panel contract
 ├── AesirBasePanel.cs              # Panel base class

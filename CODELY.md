@@ -227,8 +227,10 @@ public class HUDContext : AbstractContext<HUDContext>
 
 ### UI 模块（`Runtime/UI`）
 
-- **`UIModule`** — `AesirMonoBehaviour` 单例（`dontDestroyOnLoad` 序列化字段控制 DDOL），管理面板与窗口生命周期。
-  - 静态门面：`Show<T>` / `Hide<T>` / `Get<T>` / `Prewarm<T>` / `RegisterPrefab<T>` / `ContainPrefab<T>`；窗口：`Open<T>` / `Close<T>` / `GetWindow<T>` / `PrewarmWindow<T>` / `RegisterWindowPrefab<T>` / `ContainWindowPrefab<T>`。实例侧为长名（`ShowPanel` / `OpenWindow` …）。
+- **`UIModule`** — `AesirMonoBehaviour` 单例（`dontDestroyOnLoad` 序列化字段控制 DDOL），按共享核心 / Panel / Window 拆为 `UIModule.cs`、`UIModule.Panel.cs`、`UIModule.Window.cs` 三个 partial 文件；原主文件 GUID 不可改。
+  - 静态门面：`Show<T>` / `Hide<T>` / `HideAll` / `Get<T>` / `Prewarm<T>` / `RegisterPrefab<T>` / `ContainPrefab<T>`；窗口：`Open<T>` / `Close<T>` / `CloseAll` / `GetWindow<T>` / `PrewarmWindow<T>` / `RegisterWindowPrefab<T>` / `ContainWindowPrefab<T>`。实例侧为长名（`ShowPanel` / `HideAllPanels` / `OpenWindow` / `CloseAllWindows` …）。
+  - 批量关闭支持调用级类型/基类/接口白名单与实际关闭计数，采用“类型 + 实例”调用时快照防重入误关；无模块时静态入口返回 0 且不创建宿主。窗口蒙版整批结算，生命周期异常 fail-fast 且窗口 finally 收尾。
+  - 只读状态：`RegisteredPanels` / `RegisteredWindows` / `RegisteredPrefabs` / `PrefabSourcePaths` / `AssetLoader` / `Root` / `DontDestroyOnLoadEnabled` / `HasInstance` / `TryGetExisting` 及完整 Get/TryGet。注册表集合返回独立 `ReadOnlyDictionary` 快照，防止强转写回与枚举期间字典修改；O(n) 冷路径，逐帧单实例读取用 Get/TryGet。
 - **`IUIPanel`** — `Initialize → Show(payload) → Hide → DestroyPanel`；`Layer`（`int sortingOrder`）、`DestroyOnHide`、`IsOpen`。
   - `AesirBasePanel` / `AesirBasePanelView<T>` / `AesirBasePanelViewController<T>`；面板实例化到 `UIRoot` 预设或自定义层 Canvas 下。
 - **Canvas 根窗口形态** — `IUIWindow`：`OnInit → OnShow → OnHide → OnClose`；`AesirBaseWindow` / `AesirBaseWindowView<T>` / `AesirBaseWindowViewController<T>`；预制体根节点自带 Canvas，直接挂 `UIRoot` 下，不经面板层层级；`sortingOrder` 为单一真源（默认 2000）；预制体约定 `Mask` + `Content` 子物体；`CloseSelf()` 为窗口既有的自关闭入口。
