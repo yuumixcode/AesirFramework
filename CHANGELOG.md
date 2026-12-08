@@ -11,7 +11,7 @@
 
 ### Fixed
 
-- **面板 Inspector 的 UI 层下拉无法输入自定义整数 sortingOrder（Issue #6）** — `AesirBasePanelAttributeProcessor` 只注入 `ValueDropdownAttribute`，Odin 会用宽下拉替换整数抽屉，Inspector 里只能从 100 / 200 / 300 / 400 四个预设中选：运行时明明支持任意整数层（`UIRoot.EnsureLayer(int)`），面板 Inspector 却填不进 450 这类自定义值，与 0.38.0 的自定义层能力承诺和文档口径不一致。现给下拉加 `AppendNextDrawer`——宽下拉收成一个小按钮，右侧保留可编辑的整数抽屉，两者同步同一字段，预设选择与手工键入互不影响；并补 Inspector 提示说明自定义区间 401–999。Runtime 零 Odin 依赖的边界不变，`UIRoot` 与序列化字段无改动。配套 EditMode 回归用例 `AesirBasePanelAttributeProcessorTests`（断言注入的 `ValueDropdownAttribute.AppendNextDrawer` 为 true，并经 Odin 属性树校验实际属性与提示文案）。
+- **面板 Inspector 的 UI 层下拉无法输入自定义整数 sortingOrder（Issue #6）** — `AesirBasePanelAttributeProcessor` 只注入 `ValueDropdownAttribute`，Odin 会用宽下拉替换整数抽屉，Inspector 里只能从 100 / 200 / 300 / 400 四个预设中选：运行时明明支持任意整数层（`UIRoot.EnsureLayer(int)`），面板 Inspector 却填不进 450 这类自定义值，与 0.38.0 的自定义层能力承诺和文档口径不一致。现给下拉加 `AppendNextDrawer`——宽下拉收成一个小按钮，右侧保留可编辑的整数抽屉，两者同步同一字段，预设选择与手工键入互不影响；并补 Inspector 提示说明自定义区间 401–999。运行时行为零变更（`AesirBasePanel.layer` 仅补 Tooltip 文案），Runtime 零 Odin 依赖的边界不变，`UIRoot` 与序列化字段无改动。配套 EditMode 回归用例 `AesirBasePanelAttributeProcessorTests`（断言注入的 `ValueDropdownAttribute.AppendNextDrawer` 为 true，并经 Odin 属性树校验实际属性与提示文案）。
 
 ## [0.38.0] - 2026-12-08
 
