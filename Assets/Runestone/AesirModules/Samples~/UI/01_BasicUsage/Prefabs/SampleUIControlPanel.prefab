@@ -182,7 +182,7 @@ MonoBehaviour:
     PrefabModificationsReferencedUnityObjects: []
     PrefabModifications: []
     SerializationNodes: []
-  layer: 1
+  layer: 200
   destroyOnHide: 1
   settingButton: {fileID: 7288868709204938166}
   stackedButton: {fileID: 6942720254623335369}

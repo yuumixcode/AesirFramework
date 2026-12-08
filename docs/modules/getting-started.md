@@ -14,7 +14,7 @@
 
 ### 1. 创建 UIRoot
 
-菜单 `GameObject → Aesir Modules → Create UIRoot`,一键构建四层 Canvas(Background / Normal / Popup / Top)+ UICamera + EventSystem。层 Canvas / UICamera / EventSystem 为序列化引用持久化,构建后可自由调整。
+菜单 `GameObject → Aesir Modules → Create UIRoot`,一键构建四个预设 Canvas 层(Background / Normal / Popup / Top)+ UICamera + EventSystem;面板也可声明自定义整数层并由 Show 自动创建。层 Canvas / UICamera / EventSystem 为序列化引用持久化,构建后可自由调整。
 
 ### 2. 编写面板脚本
 

@@ -25,17 +25,11 @@ UI 面板契约。生命周期：Initialize → Show → Hide → DestroyPanel�
 
 | 名称 | 描述 |
 | :--- | :--- |
-| [`Layer`](#property-layer) | — |
 | [`DestroyOnHide`](#property-destroyonhide) | — |
 | [`IsOpen`](#property-isopen) | — |
+| [`Layer`](#property-layer) | — |
 
 </div>
-
-### Layer {#property-layer}
-
-``` csharp
-public UILayer Layer { get; }
-```
 
 ### DestroyOnHide {#property-destroyonhide}
 
@@ -47,6 +41,12 @@ public bool DestroyOnHide { get; }
 
 ``` csharp
 public bool IsOpen { get; }
+```
+
+### Layer {#property-layer}
+
+``` csharp
+public int Layer { get; }
 ```
 
 ## 方法

@@ -1,11 +1,11 @@
 ---
 name: aesir-ui
-description: Aesir Modules UI 框架（UIModule / UIRoot）编码指南。用 Aesir 做 UI 界面时使用——Panel 与 Window 选型、生命周期、蒙版单遮与叠遮、世界空间血条。触发词：UIModule、UIRoot、AesirBasePanel、AesirBaseWindow、WorldSpaceUICanvas、面板、弹窗、蒙版、四层 Canvas、血条、名字牌、加个开始界面/暂停界面/设置面板。
+description: Aesir Modules UI 框架（UIModule / UIRoot）编码指南。用 Aesir 做 UI 界面时使用——Panel 与 Window 选型、生命周期、蒙版单遮与叠遮、世界空间血条。触发词：UIModule、UIRoot、AesirBasePanel、AesirBaseWindow、WorldSpaceUICanvas、面板、弹窗、蒙版、自定义整数 Canvas 层、血条、名字牌、加个开始界面/暂停界面/设置面板。
 ---
 
 # Aesir UI 模块（UIModule + UIRoot）
 
-RAM 的界面框架：**单门面 + 多注册表**——`UIModule` 管生命周期，`UIRoot` 管四层 Canvas 层级。两种并列形态：**Panel**（默认，共享层 Canvas）与 **Window**（自带 Canvas，模态/全屏）。第三种形态 **WorldSpaceUICanvas** 只做世界空间渲染根，不进注册表。
+RAM 的界面框架：**单门面 + 多注册表**——`UIModule` 管生命周期，`UIRoot` 管预设与自定义整数 Canvas 层。两种并列形态：**Panel**（默认，共享层 Canvas）与 **Window**（自带 Canvas，模态/全屏）。第三种形态 **WorldSpaceUICanvas** 只做世界空间渲染根，不进注册表。
 
 > 前置：本包依赖 Aesir Architecture（RAA）。Context / Model / Controller 的组织方式默认按 **Quick 档**，见 `aesir-framework` Skill；本 Skill 只管 UI 本身。
 >
@@ -19,7 +19,7 @@ RAM 的界面框架：**单门面 + 多注册表**——`UIModule` 管生命周�
 | 模态弹窗、设置/暂停/结算/加载全屏页、需要独立 sortingOrder 或挡输入 | **Window** |
 | 头顶血条、名字牌、交互提示，随世界物体移动 | **WorldSpaceUICanvas**（无 Show/Hide 生命周期） |
 
-一个项目通常只选一种主形态；两者 API 与生命周期对称，混用成立（窗口恒在面板之上）。
+一个项目通常只选一种主形态；两者 API 与生命周期对称，混用成立。
 
 ## Panel：默认路径
 
@@ -50,7 +50,7 @@ ResolvePrefab → InstantiateInactive（不触发 Awake/OnEnable）
 
 因此 **`OnInit` 取代了 Awake 的初始化角色**：需要在 OnEnable 里安全访问的引用，都应在 `OnInit` 里就绪。
 
-- 层级：`UILayer` 四层固定（Background 100 / Normal 200 / Popup 300 / Top 400），层序硬编码，**加层要改框架源码**。
+- 层级：`UILayers` 提供四个预设常量（100 / 200 / 300 / 400），面板 `layer` 可填任意整数（推荐 401–999）；Show / Prewarm 自动调用 `UIRoot.EnsureLayer(int)` 建层，无需注册。旧版先运行一次 `Tools/Aesir/Modules/Migrate UI Layers to Sorting Orders` 再写自定义层。
 - 面板基类家族：`AesirBasePanel`、`AesirBasePanelView<T>`（MVP）、`AesirBasePanelViewController<T>`（MVC）。
 - 注册表以**实例实际类型**为键：注册 `<Base>` 但预制体挂 `<Derived>` 时，用基类再 Show 会被报错拒绝，Hide/Get 只警告返回 null。**注册、显示、关闭、获取统一用同一类型**。
 
@@ -72,11 +72,9 @@ UIModule.PrewarmWindow<SettingWindow>("UI/SettingWindow");
 // 场景切换/Loading：批量收起旧 UI，保留本次白名单；返回实际关闭数
 var hidden = UIModule.HideAll(typeof(LoadingPanel));
 var closed = UIModule.CloseAll(typeof(LoadingWindow));
-var panelSnapshot = UIModule.Instance.RegisteredPanels;   // 独立只读快照
-var windowSnapshot = UIModule.Instance.RegisteredWindows;
 ```
 
-- `sortingOrder` 由窗口自身 `[SerializeField] int sortingOrder = 500` 声明并应用到根 Canvas，**恒在面板四层（≤400）之上**；同值时后开者居上。
+- `sortingOrder` 由窗口自身 `[SerializeField] int sortingOrder = 2000` 声明并应用到根 Canvas，默认高于面板推荐自定义区间；同值时后开者居上。
 - 挂载时框架统一接线：挂 UIRoot 直下 → 应用 `UICanvasConfigSO`（渲染模式 / CanvasScaler / GraphicRaycaster）→ 接线 UICamera → 应用 sortingOrder → 递归设 UI 层。**根节点缺 Canvas 直接报错中止**，不会留半挂载实例。
 - 命名必须 `XxxWindow`，不要 `XxxCanvas`（会被误读为 `UnityEngine.Canvas` 派生类）。
 - 蒙版是每个窗口预制体内的 `Mask` 子物体，由 `UIModuleConfigSO.maskMode` 统一调度：**单遮（默认）**只让最高层窗口的蒙版生效，**叠遮**逐层叠加。点击走虚方法 `OnMaskClicked()`，默认按 `closeOnMaskClick`（默认 false）关闭，子类可覆写。
@@ -86,7 +84,7 @@ var windowSnapshot = UIModule.Instance.RegisteredWindows;
 
 ## 世界空间 UI（血条 / 名字牌）
 
-组件 `WorldSpaceUICanvas`（Add Component → Aesir Modules → UI）或运行时 `UIRoot.Instance.CreateWorldSpaceCanvas(target, name)`。`Awake` 自动补齐 Canvas(WorldSpace) + RectTransform + CanvasScaler + GraphicRaycaster，子树归 UI 层；`sortingOrder` 默认 **450**（面板 ≤400 与窗口 ≥500 之间）。跟随/偏移/朝向每帧读取即时生效，但**配置与 sortingOrder 属接线期参数——改完要再调 `Build()`**。它不进 UIModule 注册表、不参与蒙版调度。
+组件 `WorldSpaceUICanvas`（Add Component → Aesir Modules → UI）或运行时 `UIRoot.Instance.CreateWorldSpaceCanvas(target, name)`。`Awake` 自动补齐 Canvas(WorldSpace) + RectTransform + CanvasScaler + GraphicRaycaster，子树归 UI 层；`sortingOrder` 默认 **1000**（高于面板推荐自定义区间 401–999，低于窗口默认 2000）。跟随/偏移/朝向每帧读取即时生效，但**配置与 sortingOrder 属接线期参数——改完要再调 `Build()`**。它不进 UIModule 注册表、不参与蒙版调度。
 
 两种创建方式、配置优先级链与接线期参数清单见 [references/world-space-ui.md](references/world-space-ui.md)。
 
@@ -97,7 +95,7 @@ var windowSnapshot = UIModule.Instance.RegisteredWindows;
 | # | 触发 | 后果 |
 |---|---|---|
 | 1 | 解绑只写在 `OnClose` | 切场景或外部 Destroy 时**订阅泄漏**（只有 OnDestroy 必调） |
-| 2 | 手调层 Canvas 的 sortingOrder | **无效**，Awake/Build 强制覆盖回 100/200/300/400 |
+| 2 | 只手调层 Canvas 的 sortingOrder | Build 会恢复层条目声明值；应改面板 `layer` 或经 `EnsureLayer` 建目标层 |
 | 3 | 注册用基类、预制体挂派生类 | 重复 Show **报错**；Hide/Get 只 Warning 返回 null |
 | 4 | 路径当 payload 传 `Show<T>("UI/X")` | 被 payload 吞掉，报"未注册且未提供 path"**不揭示真因** |
 | 5 | 主相机没排除 UI 层(5) | UI **重复渲染** |
@@ -117,7 +115,7 @@ DDOL 分类表与数据留存注意点见 [references/ui-scene-ddol.md](referenc
 
 ## 设计边界（不要尝试）
 
-无面板/窗口导航栈与返回、无 SmartShowHide 伪隐藏、无异步加载接口、无 per-panel Canvas（同层多面板共享层 Canvas——需要独立 Canvas/独立排序/蒙版挡输入就升格为 Window）、面板不提供蒙版、世界空间 UI 不进注册表且不参与蒙版调度。层级体系封闭；UI 虚拟列表与滚动复用不做。
+无面板/窗口导航栈与返回、无 SmartShowHide 伪隐藏、无异步加载接口、无 per-panel Canvas（同层多面板共享层 Canvas——需要独立 Canvas/独立排序/蒙版挡输入就升格为 Window）、面板不提供蒙版、世界空间 UI 不进注册表且不参与蒙版调度。不提供层注销 API；UI 虚拟列表与滚动复用不做。
 
 ## 详情与示例
 

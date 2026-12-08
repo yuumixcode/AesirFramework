@@ -104,7 +104,7 @@ namespace Runestone.AesirModules.Tests.Editor.UI
 
             Assert.IsNotNull(component.Canvas);
             Assert.AreEqual(RenderMode.WorldSpace, component.Canvas.renderMode);
-            Assert.AreEqual(450, component.Canvas.sortingOrder);
+            Assert.AreEqual(1000, component.Canvas.sortingOrder);
             Assert.AreEqual(5, go.layer);
             Assert.IsNotNull(go.GetComponent<CanvasScaler>());
             Assert.IsNotNull(go.GetComponent<GraphicRaycaster>());

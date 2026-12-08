@@ -148,7 +148,8 @@ public static UIRoot Instance { get; }
 
 | 名称 | 描述 |
 | :--- | :--- |
-| [`GetLayerRoot(UILayer)`](#method-getlayerroot-uilayer) | 获取指定层级的根 Transform。层 Canvas 引用缺失（子物体被删除或引用丢失）时记录错误并返回 null； 子物体被重命名不受影响（引用与名称解耦）。 |
+| [`EnsureLayer(int)`](#method-ensurelayer-int) | 确保指定 sortingOrder 的层 Canvas 存在并完成接线。重复调用返回同一层，不重复创建物体。 |
+| [`GetLayerRoot(int)`](#method-getlayerroot-int) | 获取指定 sortingOrder 的层根 Transform。层 Canvas 引用缺失时记录错误并返回 null； 需要自动创建或修复层时使用 EnsureLayer。 |
 | [`CreateWorldSpaceCanvas(Transform, string, UICanvasConfigSO)`](#method-createworldspacecanvas-transform-string-uicanvasconfigso) | 运行时创建一个挂在 worldTarget 下的世界空间 UI Canvas 预设。 在目标物体下新建子节点并挂 WorldSpaceUICanvas——Canvas 随目标的世界变换移动。 需要相对目标的偏移或面向相机时，取返回组件设置 PositionOffset / FaceCamera（或手动调用 Build 重建）。  本方法与 Build 走同一套配置路径：优先使用显式传入的 config， 其次 UIRoot 的 WorldSpaceCanvasConfig，最后内存默认世界空间预设。 |
 | [`Build()`](#method-build) | 构建 UI 层级结构。幂等调用：引用非空的物体直接跳过（子物体重命名不受影响）， 引用缺失时按约定名回收旧版已搭建的子物体，不会重复创建。 与运行时 Initialize 走同一套配置路径： 优先应用 Inspector 已序列化的 uiCanvasConfigSO，未设置时使用静态缓存的默认配置。 |
 | [`CreateAndLoadCanvasConfigAsset()`](#method-createandloadcanvasconfigasset) | Inspector 按钮（Odin）：确保默认资产存在并加载到 [UIRoot]（幂等）。 |
@@ -231,12 +232,16 @@ public static UIRoot Instance { get; }
 
 </div>
 
-### GetLayerRoot(UILayer) {#method-getlayerroot-uilayer}
+### EnsureLayer(int) {#method-ensurelayer-int}
 
-获取指定层级的根 Transform。层 Canvas 引用缺失（子物体被删除或引用丢失）时记录错误并返回 null； 子物体被重命名不受影响（引用与名称解耦）。
+确保指定 sortingOrder 的层 Canvas 存在并完成接线。重复调用返回同一层，不重复创建物体。
+
+**备注**
+
+新建层复用统一 Canvas 配置，指定 UI 相机并递归归入 GameObject 的 UI 层； 已序列化的动态层在后续 Build 中保留。
 
 ``` csharp
-public Transform GetLayerRoot(UILayer layer)
+public Transform EnsureLayer(int sortingOrder)
 ```
 
 **参数**
@@ -245,7 +250,35 @@ public Transform GetLayerRoot(UILayer layer)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `layer` | `UILayer` | — |
+| `sortingOrder` | `int` | — |
+
+</div>
+
+**返回值**
+
+<div class="api-returns-table" markdown="1">
+
+| 类型 | 说明 |
+| :--- | :--- |
+| `Transform` | — |
+
+</div>
+
+### GetLayerRoot(int) {#method-getlayerroot-int}
+
+获取指定 sortingOrder 的层根 Transform。层 Canvas 引用缺失时记录错误并返回 null； 需要自动创建或修复层时使用 EnsureLayer。
+
+``` csharp
+public Transform GetLayerRoot(int sortingOrder)
+```
+
+**参数**
+
+<div class="api-params-table" markdown="1">
+
+| 名称 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `sortingOrder` | `int` | — |
 
 </div>
 

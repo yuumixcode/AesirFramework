@@ -18,7 +18,7 @@ public interface IUIWindow
 ```
 
 Canvas 根 UI 窗口契约。生命周期：Initialize → Show → Hide → DestroyWindow，与 IUIPanel 平行。
-窗口预制体根节点自带 Canvas（独立渲染根）， 由 UIModule 实例化后直接挂载到 UIRoot 下（不经四层 Canvas）， 排序按 SortingOrder 自治（默认基准 500，恒在全部面板层之上）。
+窗口预制体根节点自带 Canvas（独立渲染根）， 由 UIModule 实例化后直接挂载到 UIRoot 下（不经面板层 Canvas）， 排序按 SortingOrder 自治（默认基准 2000，高于面板推荐自定义区间）。
 
 **备注**
 

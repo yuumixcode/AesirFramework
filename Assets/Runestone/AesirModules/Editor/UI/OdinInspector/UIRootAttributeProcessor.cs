@@ -38,7 +38,7 @@ namespace Runestone.AesirModules.Editor.OdinInspector
 
                 case UIRoot.UICanvasConfigFieldName:
                     attributes.Add(new TitleAttribute("预设 Canvas 配置 [Screen Space Canvas]",
-                        "此配置文件将应用到所有预设 Canvas 层与窗口根 Canvas，如果未设置则使用默认配置"));
+                        "此配置文件将应用到所有面板层 Canvas 与窗口根 Canvas，如果未设置则使用默认配置"));
                     attributes.Add(new HideLabelAttribute());
                     attributes.Add(new InlineEditorAttribute(InlineEditorObjectFieldModes.Hidden));
                     break;

@@ -20,7 +20,7 @@
 | 子包 | 用途 | 包名 | 版本 |
 |---|---|---|---|
 | **Aesir Architecture** | 渐进式 MVC 架构（能力接口组合、Command/Query、PlayerLoop 生命周期、响应式属性） | `cn.runestone.aesir.architecture` | `0.37.0` |
-| **Aesir Modules** | UI 框架（单门面多注册表、四层 Canvas、面板生命周期、Canvas 根窗口与蒙版）+ 事件模块 + 音频管理 + 场景管理工具 + 脚本文档生成工具（需 Odin） | `cn.runestone.aesir.modules` | `0.37.0` |
+| **Aesir Modules** | UI 框架（单门面多注册表、预设与自定义整数 Canvas 层、面板生命周期、Canvas 根窗口与蒙版）+ 事件模块 + 音频管理 + 场景管理工具 + 脚本文档生成工具（需 Odin） | `cn.runestone.aesir.modules` | `0.37.0` |
 
 > 📝 **命名空间**：所有子包统一使用 `Runestone.*` 命名空间（品牌名"符文石"）。
 
@@ -83,9 +83,9 @@ RAA 最鲜明的特征是**按档位渐进**——从最少概念跑通闭环，
 ### UI 框架
 
 - **`UIModule`（单门面 + 多注册表单例，无子 Manager 分层）** — 静态快捷 API：`UIModule.Show<T>()` / `Hide<T>()` / `Get<T>()` / `Prewarm<T>()` / `RegisterPrefab<T>()`；面板状态机为 激活 → 停用缓存 → 销毁
-- **`UIRoot` 四层 Canvas 层级** — 一键构建 Background / Normal / Popup / Top 分层 Canvas + UICamera + EventSystem（`GameObject → Aesir Modules → Create UIRoot`），层级 Canvas 序列化引用持久化
+- **`UIRoot` 预设与自定义 Canvas 层** — 一键构建 Background / Normal / Popup / Top 分层 Canvas + UICamera + EventSystem；面板层直接使用整数 sortingOrder，`EnsureLayer` 或 `Show` 可自动创建自定义层，层级 Canvas 序列化引用持久化
 - **面板生命周期** — `IUIPanel` 契约 `Initialize → Show(payload) → Hide → DestroyPanel`；`AesirBasePanel` 提供虚方法 `OnInit` / `OnShow` / `OnHide` / `OnClose`；`DestroyOnHide` 决定隐藏时销毁还是缓存复用
-- **窗口（Canvas 根 UI）与蒙版** — 与面板并列的第二种形态：`AesirBaseWindow` 家族预制体根节点自带 Canvas、直接挂载于 UIRoot、默认 `sortingOrder` 500 恒在面板四层之上；静态 API `UIModule.Open<T>()` / `Close<T>()` / `GetWindow<T>()`；预制体 `Mask` 子物体为蒙版（`UIMaskMode` 单遮/叠遮统一调度、点击蒙版可关闭）；模态弹窗、全屏流转页推荐窗口形态，常驻 HUD 与非模态面板推荐面板形态（选型对比见包内文档）
+- **窗口（Canvas 根 UI）与蒙版** — 与面板并列的第二种形态：`AesirBaseWindow` 家族预制体根节点自带 Canvas、直接挂载于 UIRoot、默认 `sortingOrder` 2000 高于面板推荐自定义区间；静态 API `UIModule.Open<T>()` / `Close<T>()` / `GetWindow<T>()`；预制体 `Mask` 子物体为蒙版（`UIMaskMode` 单遮/叠遮统一调度、点击蒙版可关闭）；模态弹窗、全屏流转页推荐窗口形态，常驻 HUD 与非模态面板推荐面板形态（选型对比见包内文档）
 - **世界空间 UI Canvas 预设** — `WorldSpaceUICanvas` 组件挂在场景物体上即获得 `RenderMode.WorldSpace` 渲染根，随世界对象移动 / 可面向相机（血条、名字牌、交互提示）；`UIRoot.CreateWorldSpaceCanvas(target)` 运行时创建，配置走独立链（`UIRoot.WorldSpaceCanvasConfig`），不进 UIModule 注册表
 - **可插拔资源加载** — 默认 `ResourcesUILoader`（Resources 目录），实现 `IUIAssetLoader` 即可替换为 Addressables 等
 - **预热** — `Prewarm<T>()` 逐帧预实例化，`PrewarmAll()` 分摊首次打开的实例化卡顿
@@ -238,7 +238,7 @@ UIModule.Show<MainMenuPanel>();
 UIModule.Show<ConfirmDialogPanel, ConfirmData>(new ConfirmData { message = "确定？" });
 ```
 
-UI 框架提供单门面 + 多注册表单例、四层 Canvas 层级（`UILayer`）、面板生命周期（激活 → 停用缓存 → 销毁）与可插拔资源加载器（默认 Resources，可换 Addressables）。
+UI 框架提供单门面 + 多注册表单例、四个预设层与任意整数自定义层（`UILayers` + `UIRoot.EnsureLayer`）、面板生命周期（激活 → 停用缓存 → 销毁）与可插拔资源加载器（默认 Resources，可换 Addressables）。
 
 完整指南见 [`Assets/Runestone/AesirModules/README.md`](./Assets/Runestone/AesirModules/README.md)（中文）/ [`README_EN.md`](./Assets/Runestone/AesirModules/README_EN.md)（English）。
 

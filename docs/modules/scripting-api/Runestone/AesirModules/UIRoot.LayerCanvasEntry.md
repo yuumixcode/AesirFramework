@@ -28,14 +28,14 @@ private struct UIRoot.LayerCanvasEntry : System.ValueType
 
 | 名称 | 描述 |
 | :--- | :--- |
-| [`UIRoot.LayerCanvasEntry(UILayer, Canvas)`](#constructor-uiroot-layercanvasentry-uilayer-canvas) | — |
+| [`UIRoot.LayerCanvasEntry(int, Canvas)`](#constructor-uiroot-layercanvasentry-int-canvas) | — |
 
 </div>
 
-### UIRoot.LayerCanvasEntry(UILayer, Canvas) {#constructor-uiroot-layercanvasentry-uilayer-canvas}
+### UIRoot.LayerCanvasEntry(int, Canvas) {#constructor-uiroot-layercanvasentry-int-canvas}
 
 ``` csharp
-public UIRoot.LayerCanvasEntry(UILayer layer, Canvas canvas)
+public UIRoot.LayerCanvasEntry(int layer, Canvas canvas)
 ```
 
 **参数**
@@ -44,7 +44,7 @@ public UIRoot.LayerCanvasEntry(UILayer layer, Canvas canvas)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `layer` | `UILayer` | — |
+| `layer` | `int` | — |
 | `canvas` | `Canvas` | — |
 
 </div>

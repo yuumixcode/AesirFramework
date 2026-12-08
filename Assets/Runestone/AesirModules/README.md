@@ -15,7 +15,7 @@ Aesir Architecture (RAA) 的功能模块包。当前提供 UI 框架（单门面
 
 | 模块               | 状态              | 说明                                                                                                                                                                                                                                                                                                         |
 |--------------------|-------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| UI                 | 已实现            | `UIModule` 单例（Panel/Window partial 门面 + 多注册表）+ 四层 Canvas + 面板/窗口生命周期 + 批量关闭白名单 + 完整只读状态快照 + 蒙版单遮/叠遮 + 可插拔资源加载 |
+| UI                 | 已实现            | `UIModule` 单例（Panel/Window partial 门面 + 多注册表）+ `UIRoot` 预设与自定义整数 Canvas 层 + 面板/窗口生命周期 + 批量关闭白名单 + 完整只读状态快照 + 蒙版单遮/叠遮 + 可插拔资源加载 |
 | Event              | 已实现            | `EventModule` Script 订阅（句柄精确退订）+ 4 档优先级稳定排序 + 快照与重入安全分发 + 委托直调无反射 + 订阅者过滤器（精确投递）+ 死引用清理 + SO 资产化 + 取消传播 + 公开诊断 API（`AesirEventDiagnostics`）+ Monitor/Log/Tester 三个调试窗口（UI Toolkit / Odin 双轨）                                       |
 | Audio              | 已实现            | `AudioModule` 单例（2D 音频极简门面）+ SFX 独占音源轮询 + BGM 淡入淡出 + 三通道音量/静音持久化                                                                                                                                                                                                               |
 | Scene              | 已实现            | `SceneModule` 静态门面（加载/叠加/卸载/激活场景切换 + 场景事件广播，直接 `SceneModule.xxx` 调用）+ UniTask 适配程序集（可选，宏自动维护，含 UniTask 时协程实现自动替换为 UniTask 驱动并提供可 await API）+ `SceneAssetWrapper` 可序列化场景引用 + 编辑器工具（BootstrapSceneHelper / Scene Module Settings） |
@@ -111,21 +111,21 @@ Assets 形态的安装副本）。
 | 类型                                   | 层        | 说明                                                                                                                                                                                                                 |
 |----------------------------------------|-----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `UIModule`                             | Component | UI 管理器单例：Panel/Window 分部类、注册/显示/隐藏/预热、批量关闭白名单、完整只读状态与静态快捷 API |
-| `UIRoot`                               | Component | UI 根节点：构建四层 Canvas（Background / Normal / Popup / Top）+ UICamera + EventSystem，应用屏幕空间 Canvas 统一配置；提供世界空间 Canvas 创建入口与配置引用                                                        |
+| `UIRoot`                               | Component | UI 根节点：构建四个预设 Canvas 层（100 / 200 / 300 / 400）+ UICamera + EventSystem；`EnsureLayer(int)` 幂等创建自定义排序层；提供世界空间 Canvas 创建入口与配置引用 |
 | `WorldSpaceUICanvas`                   | Component | 世界空间 UI Canvas 预设组件：挂在场景物体上即获得 `RenderMode.WorldSpace` 渲染根，随世界对象移动 / 可面向相机；不进 UIModule 注册表                                                                                  |
 | `IUIPanel`                             | Engine    | 面板契约：生命周期 `Initialize → Show(payload) → Hide → DestroyPanel`；属性 `Layer` / `DestroyOnHide` / `IsOpen`                                                                                                     |
 | `AesirBasePanel`                       | Component | 面板抽象基类：虚方法 `OnInit` / `OnShow` / `OnHide` / `OnClose`，序列化字段 `layer` / `destroyOnHide`，便捷方法 `HideSelf()`                                                                                         |
 | `AesirBasePanelView<T>`                | Component | MVP 模式面板视图基类：继承 `AesirBasePanel` 并按 Context 类型绑定（`IView`），经 Context 访问 Model / Service                                                                                                        |
 | `AesirBasePanelViewController<T>`      | Component | MVC 模式面板控制器基类：继承 `AesirBasePanel` 并按 Context 类型绑定（`IController`），经 Context 访问 Model / Service 并可执行 Command / Query                                                                       |
 | `IUIWindow`                            | Engine    | Canvas 根窗口契约：生命周期与面板同构（`Initialize → Show(payload) → Hide → DestroyWindow`），属性 `SortingOrder` / `DestroyOnHide` / `IsOpen` + 蒙版调度 `SetMaskVisible`                                           |
-| `AesirBaseWindow`                      | Component | 窗口抽象基类：与 `AesirBasePanel` 同构的生命周期虚方法，序列化字段 `sortingOrder`（默认 500 恒在面板四层之上）/ `destroyOnHide` / `closeOnMaskClick`，蒙版点击虚方法 `OnMaskClicked()`，便捷方法 `CloseSelf()`       |
+| `AesirBaseWindow`                      | Component | 窗口抽象基类：与 `AesirBasePanel` 同构的生命周期虚方法，序列化字段 `sortingOrder`（默认 2000，高于面板推荐自定义区间）/ `destroyOnHide` / `closeOnMaskClick`，蒙版点击虚方法 `OnMaskClicked()`，便捷方法 `CloseSelf()`       |
 | `AesirBaseWindowView<T>`               | Component | MVP 模式窗口视图基类：继承 `AesirBaseWindow` 并按 Context 类型绑定（`IView`）                                                                                                                                        |
 | `AesirBaseWindowViewController<T>`     | Component | MVC 模式窗口控制器基类：继承 `AesirBaseWindow` 并按 Context 类型绑定（`IController`），可执行 Command / Query                                                                                                        |
 | `UIMaskMode`                           | Engine    | 窗口蒙版调度模式：单遮（仅最高层可见窗口的蒙版生效）/ 叠遮（各窗口蒙版独立生效），初始值配置于 `UIModuleConfigSO`、运行时可切换                                                                                      |
 | `IUIAssetLoader` / `ResourcesUILoader` | Engine    | 可插拔资源加载契约与默认实现（Resources 目录）。加载契约为**同步语义**：适用于 Resources、同步缓存等管线；Addressables 等异步管线需自行预加载后同步返回                                                              |
 | `UICanvasConfigSO`                     | Asset     | Canvas 配置资产：`ApplyToCanvas` 配置屏幕空间层 / 窗口根 Canvas，`ApplyToWorldSpaceCanvas` 配置世界空间 Canvas；`CreateWorldSpaceDefault()` 生成世界空间内存预设（可经 Create 菜单创建默认资产）                     |
 | `UIModuleConfigSO`                     | Asset     | UI 模块全局配置资产（单例）：蒙版调度模式等模块级配置，可显式创建于 Resources（`UIModuleConfig/UIModuleConfig`，菜单 `Tools/Aesir/Modules/Create Module Config Assets`），可注册自定义加载器；缺资产时用内存默认配置 |
-| `UILayer`                              | Engine    | 层级枚举：Background / Normal / Popup / Top                                                                                                                                                                          |
+| `UILayers`                             | Engine    | 预设层 sortingOrder 常量：Background 100 / Normal 200 / Popup 300 / Top 400；面板层字段接受任意整数                                                                                                                                                                          |
 
 ### 快速开始
 
@@ -154,6 +154,8 @@ UIModule.Hide<ConfirmDialogPanel>();
 // 预热：预实例化并隐藏，首次 Show 直接复用，避免卡顿
 UIModule.Prewarm<MainMenuPanel>();
 ```
+
+面板的 `layer` 字段就是所属层 Canvas 的 `sortingOrder`。可直接使用 `UILayers.Normal` 等预设常量，或在 Inspector 填自定义整数（推荐 401–999）；`Show` / `Prewarm` 会自动建层，无需注册。也可提前调用 `UIRoot.Instance.EnsureLayer(450)`。从旧版升级时，先执行一次 `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`，再开始使用自定义整数层。
 
 需要自定义资源加载时替换默认加载器：
 
@@ -201,8 +203,8 @@ UIModule.PrewarmWindow<SettingWindow>();
 ```
 
 窗口生命周期与面板完全同构（`AesirBaseWindow` 虚方法 `OnInit / OnShow / OnHide / OnClose` + `CloseSelf()`
-），差异仅在根节点与挂载：窗口预制体**根节点自带 Canvas**（独立渲染根），打开时直接挂到 **UIRoot 下**（不经四层
-Canvas），按声明的 `sortingOrder`（默认 500）排序——恒在面板四层（≤400）之上。预制体内部结构约定：
+），差异仅在根节点与挂载：窗口预制体**根节点自带 Canvas**（独立渲染根），打开时直接挂到 **UIRoot 下**（不经面板层
+Canvas），按声明的 `sortingOrder`（默认 2000）排序——高于面板推荐自定义区间（401–999）。预制体内部结构约定：
 
 ```
 SettingWindow（根：Canvas + CanvasScaler + GraphicRaycaster + 窗口脚本）
@@ -238,7 +240,7 @@ var paths = module.PrefabSourcePaths;
 **Panel 与 Window 的选型**：常驻 HUD、非模态并存的信息/列表面板用 **Panel**（共享层
 Canvas，同图集合批友好，项目默认主形态）；模态弹窗、全屏流转页（设置/暂停/结算/加载）、需要独立排序或渲染隔离的浮层用
 **Window**。两种形态 API
-与生命周期对称，按需混用成立（窗口恒在面板之上）；一个项目通常只选一种主形态。完整对比见 [Documentation~/ui-module.md](./Documentation~/ui-module.md)。
+与生命周期对称，按需混用成立；一个项目通常只选一种主形态。完整对比见 [Documentation~/ui-module.md](./Documentation~/ui-module.md)。
 
 6. 世界空间 UI（血条 / 名字牌 / 交互提示）——需要 Canvas 跟随场景中的世界对象时，使用 `WorldSpaceUICanvas` 预设（
    **第三种并列形态，不进 UIModule 注册表**）：
@@ -265,7 +267,7 @@ Runtime/UI/                        # 汇入核心运行时程序集（层根锚�
 ├── UIModule.cs                    # UI 管理器共享核心（单例、预制体、加载器）
 ├── UIModule.Panel.cs              # Panel 注册表、生命周期、批量关闭与只读快照
 ├── UIModule.Window.cs             # Window 注册表、生命周期、批量关闭与蒙版调度
-├── UIRoot.cs                      # UI 根节点（四层 Canvas 构建 + 世界空间 Canvas 创建入口/配置）
+├── UIRoot.cs                      # UI 根节点（预设/自定义层构建 + 世界空间 Canvas 创建入口/配置）
 ├── IUIPanel.cs                    # 面板契约
 ├── AesirBasePanel.cs              # 面板基类
 ├── AesirBasePanelView.cs          # MVP 面板视图基类（绑定 Context）
@@ -275,7 +277,7 @@ Runtime/UI/                        # 汇入核心运行时程序集（层根锚�
 ├── AesirBaseWindowView.cs         # MVP 窗口视图基类（绑定 Context）
 ├── AesirBaseWindowViewController.cs # MVC 窗口控制器基类（绑定 Context + Command/Query 能力）
 ├── UIMaskMode.cs                  # 蒙版调度模式枚举（单遮/叠遮）
-├── UILayer.cs                     # 层级枚举
+├── UILayers.cs                    # 预设层 sortingOrder 常量
 ├── UICanvasConfigSO.cs            # Canvas 配置资产（屏幕空间 / 世界空间两条应用路径）
 ├── WorldSpaceUICanvas.cs          # 世界空间 UI Canvas 预设组件（跟随 / 朝向 / 接线）
 ├── UIModuleConfigSO.cs            # UI 模块全局配置资产（单例：蒙版模式等，Resources 兜底 + 可注册加载器）
@@ -284,17 +286,18 @@ Runtime/UI/                        # 汇入核心运行时程序集（层根锚�
 Runtime/Integration/InputSystem/   # Input System 输入模块适配（独立可选程序集）
 Editor/UI/                         # 汇入核心编辑器程序集（层根锚点）
 ├── UIModuleMenuItems.cs           # Create UIRoot / Default UICanvasConfig 菜单项
+├── UILayerMigrationMenuItems.cs   # 旧枚举层序列化数据一次性迁移菜单
 ├── UIModuleConfigAssetInitializer.cs # UIModuleConfig 资产显式创建入口（幂等；导入时不自动执行，菜单见 Editor/Common/ModuleConfigAssetsMenuItem.cs）
 └── OdinInspector/                 # Odin AttributeProcessors + Binder 编辑器工具链（经 asmref 汇入仅编辑器 Odin 程序集）
 ```
 
 > **设计边界**：
-> - **层级体系是封闭集** — `UILayer` 固定四层（Background / Normal / Popup / Top），层序基准硬编码为 100 / 200 /
->   300 / 400 且每次 Awake 强制覆盖。新增层级或调整层序需修改框架源码，不提供配置位。四层对教学与中小项目已足够。
+> - **层标识就是 sortingOrder** — 默认构建 Background / Normal / Popup / Top 四个预设层（100 / 200 / 300 / 400）；
+>   面板可声明任意整数层并由 Show / Prewarm 自动创建。401–999 是推荐自定义区间而非硬限制，业务需自行规划与 Window / WorldSpace 的排序关系。
 > - **面板根节点直接挂层 Canvas 下（无独立 Canvas）** — 同层多面板共享层 Canvas：同图集合批友好，代价是同层穿插打断
 >   batch、无 per-panel Canvas / 独立 sortingOrder 配置位。需要独立 Canvas（动画隔离、渲染特效）请在面板预制体内自行添加子
 >   Canvas（不归 UICanvasConfigSO 统一配置管理）；需要独立 Canvas、独立排序或蒙版挡输入的**完整界面**
->   请升格为窗口形态（Canvas 根 UI，恒在面板层之上）。同层内渲染顺序仅由 Show 顺序（`SetAsLastSibling`）决定。
+>   请升格为窗口形态（Canvas 根 UI，默认 sortingOrder 2000）。同层内渲染顺序仅由 Show 顺序（`SetAsLastSibling`）决定。
 > - **世界空间 UI 不进注册表** — `WorldSpaceUICanvas` 只提供随世界对象移动的渲染根，生命周期随宿主场景物体，不经
 >   UIModule 的 Show / Hide / 蒙版调度；需要完整生命周期请按 Panel / Window 形态接入。
 > - **蒙版只服务窗口形态** — 单遮/叠遮调度只作用于窗口的 `Mask` 子物体；面板不提供蒙版，需要遮挡输入的面板应改为窗口。窗口导航栈/返回与

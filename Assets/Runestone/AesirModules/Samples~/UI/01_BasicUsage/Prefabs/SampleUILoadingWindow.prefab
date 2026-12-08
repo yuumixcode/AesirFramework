@@ -216,7 +216,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 0
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 600
+  m_SortingOrder: 2200
   m_TargetDisplay: 0
 --- !u!114 &267357884477413665
 MonoBehaviour:
@@ -279,7 +279,7 @@ MonoBehaviour:
     PrefabModificationsReferencedUnityObjects: []
     PrefabModifications: []
     SerializationNodes: []
-  sortingOrder: 600
+  sortingOrder: 2200
   destroyOnHide: 1
   closeOnMaskClick: 0
   loadingText: {fileID: 6803744950515867828}

@@ -1353,13 +1353,3 @@ public static void RegisterWindowPrefab<T>(GameObject prefab)
 ## Additional Notes
 
 > 首个 `## Additional Notes` 是增量生成文档标识符，请勿修改标题级别和内容！本文档由 [`Script Doc Generator`](https://github.com/yuumixcode/AesirFramework) 辅助生成。
-
-### 批量关闭与只读快照
-
-实例侧 `HideAllPanels` / `CloseAllWindows` 对应静态短门面 `HideAll` / `CloseAll`。它们服务于场景切换、Loading 过场与退出玩法时的“关闭旧 UI、保留指定 Loading UI”需求。白名单支持实际类型、基类和接口；返回实际发起关闭的开放实例数，已隐藏、仅预热、已销毁和豁免实例不计数。无模块时静态入口返回 0，不创建宿主。
-
-批次采用调用时“类型 + 实例”快照，关闭回调中重建的同类型新实例不会被误关。窗口蒙版整批统一结算，生命周期异常 fail-fast 并在 finally 中完成蒙版收尾。
-
-`RegisteredPanels` / `RegisteredWindows` / `RegisteredPrefabs` / `PrefabSourcePaths` 返回独立 `ReadOnlyDictionary` 快照。不能直接暴露内部 `Dictionary`：即使接口声明为 `IReadOnlyDictionary`，调用方仍可强转回可写类型绕过模块修改状态；实时字典在外部枚举期间被 UI 回调修改还会抛 `InvalidOperationException`。快照固定观察时点并隔离写操作，代价是读取时 O(n) 分配；诊断与场景清理适用，逐帧单实例读取应使用 Get/TryGet。
-
-完整使用说明见 [UI 框架](../../../ui.md#batch-close-readonly)。

@@ -11,9 +11,11 @@ namespace Runestone.AesirModules
         internal const string LayerFieldName = nameof(layer);
         internal const string DestroyOnHideFieldName = nameof(destroyOnHide);
 
-        [Tooltip("面板所在的 UI 层级")]
+        internal static int[] GetPresetLayers() => UILayers.Preset;
+
+        [Tooltip("面板所属层 Canvas 的 sortingOrder。显示或预热时自动创建对应层")]
         [SerializeField]
-        UILayer layer = UILayer.Normal;
+        int layer = UILayers.Normal;
 
         [Tooltip("隐藏时是否销毁并回收实例（false 则隐藏复用）")]
         [SerializeField]
@@ -35,9 +37,9 @@ namespace Runestone.AesirModules
         }
 
         /// <summary>
-        /// 面板所在的 UI 层级。
+        /// 面板所属层 Canvas 的 sortingOrder。显示或预热时自动创建对应层。
         /// </summary>
-        public UILayer Layer => layer;
+        public int Layer => layer;
 
         /// <summary>
         /// 隐藏时是否销毁并回收实例。

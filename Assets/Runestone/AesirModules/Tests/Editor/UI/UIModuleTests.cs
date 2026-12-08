@@ -12,7 +12,7 @@ namespace Runestone.AesirModules.Tests.Editor.UI
     /// <summary>
     /// UIModule 面板生命周期状态机的 EditMode 测试：
     /// 三路 Show 状态迁移、Hide 的 DestroyOnHide 双分叉、Prewarm 幂等与复用、
-    /// 以实际类型为键的键语义诊断、外部销毁的注册表反清理、层 Canvas 缺失的中止行为。
+    /// 以实际类型为键的键语义诊断、外部销毁的注册表反清理、层 Canvas 自动创建与修复。
     /// <para>
     /// 单例经 Instance getter 惰性创建（全同步路径，UIRoot 层级经反射驱动 Initialize 构建，
     /// EditMode 中 AddComponent 不触发 Awake）；TearDown 全量销毁创建的 GameObject。
@@ -168,6 +168,13 @@ namespace Runestone.AesirModules.Tests.Editor.UI
         {
             var so = new SerializedObject(panel);
             so.FindProperty("destroyOnHide").boolValue = value;
+            so.ApplyModifiedProperties();
+        }
+
+        static void SetLayer(AesirBasePanel panel, int value)
+        {
+            var so = new SerializedObject(panel);
+            so.FindProperty(AesirBasePanel.LayerFieldName).intValue = value;
             so.ApplyModifiedProperties();
         }
 
@@ -475,36 +482,37 @@ namespace Runestone.AesirModules.Tests.Editor.UI
         }
 
         [Test]
-        public void ShowPanel_MissingLayerCanvas_AbortsAndDoesNotRegister()
+        public void ShowPanel_MissingLayerCanvas_RecreatesLayerAndShows()
         {
             var module = CreateModule();
             TrackUIRoot();
             CreateRegisteredPrefab(module);
-
-            // 删除 Normal 层的 Canvas 子物体，模拟 UIRoot 层级结构性损坏
-            var normalLayer = UIRoot.Instance.GetLayerRoot(UILayer.Normal);
+            var normalLayer = UIRoot.Instance.GetLayerRoot(UILayers.Normal);
             Object.DestroyImmediate(normalLayer.gameObject);
 
-            IUIPanel panel = null;
-            var logs = CaptureLogs(() => panel = module.ShowPanel<TestPanel>());
+            var panel = module.ShowPanel<TestPanel>();
 
-            Assert.IsNull(panel, "层 Canvas 缺失时应中止显示");
-            AssertHasLog(logs, LogType.Error, "UIRoot 缺少 Normal 层的 Canvas", "层缺失应记录结构性错误");
-            AssertHasLog(logs, LogType.Error, "Destroy may not be called from edit mode",
-                "EditMode 中半挂载实例的清理 Destroy 被引擎拒绝属预期行为");
-            Assert.IsTrue(module.GetPanel<TestPanel>() == null, "中止的面板不应残留注册表");
+            Assert.IsNotNull(panel, "层 Canvas 缺失时应自动重建并继续显示");
+            Assert.AreSame(panel, module.GetPanel<TestPanel>(), "自动建层面板应正常注册");
+            Assert.AreEqual(UILayers.Normal, panel.transform.parent.GetComponent<Canvas>().sortingOrder);
+        }
 
-            // EditMode 中 UIModule 的 Destroy 为 no-op，被中止的克隆体悬在世界空间根，
-            // 不在 UIRoot 子树内（TearDown 无法连带销毁），须手动登记清理避免污染打开场景
-            var leftovers = Object.FindObjectsByType<TestPanel>(
-                FindObjectsInactive.Include, FindObjectsSortMode.None);
-            foreach (var leftover in leftovers)
-            {
-                if (leftover != null && !_createdObjects.Contains(leftover.gameObject))
-                {
-                    _createdObjects.Add(leftover.gameObject);
-                }
-            }
+        [Test]
+        public void ShowPanel_ExistingPanelLayerChanged_EnsuresLayerAndReparents()
+        {
+            var module = CreateModule();
+            TrackUIRoot();
+            CreateRegisteredPrefab(module);
+            var panel = module.ShowPanel<TestPanel>();
+            SetDestroyOnHide(panel, false);
+            module.HidePanel<TestPanel>();
+            SetLayer(panel, 450);
+
+            module.ShowPanel<TestPanel>();
+
+            var customLayer = UIRoot.Instance.GetLayerRoot(450);
+            Assert.AreSame(customLayer, panel.transform.parent, "复用面板应按当前 Layer 移到自动创建的自定义层");
+            Assert.AreEqual(450, customLayer.GetComponent<Canvas>().sortingOrder);
         }
 
         #endregion

@@ -7,7 +7,7 @@ namespace Runestone.AesirModules
     /// <summary>
     /// Canvas 根 UI 窗口基类。窗口预制体根节点自带 Canvas（独立渲染根），
     /// 由 <see cref="UIModule" /> 实例化后直接挂载到 UIRoot 下，按 <see cref="SortingOrder" /> 排序，
-    /// 默认恒在全部面板层之上。子类覆写生命周期虚方法，通过 Context 访问 Model/Service。
+    /// 默认高于面板推荐自定义区间。子类覆写生命周期虚方法，通过 Context 访问 Model/Service。
     /// </summary>
     /// <remarks>
     /// 预制体内部结构约定：
@@ -28,9 +28,9 @@ namespace Runestone.AesirModules
         /// <summary>蒙版子物体的约定名（须为根节点的直接子物体）。</summary>
         internal const string MaskChildName = "Mask";
 
-        [Tooltip("窗口根 Canvas 的 sortingOrder。默认 500 恒在面板四层（≤400）之上，多窗口按此值自治排序")]
+        [Tooltip("窗口根 Canvas 的 sortingOrder。默认 2000，高于面板推荐自定义区间（401–999），多窗口按此值自治排序")]
         [SerializeField]
-        int sortingOrder = 500;
+        int sortingOrder = 2000;
 
         [Tooltip("关闭时是否销毁并回收实例（false 则隐藏复用）")]
         [SerializeField]

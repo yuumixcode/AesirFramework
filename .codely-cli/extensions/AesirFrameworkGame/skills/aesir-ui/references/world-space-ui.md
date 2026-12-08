@@ -15,7 +15,7 @@ popup.Billboard = WorldSpaceUICanvas.WorldSpaceBillboardMode.CameraFacingFull; /
 ```
 
 - `Awake` 自动补齐 `Canvas(WorldSpace)` + `RectTransform`（正方形像素网格，避免非等比拉伸）+ `CanvasScaler` + `GraphicRaycaster`，子树归 UI 层。
-- `sortingOrder` 默认 **450**（介于面板 ≤400 与窗口 ≥500 之间）。
+- `sortingOrder` 默认 **1000**（高于面板推荐自定义区间 401–999，低于窗口默认值 2000）。
 - 配置来源优先级：组件上显式配置 → `UIRoot.WorldSpaceCanvasConfig` → 内存默认 `UICanvasConfigSO.CreateWorldSpaceDefault()`。世界空间链与屏幕空间链**互不覆盖**。
 - 跟随目标 / `PositionOffset` / `FaceCamera` / `Billboard` / `FlipFacing` 由 `LateUpdate` 每帧读取，运行时改动即时生效；**配置与 `sortingOrder` 属接线期参数**——换配置需再调 `Build(overrideConfig)`，`sortingOrder` 为序列化字段（`SortingOrder` 属性无 setter），Inspector 改动后同样要 `Build()` 才刷新 Canvas。
 

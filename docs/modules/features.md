@@ -7,14 +7,14 @@
 | 类型 | 说明 |
 |------|------|
 | `UIModule` | UI 管理器单例(共享核心/Panel/Window partial):注册、显示、隐藏、预热、批量关闭白名单与完整只读状态;提供静态快捷 API 全局调用 |
-| `UIRoot` | UI 根节点:构建四层 Canvas(Background / Normal / Popup / Top)+ UICamera + EventSystem,Canvas 统一配置经 `UICanvasConfigSO` |
+| `UIRoot` | UI 根节点:构建四个预设 Canvas 层并支持 `EnsureLayer(int)` 自定义整数层 + UICamera + EventSystem,Canvas 统一配置经 `UICanvasConfigSO` |
 | `IUIPanel` | 面板契约:生命周期 `Initialize → Show(payload) → Hide → DestroyPanel`;属性 `Layer` / `DestroyOnHide` / `IsOpen` |
 | `AesirBasePanel` | 面板基类:虚方法 `OnInit` / `OnShow` / `OnHide` / `OnClose`,便捷方法 `HideSelf()` |
 | `AesirBasePanelView<T>` | MVP 模式面板视图基类:继承 `AesirBasePanel` 并按 Context 类型绑定,经 Context 访问 Model / Service |
 | `AesirBasePanelViewController<T>` | MVC 模式面板控制器基类:继承 `AesirBasePanel` 并按 Context 类型绑定,可执行 Command / Query |
 | `IUIAssetLoader` / `ResourcesUILoader` | 可插拔资源加载契约(同步语义)与默认实现 |
 | `UICanvasConfigSO` | Canvas 统一配置资产(层序基准 100/200/300/400 每次初始化强制覆盖) |
-| `UILayer` | 层级枚举:Background / Normal / Popup / Top |
+| `UILayers` | 预设层 sortingOrder 常量:Background 100 / Normal 200 / Popup 300 / Top 400;支持自定义整数层 |
 
 ### 面板生命周期
 

@@ -6,7 +6,7 @@ namespace Runestone.AesirModules.Samples.UI.BasicUsage
 {
     /// <summary>
     /// 控制面板（Normal 层 Panel 形态）。按钮驱动窗口的打开/关闭与蒙版模式切换，
-    /// 演示 Panel 与 Window（Canvas 根 UI）两种形态的协作：面板常驻 Normal 层，窗口恒在面板之上。
+    /// 演示 Panel 与 Window（Canvas 根 UI）两种形态的协作：面板使用 Normal 与自定义 450 层，窗口默认排序更高。
     /// </summary>
     [AddComponentMenu("")]
     public class SampleUIControlPanel : AesirBasePanel

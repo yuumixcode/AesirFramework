@@ -47,6 +47,7 @@ namespace Runestone.AesirModules
 
         /// <summary>
         /// 打开面板。新面板以停用状态实例化，按挂层 → Initialize → Show 顺序驱动。
+        /// 所属层 Canvas 不存在时自动创建；已注册面板再次显示时也按当前 Layer 确保目标层并重新挂载。
         /// 注册表以实例实际类型为键；以基类操作已注册派生实例时记录错误并拒绝重复实例化。
         /// </summary>
         public IUIPanel ShowPanel(Type panelType, object payload = null, string path = null)
@@ -94,11 +95,7 @@ namespace Runestone.AesirModules
                 return panel;
             }
 
-            var root = _uiRoot.GetLayerRoot(panel.Layer);
-            if (root == null)
-            {
-                return null;
-            }
+            var root = _uiRoot.EnsureLayer(panel.Layer);
 
             var mono = panel as MonoBehaviour;
             if (mono == null)
@@ -383,12 +380,7 @@ namespace Runestone.AesirModules
                 return null;
             }
 
-            var root = _uiRoot.GetLayerRoot(panel.Layer);
-            if (root == null)
-            {
-                Destroy(panelGo);
-                return null;
-            }
+            var root = _uiRoot.EnsureLayer(panel.Layer);
 
             panelGo.transform.SetParent(root, false);
             panelGo.transform.SetAsLastSibling();

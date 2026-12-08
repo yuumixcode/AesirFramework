@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace Runestone.AesirModules.Samples.UI.BasicUsage
 {
     /// <summary>
-    /// 叠加窗口（Canvas 根窗口形态，sortingOrder 550 略高于设置窗口的 500）。
+    /// 叠加窗口（Canvas 根窗口形态，sortingOrder 2100 略高于设置窗口的 2000）。
     /// 与设置窗口同时在场时直观对照单遮（仅叠加窗口持有蒙版）/叠遮（两块蒙版并存）的差异。
     /// </summary>
     [AddComponentMenu("")]

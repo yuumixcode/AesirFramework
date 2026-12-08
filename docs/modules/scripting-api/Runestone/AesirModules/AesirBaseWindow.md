@@ -24,7 +24,7 @@ Runestone.AesirModules.IUIWindow,
 UnityEngine.ISerializationCallbackReceiver
 ```
 
-Canvas 根 UI 窗口基类。窗口预制体根节点自带 Canvas（独立渲染根）， 由 UIModule 实例化后直接挂载到 UIRoot 下，按 SortingOrder 排序， 默认恒在全部面板层之上。子类覆写生命周期虚方法，通过 Context 访问 Model/Service。
+Canvas 根 UI 窗口基类。窗口预制体根节点自带 Canvas（独立渲染根）， 由 UIModule 实例化后直接挂载到 UIRoot 下，按 SortingOrder 排序， 默认高于面板推荐自定义区间。子类覆写生命周期虚方法，通过 Context 访问 Model/Service。
 
 **备注**
 

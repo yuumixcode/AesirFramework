@@ -4,8 +4,8 @@ namespace Runestone.AesirModules
     /// Canvas 根 UI 窗口契约。生命周期：Initialize → Show → Hide → DestroyWindow，与 <see cref="IUIPanel" /> 平行。
     /// <para>
     /// 窗口预制体根节点自带 <see cref="UnityEngine.Canvas" />（独立渲染根），
-    /// 由 <see cref="UIModule" /> 实例化后直接挂载到 UIRoot 下（不经四层 Canvas），
-    /// 排序按 <see cref="SortingOrder" /> 自治（默认基准 500，恒在全部面板层之上）。
+    /// 由 <see cref="UIModule" /> 实例化后直接挂载到 UIRoot 下（不经面板层 Canvas），
+    /// 排序按 <see cref="SortingOrder" /> 自治（默认基准 2000，高于面板推荐自定义区间）。
     /// </para>
     /// </summary>
     /// <remarks>
@@ -15,7 +15,7 @@ namespace Runestone.AesirModules
     public interface IUIWindow
     {
         /// <summary>
-        /// 窗口根 Canvas 的 sortingOrder。默认基准 500，恒在面板四层（100–400）之上；
+        /// 窗口根 Canvas 的 sortingOrder。默认基准 2000，高于面板推荐自定义区间（401–999）；
         /// 多窗口按此值自治排序，同值时以打开顺序（sibling 位置居后）为高。
         /// </summary>
         int SortingOrder { get; }

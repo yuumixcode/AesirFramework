@@ -18,7 +18,7 @@ documentation generator.
 
 | Module             | Status                      | Description                                                                                                                                                                                                                                                                                                                                                                                                         |
 |--------------------|-----------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| UI                 | Implemented                 | `UIModule` singleton (Panel/Window partial facades + multiple registries) + 4-layer Canvas + lifecycles + batch-close whitelists + complete read-only snapshots + single/stacked masks + pluggable asset loading |
+| UI                 | Implemented                 | `UIModule` singleton (Panel/Window partial facades + multiple registries) + `UIRoot` preset and custom integer Canvas layers + lifecycles + batch-close whitelists + complete read-only snapshots + single/stacked masks + pluggable asset loading |
 | Event              | Implemented                 | `EventModule` Script subscription (precise handle unbinding) + 4 priority levels with stable sorting + snapshot/re-entrant-safe dispatch + direct delegate calls (no reflection) + subscriber filters (precise delivery) + dead-reference cleanup + SO assetization + cancellation propagation + public diagnostics API (`AesirEventDiagnostics`) + Monitor/Log/Tester debug windows (UI Toolkit / Odin dual-track) |
 | Audio              | Implemented                 | `AudioModule` singleton (minimal 2D audio facade) + SFX round-robin exclusive sources + BGM crossfade + 3-channel volume/mute persistence                                                                                                                                                                                                                                                                           |
 | Scene              | Implemented                 | `SceneModule` static facade (scene load/additive/unload/activate + scene lifecycle events, call `SceneModule.xxx` directly) + UniTask adapter assembly (optional, define auto-maintained: with UniTask the coroutine implementation is replaced by UniTask-driven flow and awaitable APIs are provided) + `SceneAssetWrapper` serializable reference + editor tools (BootstrapSceneHelper / Scene Module Settings)  |
@@ -130,21 +130,21 @@ menu `Tools → Aesir → Check for Updates` (shipped with Aesir Architecture).
 | Type                                   | Layer     | Description                                                                                                                                                                                                                                                                                                                                                        |
 |----------------------------------------|-----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `UIModule`                             | Component | UI manager singleton: Panel/Window partial classes, registration/show/hide/prewarm, batch-close whitelists, complete read-only state and static shortcuts |
-| `UIRoot`                               | Component | UI root node: builds the 4-layer Canvas (Background / Normal / Popup / Top) + UICamera + EventSystem, applies screen-space Canvas config; provides the world-space Canvas creation entry and config reference                                                                                                                                                      |
+| `UIRoot`                               | Component | UI root node: builds four preset Canvas layers (100 / 200 / 300 / 400) + UICamera + EventSystem; `EnsureLayer(int)` idempotently creates custom sorting layers; provides the world-space Canvas creation entry and config reference |
 | `WorldSpaceUICanvas`                   | Component | World-space UI Canvas preset: attach to a scene object for a `RenderMode.WorldSpace` root that follows the object / can face the camera; outside the UIModule registry                                                                                                                                                                                             |
 | `IUIPanel`                             | Engine    | Panel contract: lifecycle `Initialize → Show(payload) → Hide → DestroyPanel`; properties `Layer` / `DestroyOnHide` / `IsOpen`                                                                                                                                                                                                                                      |
 | `AesirBasePanel`                       | Component | Abstract panel base: virtual `OnInit` / `OnShow` / `OnHide` / `OnClose`, serialized fields `layer` / `destroyOnHide`, convenience `HideSelf()`                                                                                                                                                                                                                     |
 | `AesirBasePanelView<T>`                | Component | MVP-mode panel view base: inherits `AesirBasePanel` and binds to a Context type (`IView`), accessing Models / Services via the Context                                                                                                                                                                                                                             |
 | `AesirBasePanelViewController<T>`      | Component | MVC-mode panel controller base: inherits `AesirBasePanel` and binds to a Context type (`IController`), accessing Models / Services via the Context and executing Commands / Queries                                                                                                                                                                                |
 | `IUIWindow`                            | Engine    | Canvas-root window contract: same lifecycle shape as panels (`Initialize → Show(payload) → Hide → DestroyWindow`); properties `SortingOrder` / `DestroyOnHide` / `IsOpen` plus mask scheduling via `SetMaskVisible`                                                                                                                                                |
-| `AesirBaseWindow`                      | Component | Abstract window base: lifecycle virtuals mirroring `AesirBasePanel`; serialized fields `sortingOrder` (default 500, always above the panel layers) / `destroyOnHide` / `closeOnMaskClick`; mask-click virtual `OnMaskClicked()`; convenience `CloseSelf()`                                                                                                         |
+| `AesirBaseWindow`                      | Component | Abstract window base: lifecycle virtuals mirroring `AesirBasePanel`; serialized fields `sortingOrder` (default 2000, above the recommended custom panel range) / `destroyOnHide` / `closeOnMaskClick`; mask-click virtual `OnMaskClicked()`; convenience `CloseSelf()`                                                                                                         |
 | `AesirBaseWindowView<T>`               | Component | MVP-mode window view base: inherits `AesirBaseWindow` and binds to a Context type (`IView`)                                                                                                                                                                                                                                                                        |
 | `AesirBaseWindowViewController<T>`     | Component | MVC-mode window controller base: inherits `AesirBaseWindow` and binds to a Context type (`IController`), executing Commands / Queries                                                                                                                                                                                                                              |
 | `UIMaskMode`                           | Engine    | Window mask scheduling mode: single (only the topmost visible window's mask is active) / stacked (each window's mask follows its own visibility); initial value configured on `UIModuleConfigSO`, switchable at runtime                                                                                                                                            |
 | `IUIAssetLoader` / `ResourcesUILoader` | Engine    | Pluggable asset loading contract and default implementation (Resources folder). The contract is **synchronous**: suitable for Resources, synchronous caches and similar pipelines; async pipelines such as Addressables must be preloaded and returned synchronously                                                                                               |
 | `UICanvasConfigSO`                     | Asset     | Canvas config asset: `ApplyToCanvas` for screen-space layer/window roots, `ApplyToWorldSpaceCanvas` for world-space Canvases; `CreateWorldSpaceDefault()` builds the in-memory world-space preset (a default asset can be created from the Create menu)                                                                                                            |
 | `UIModuleConfigSO`                     | Asset     | UI module global config asset (singleton): module-level settings such as the mask scheduling mode; create it explicitly under Resources (`UIModuleConfig/UIModuleConfig`, menu `Tools/Aesir/Modules/Create Module Config Assets`) or register a custom loader; falls back to an in-memory default when absent (importing the package never writes to your project) |
-| `UILayer`                              | Engine    | Layer enum: Background / Normal / Popup / Top                                                                                                                                                                                                                                                                                                                      |
+| `UILayers`                             | Engine    | Preset layer sortingOrder constants: Background 100 / Normal 200 / Popup 300 / Top 400; panel layers accept arbitrary integers                                                                                                                                                                                                                                                                                                                      |
 
 ### Quick Start
 
@@ -170,6 +170,8 @@ UIModule.Hide<ConfirmDialogPanel>();
 // Prewarm: pre-instantiate and hide; the first Show reuses it directly
 UIModule.Prewarm<MainMenuPanel>();
 ```
+
+A panel's `layer` field is the sortingOrder of its parent layer Canvas. Use preset constants such as `UILayers.Normal`, or enter a custom integer in the Inspector (401–999 recommended); `Show` / `Prewarm` creates the layer automatically without registration. You can also call `UIRoot.Instance.EnsureLayer(450)` in advance. After upgrading from an older version, run `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders` once before using custom integer layers.
 
 To use custom asset loading, replace the default loader:
 
@@ -227,8 +229,8 @@ UIModule.PrewarmWindow<SettingWindow>();
 The window lifecycle mirrors the panel exactly (`AesirBaseWindow` virtuals
 `OnInit / OnShow / OnHide / OnClose` + `CloseSelf()`); the differences are the root node and the attach point:
 a window prefab's **root node carries its own Canvas** (an independent render root), and opening attaches it
-**directly under UIRoot** (not under the 4 layer Canvases), sorted by its declared `sortingOrder` (default
-500) — always above the panel layers (≤400). Prefab structure convention:
+**directly under UIRoot** (not under panel layer Canvases), sorted by its declared `sortingOrder` (default
+2000) — above the recommended custom panel range (401–999). Prefab structure convention:
 
 ```
 SettingWindow (root: Canvas + CanvasScaler + GraphicRaycaster + window script)
@@ -267,8 +269,7 @@ Read-only state also covers `AssetLoader`, `Root`, `DontDestroyOnLoadEnabled`, `
 **Panel vs. Window**: for persistent HUDs and co-existing non-modal info/list panels, use **Panel** (shared
 layer Canvas, batching-friendly; the default form for most projects); for modal popups, fullscreen flow pages
 (settings / pause / results / loading), and overlays needing independent sorting or render isolation, use
-**Window**. The two forms have symmetric APIs and lifecycles and can be mixed as needed (windows always render
-above panels); a project usually picks one primary form. Full comparison
+**Window**. The two forms have symmetric APIs and lifecycles and can be mixed as needed; a project usually picks one primary form. Full comparison
 in [Documentation~/ui-module.md](./Documentation~/ui-module.md).
 
 6. World-space UI (health bars / nameplates / interaction hints) — use the `WorldSpaceUICanvas` preset when a
@@ -297,7 +298,7 @@ Runtime/UI/                        # joins the core runtime assembly (layer-root
 ├── UIModule.cs                    # UI manager shared core (singleton, prefabs, loader)
 ├── UIModule.Panel.cs              # Panel registry, lifecycle, batch close and read-only snapshots
 ├── UIModule.Window.cs             # Window registry, lifecycle, batch close and mask scheduling
-├── UIRoot.cs                      # UI root node (4-layer Canvas + world-space Canvas creation entry/config)
+├── UIRoot.cs                      # UI root node (preset/custom layers + world-space Canvas creation entry/config)
 ├── IUIPanel.cs                    # Panel contract
 ├── AesirBasePanel.cs              # Panel base class
 ├── AesirBasePanelView.cs          # MVP panel view base (Context-bound)
@@ -307,7 +308,7 @@ Runtime/UI/                        # joins the core runtime assembly (layer-root
 ├── AesirBaseWindowView.cs         # MVP window view base (Context-bound)
 ├── AesirBaseWindowViewController.cs # MVC window controller base (Context + Command/Query capabilities)
 ├── UIMaskMode.cs                  # Mask scheduling mode enum (single/stacked)
-├── UILayer.cs                     # Layer enum
+├── UILayers.cs                    # Preset layer sortingOrder constants
 ├── UICanvasConfigSO.cs            # Canvas config asset (screen-space / world-space apply paths)
 ├── WorldSpaceUICanvas.cs          # World-space UI Canvas preset (follow / billboard / wiring)
 ├── UIModuleConfigSO.cs            # UI module global config asset (singleton: mask mode etc., Resources fallback + custom loader)
@@ -316,21 +317,21 @@ Runtime/UI/                        # joins the core runtime assembly (layer-root
 Runtime/Integration/InputSystem/   # Input System input module adaptation (separate optional assembly)
 Editor/UI/                         # joins the core editor assembly (layer-root anchor)
 ├── UIModuleMenuItems.cs           # Create UIRoot / Default UICanvasConfig menu items
+├── UILayerMigrationMenuItems.cs   # One-time migration menu for legacy enum-layer serialized data
 ├── UIModuleConfigAssetInitializer.cs # explicit, idempotent UIModuleConfig creation entry point (not run on import; menu lives in Editor/Common/ModuleConfigAssetsMenuItem.cs)
 └── OdinInspector/                 # Odin AttributeProcessors + Binder editor toolchain (joined into the editor-only Odin assembly via asmref)
 ```
 
 > **Design boundaries**:
-> - **The layer system is a closed set** — `UILayer` is fixed at four layers (Background / Normal / Popup /
->   Top), with the base sorting orders hardcoded to 100 / 200 / 300 / 400 and force-overwritten on every
->   Awake. Adding a layer or changing orders requires modifying the framework source; no configuration surface
->   is provided. Four layers are sufficient for teaching and small-to-mid projects.
+> - **The layer identifier is its sortingOrder** — Background / Normal / Popup / Top are created as four presets
+>   (100 / 200 / 300 / 400). Panels can declare arbitrary integer layers, created automatically by Show / Prewarm.
+>   The 401–999 custom range is a recommendation, not a hard limit; projects must plan ordering relative to Windows / WorldSpace themselves.
 > - **Panel roots attach directly under the layer Canvas (no per-panel Canvas)** — panels of the same layer
 >   share the layer Canvas: batching-friendly for same-atlas UI, at the cost of batch interruption on
 >   interleaved panels and no per-panel Canvas / independent sortingOrder surface. For an independent Canvas
 >   (animation isolation, render effects), add a child Canvas inside the panel prefab yourself (not managed by
 >   `UICanvasConfigSO`); a **whole screen** needing an independent Canvas, independent sorting or a
->   click-blocking mask should be promoted to the window form (Canvas-root UI, always above the panel layers).
+>   click-blocking mask should be promoted to the window form (Canvas-root UI, default sortingOrder 2000).
 >   In-layer rendering order is decided solely by the Show order (`SetAsLastSibling`).
 > - **World-space UI is outside the registry** — `WorldSpaceUICanvas` only provides a render root that follows
 >   world objects; its lifetime is tied to the host scene object and it is not part of UIModule Show / Hide /

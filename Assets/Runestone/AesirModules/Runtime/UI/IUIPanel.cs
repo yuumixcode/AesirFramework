@@ -6,9 +6,9 @@ namespace Runestone.AesirModules
     public interface IUIPanel
     {
         /// <summary>
-        /// 面板所在的 UI 层级。
+        /// 面板所属层 Canvas 的 sortingOrder。显示或预热时自动创建对应层。
         /// </summary>
-        UILayer Layer { get; }
+        int Layer { get; }
 
         /// <summary>
         /// 隐藏时是否销毁并回收实例。<c>false</c> 则仅隐藏，再次打开时复用。

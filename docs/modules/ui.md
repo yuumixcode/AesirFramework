@@ -6,13 +6,25 @@ Aesir Modules 的 UI 框架采用 Manager-of-Managers 单例模式:`UIRoot` 负�
 
 菜单 `GameObject → Aesir Modules → Create UIRoot` 一键构建:
 
-- **四层 Canvas**:Background(sortingOrder 100)/ Normal(200)/ Popup(300)/ Top(400),每层为 ScreenSpaceCamera 画布 + CanvasScaler + GraphicRaycaster
+- **四个预设 Canvas 层**:Background(sortingOrder 100)/ Normal(200)/ Popup(300)/ Top(400),每层为 ScreenSpaceCamera 画布 + CanvasScaler + GraphicRaycaster;自定义整数层由 `EnsureLayer` 动态补齐
 - **UICamera**:正交、depth 1、cullingMask 为 UI 与 TransparentFX 层
 - **EventSystem**:全场景去重检查;默认挂 `StandaloneInputModule`(安装 Input System 包时自动替换为 `InputSystemUIInputModule`)
 
 层级 Canvas / UICamera / EventSystem 均为**序列化引用持久化** —— 存在性判定只看引用非空,子物体重命名不会破坏引用;构建后可自由调整结构。
 
 画布参数(分辨率 1920×1080、ScaleWithScreenSize 等)由 `UICanvasConfigSO` 统一配置;菜单 `Assets → Create → Aesir Modules → UI → Default UICanvasConfig` 生成默认配置资产,未配置时使用内置默认值。
+
+### 自定义整数层 {#custom-layers}
+
+面板的 `layer` 字段就是所属层 Canvas 的 `sortingOrder`。`UILayers` 提供四个预设常量,也可在 Inspector 填任意整数(推荐 401–999);`Show` / `Prewarm` 会自动调用 `UIRoot.EnsureLayer(int)` 创建并接线层 Canvas,复用面板再次 `Show` 时也会按当前层号重新挂载。重复调用不重复建层,`Build()` 保留动态层。
+
+```csharp
+UIRoot.Instance.EnsureLayer(450); // 可选:提前建层;通常直接 Show 即可
+```
+
+WorldSpace 默认 1000,Window 默认 2000。推荐区间不是硬限制,区间外的排序关系由业务自行规划。
+
+从旧版升级时,先备份并执行一次 `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`,把面板与 `UIRoot.layerCanvases` 中的旧枚举值 0/1/2/3 映射为 100/200/300/400,再使用自定义整数层。Builder 生成的预制体应修改 Builder 后重建。
 
 ## UIModule —— 面板管理器
 
@@ -72,7 +84,7 @@ Aesir Modules 的 UI 框架采用 Manager-of-Managers 单例模式:`UIRoot` 负�
 
 ## 窗口(Canvas 根 UI)
 
-与 Panel 并列的第二种 UI 形态: 预制体**根节点自带 Canvas**(独立渲染根), 打开时直接挂载到 UIRoot 下(不经四层 Canvas), 默认 `sortingOrder` 500 恒在面板四层之上 —— 适合模态弹窗、全屏流转页(设置 / 暂停 / 结算 / 加载)与需要独立排序或渲染隔离的浮层。
+与 Panel 并列的第二种 UI 形态: 预制体**根节点自带 Canvas**(独立渲染根), 打开时直接挂载到 UIRoot 下(不经面板层 Canvas), 默认 `sortingOrder` 2000 高于面板推荐自定义区间 —— 适合模态弹窗、全屏流转页(设置 / 暂停 / 结算 / 加载)与需要独立排序或渲染隔离的浮层。
 
 预制体结构约定:
 
@@ -142,7 +154,7 @@ var paths = module.PrefabSourcePaths;
 入口为 `Add Component → Aesir Modules → UI → World Space UI Canvas`;组件在 `Awake` 自动补齐并接线:
 
 - `Canvas`(`RenderMode.WorldSpace`)+ `RectTransform`(方形)+ `CanvasScaler`(`ConstantPixelSize`)+ `GraphicRaycaster`
-- 子树归入 UI 层(5),默认 `sortingOrder` 450 —— 落在面板层(100–400)与窗口(≥500)之间
+- 子树归入 UI 层(5),默认 `sortingOrder` 1000 —— 高于面板推荐自定义区间(401–999),低于窗口默认值(2000)
 - **跟随**:`FollowTarget` 留空即随父级变换移动(推荐把 Canvas 挂在目标子节点);填目标则由组件每帧同步父级变换
 - **朝向**:`FaceCamera` 与 `Billboard`(`None` / `CameraFacingYLocked` / `CameraFacingFull`),`FlipFacing` 反向
 - **偏移**:`PositionOffset`(局部偏移)
@@ -164,12 +176,12 @@ nameplate.Billboard = WorldSpaceUICanvas.WorldSpaceBillboardMode.CameraFacingYLo
 
 ## Panel 与 Window 的选型对比
 
-一个项目通常只选一种主形态; 两种形态 API 与生命周期完全对称, 按需混用也成立(窗口恒在面板之上):
+一个项目通常只选一种主形态; 两种形态 API 与生命周期完全对称, 按需混用也成立:
 
 | 维度 | Panel(面板) | Window(窗口) |
 |------|--------------|---------------|
 | 根节点 | RectTransform(无 Canvas) | Canvas(独立渲染根) |
-| 挂载 | 四层 Canvas 之下(100–400 由层决定) | UIRoot 直下(默认 500, 恒在面板之上) |
+| 挂载 | 预设或自定义层 Canvas 之下(由整数层决定) | UIRoot 直下(默认 2000) |
 | 渲染 | 同层共享层 Canvas, 同图集合批友好 | 独立 Canvas, 打断合批但隔离重绘 |
 | 排序 | 层内由 Show 顺序决定 | sortingOrder 自治(声明任意值) |
 | 蒙版 | 无 | Mask 子物体 + 单遮/叠遮调度 |
@@ -208,12 +220,12 @@ UIModule.Instance.RegisterAssetLoader(new MyAddressablesLoader());
 
 ## 设计边界
 
-- **层级体系是封闭集** —— `UILayer` 固定四层(Background / Normal / Popup / Top),层序基准硬编码为 100 / 200 / 300 / 400 且每次初始化强制覆盖;新增层级需修改框架源码
+- **层排序由业务规划** —— `UILayers` 只提供四个预设常量,面板层接受任意整数并自动建层;框架不限制取值,不检测 Window / WorldSpace 排序冲突
 - **无 per-panel Canvas** —— 同层多面板共享层 Canvas(同图集合批友好);需要动画隔离 / 独立渲染请在面板预制体内自行添加子 Canvas。同层内渲染顺序仅由 Show 顺序决定;需要独立 Canvas、独立排序或蒙版挡输入的**完整界面**请升格为窗口形态
 - **蒙版只服务窗口形态** —— 单遮 / 叠遮调度只作用于窗口的 `Mask` 子物体,面板不提供蒙版(需要遮挡输入的面板应改为窗口)
 - **世界空间 UI 不进注册表** —— `WorldSpaceUICanvas` 只提供随世界对象移动的渲染根,生命周期随宿主场景物体,不经 `UIModule` 的 Show / Hide / 蒙版调度;需要生命周期管理时请按面板 / 窗口形态接入
 - **主相机需自行排除 UI 层** —— UICamera 的 cullingMask 只含 UI 与 TransparentFX 层,主游戏相机若也包含 UI 层会重复渲染
-- **不做** —— 面板 / 窗口导航栈与返回、异步加载接口、层扩展配置;**SmartShowHide 伪隐藏**(全屏窗口弹出时自动伪隐藏被遮挡面板)为下期候选(见包 CHANGELOG 的 Planned 节)
+- **不做** —— 面板 / 窗口导航栈与返回、异步加载接口、层注销 API;**SmartShowHide 伪隐藏**(全屏窗口弹出时自动伪隐藏被遮挡面板)为下期候选(见包 CHANGELOG 的 Planned 节)
 
 ## Binder 组件绑定(需 Odin Inspector)
 

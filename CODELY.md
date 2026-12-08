@@ -231,16 +231,16 @@ public class HUDContext : AbstractContext<HUDContext>
   - 静态门面：`Show<T>` / `Hide<T>` / `HideAll` / `Get<T>` / `Prewarm<T>` / `RegisterPrefab<T>` / `ContainPrefab<T>`；窗口：`Open<T>` / `Close<T>` / `CloseAll` / `GetWindow<T>` / `PrewarmWindow<T>` / `RegisterWindowPrefab<T>` / `ContainWindowPrefab<T>`。实例侧为长名（`ShowPanel` / `HideAllPanels` / `OpenWindow` / `CloseAllWindows` …）。
   - 批量关闭支持调用级类型/基类/接口白名单与实际关闭计数，采用“类型 + 实例”调用时快照防重入误关；无模块时静态入口返回 0 且不创建宿主。窗口蒙版整批结算，生命周期异常 fail-fast 且窗口 finally 收尾。
   - 只读状态：`RegisteredPanels` / `RegisteredWindows` / `RegisteredPrefabs` / `PrefabSourcePaths` / `AssetLoader` / `Root` / `DontDestroyOnLoadEnabled` / `HasInstance` / `TryGetExisting` 及完整 Get/TryGet。注册表集合返回独立 `ReadOnlyDictionary` 快照，防止强转写回与枚举期间字典修改；O(n) 冷路径，逐帧单实例读取用 Get/TryGet。
-- **`IUIPanel`** — `Initialize → Show(payload) → Hide → DestroyPanel`；`Layer`（`UILayer`）、`DestroyOnHide`、`IsOpen`。
-  - `AesirBasePanel` / `AesirBasePanelView<T>` / `AesirBasePanelViewController<T>`；面板实例化到 `UIRoot` 四层 Canvas 下。
-- **Canvas 根窗口形态** — `IUIWindow`：`OnInit → OnShow → OnHide → OnClose`；`AesirBaseWindow` / `AesirBaseWindowView<T>` / `AesirBaseWindowViewController<T>`；预制体根节点自带 Canvas，直接挂 `UIRoot` 下，不经四层层级；`sortingOrder` 为单一真源（默认 500）；预制体约定 `Mask` + `Content` 子物体；`CloseSelf()` 为窗口既有的自关闭入口。
+- **`IUIPanel`** — `Initialize → Show(payload) → Hide → DestroyPanel`；`Layer`（`int sortingOrder`）、`DestroyOnHide`、`IsOpen`。
+  - `AesirBasePanel` / `AesirBasePanelView<T>` / `AesirBasePanelViewController<T>`；面板实例化到 `UIRoot` 预设或自定义层 Canvas 下。
+- **Canvas 根窗口形态** — `IUIWindow`：`OnInit → OnShow → OnHide → OnClose`；`AesirBaseWindow` / `AesirBaseWindowView<T>` / `AesirBaseWindowViewController<T>`；预制体根节点自带 Canvas，直接挂 `UIRoot` 下，不经面板层层级；`sortingOrder` 为单一真源（默认 2000）；预制体约定 `Mask` + `Content` 子物体；`CloseSelf()` 为窗口既有的自关闭入口。
   - 蒙版：初值在 `UIModuleConfigSO` 单例资产，运行时经 `MaskMode` 切换；蒙版点击走 `AesirBaseWindow.OnMaskClicked()` 虚方法，`closeOnMaskClick`（默认 false）。层级枚举 `UIMaskMode`。
   - 命名规范：窗口类/脚本/预制体以 `Window` 结尾（不用 `XxxCanvas`，会被误读为 Canvas 派生类）。
-- **`UIRoot`** — 构建四层 Canvas 层级；层 Canvas / UICamera / EventSystem 为序列化引用持久化（`UICanvasConfigSO`）。
-  - **世界空间 UI Canvas 预设** — `WorldSpaceUICanvas`（Add Component → Aesir Modules → UI）：`RenderMode.WorldSpace` + RectTransform/CanvasScaler/GraphicRaycaster 自动接线，默认 sortingOrder 450（面板层 100–400 与窗口 ≥500 之间）；`FollowTarget`（空=跟随父级）+ `PositionOffset` + `FaceCamera`/`Billboard` 控制跟随与朝向，子树归入 UI 层(5)；`UIRoot.CreateWorldSpaceCanvas(target, name, config)` 运行时创建。世界空间配置走独立链（组件 → `UIRoot.WorldSpaceCanvasConfig` → `UICanvasConfigSO.CreateWorldSpaceDefault()`），**不进 UIModule 注册表 / 蒙版调度**，生命周期随场景宿主。Odin 侧配置经 `WorldSpaceUICanvasAttributeProcessor`。
+- **`UIRoot`** — 构建四个预设 Canvas 层（`UILayers` 100/200/300/400）；`EnsureLayer(int)` 幂等创建自定义层，Show/Prewarm 自动建层，Build 保留动态层；层 Canvas / UICamera / EventSystem 为序列化引用持久化（`UICanvasConfigSO`）。旧枚举层经 `Tools/Aesir/Modules/Migrate UI Layers to Sorting Orders` 一次性迁移。
+  - **世界空间 UI Canvas 预设** — `WorldSpaceUICanvas`（Add Component → Aesir Modules → UI）：`RenderMode.WorldSpace` + RectTransform/CanvasScaler/GraphicRaycaster 自动接线，默认 sortingOrder 1000（高于面板推荐自定义区间 401–999，低于窗口默认 2000）；`FollowTarget`（空=跟随父级）+ `PositionOffset` + `FaceCamera`/`Billboard` 控制跟随与朝向，子树归入 UI 层(5)；`UIRoot.CreateWorldSpaceCanvas(target, name, config)` 运行时创建。世界空间配置走独立链（组件 → `UIRoot.WorldSpaceCanvasConfig` → `UICanvasConfigSO.CreateWorldSpaceDefault()`），**不进 UIModule 注册表 / 蒙版调度**，生命周期随场景宿主。Odin 侧配置经 `WorldSpaceUICanvasAttributeProcessor`。
 - **`IUIAssetLoader` / `ResourcesUILoader`** — 可插拔资源加载，**同步契约**（Addressables 需预加载后同步返回）；`RegisterAssetLoader` 替换。
 - **`BinderAssistant` / `BinderTag`**（运行时 Odin 程序集；编辑器工具链在编辑器 Odin 程序集）— UI 元素绑定系统 + 代码生成；窗口感知，根节点带 Canvas 时默认 `Window` 后缀与 `AesirBaseWindow` 基类。生成脚本为 partial + 「同一脚本增量」模式，只替换「绑定字段」region。
-- 已知契约：`OnClose` 只在受控销毁路径（Hide + DestroyOnHide）调用，**外部销毁只有 `OnDestroy`** → 解绑逻辑放 `OnDestroy`。同基类类型重复 Show 报错；Hide/Get 未命中给 Warning；缺层 fail-fast。
+- 已知契约：`OnClose` 只在受控销毁路径（Hide + DestroyOnHide）调用，**外部销毁只有 `OnDestroy`** → 解绑逻辑放 `OnDestroy`。同基类类型重复 Show 报错；Hide/Get 未命中给 Warning；缺层自动创建或修复。
 
 ### 事件模块（`Runtime/Events`）
 
