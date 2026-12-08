@@ -20,8 +20,7 @@ namespace Runestone.AesirArchitecture.Editor
     ///     "把编译器生成的 <c>&lt;Outer&gt;b__0_0</c> 换回责任人"的归一化，不属于措辞，故不归样式层。
     ///     </para>
     ///     <para>
-    ///     <see cref="default" /> 表示"字段没有持有实例"，与"实例存在但从未被真正构造"
-    ///     （<see cref="AesirTimerState.Uninitialized" />）是两件事，用 <see cref="HasTimer" /> 区分。
+    ///     <see cref="default" /> 表示"字段没有持有实例"，此时其余字段全为默认值，由 <see cref="HasTimer" /> 区分。
     ///     </para>
     /// </remarks>
     internal readonly struct AesirTimerSnapshot
@@ -29,7 +28,7 @@ namespace Runestone.AesirArchitecture.Editor
         /// <summary>是否真的持有实例；false 时其余字段全为默认值。</summary>
         internal readonly bool HasTimer;
 
-        /// <summary>运行中 / 已暂停 / 已到期 / 已取消 / 未初始化。</summary>
+        /// <summary>运行中 / 已暂停 / 已到期 / 已取消。</summary>
         internal readonly AesirTimerState State;
 
         /// <summary>是否为"下一帧执行一次"形态。</summary>

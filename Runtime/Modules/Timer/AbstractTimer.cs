@@ -467,11 +467,6 @@ namespace Runestone.AesirArchitecture
                     return AesirTimerState.Cancelled;
                 }
 
-                if (_totalTicks == 0)
-                {
-                    return AesirTimerState.Uninitialized;
-                }
-
                 return _paused ? AesirTimerState.Paused : AesirTimerState.Running;
             }
         }
