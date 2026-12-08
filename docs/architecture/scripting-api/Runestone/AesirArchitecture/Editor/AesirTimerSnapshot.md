@@ -28,7 +28,7 @@ internal struct AesirTimerSnapshot : System.ValueType
 
 回调归属为什么在抓取侧算：Lambda 折叠要读 MethodInfo 并向上找声明类型， 而抓取默认 0.5 秒一次、重绘每帧多次——放在这里重绘才能保持零反射。折叠只做 "把编译器生成的 <Outer>b__0_0 换回责任人"的归一化，不属于措辞，故不归样式层。
 
-default 表示"字段没有持有实例"，与"实例存在但从未被真正构造" （Uninitialized）是两件事，用 HasTimer 区分。
+default 表示"字段没有持有实例"，此时其余字段全为默认值，由 HasTimer 区分。
 
 ## 方法
 

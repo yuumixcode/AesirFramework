@@ -20,14 +20,12 @@ description: "Runestone.AesirArchitecture.CapabilityExtensions 的 API 文档"
 public static class CapabilityExtensions
 ```
 
-能力扩展方法集合
+能力扩展方法集合。
 
 **备注**
 
-能力接口组合模式是本架构角色系统的核心设计。
-角色类型（如 Model、Service、Command、Query 等）通过组合不同的细粒度能力接口 （ICanGetModel、ICanGetService、ICanExecuteCommand、 ICanExecuteQuery）来声明自己可以执行的操作，而非通过继承庞大的基类获得全部权限。
-
-本类中的扩展方法通过接口约束（where T : ICanXxx）确保类型安全—— 只有显式声明了对应能力接口的类型才能调用相应的扩展方法，将访问控制前置到编译期。
+角色类型（Model、Service、Command、Query 等）通过组合细粒度能力接口 （ICanGetModel、ICanGetService、ICanExecuteCommand、 ICanExecuteQuery）声明自己可执行的操作，而非继承庞大的基类获得全部权限。
+扩展方法以接口约束（where T : ICanXxx）把访问控制前置到编译期。 ExecuteCommand / ExecuteQuery 在执行前统一经 SetContext 注入当前上下文，使命令与查询在 Execute 内部具备 GetModel / GetService 能力。
 
 ## 方法
 
@@ -37,12 +35,12 @@ public static class CapabilityExtensions
 
 | 名称 | 描述 |
 | :--- | :--- |
-| [`GetModel(ICanGetModel)`](#method-getmodel-icangetmodel) | 获取已注册的 Model。未注册时由 GetModel{T} 抛出异常； 已注册但尚未初始化时，抛出注册顺序错误或循环依赖异常。 |
-| [`GetService(ICanGetService)`](#method-getservice-icangetservice) | 获取已注册的 Service。未注册时由 GetService{T} 抛出异常； 已注册但尚未初始化时抛出——Service 间依赖为注册顺序问题， 手动实现 ICanGetService 的 Model 在初始化阶段调用则属两阶段初始化的必然约束。 |
-| [`ExecuteQuery(ICanExecuteQuery)`](#method-executequery-icanexecutequery) | 执行无参查询 |
-| [`ExecuteQuery(ICanExecuteQuery, IQuery<TResult>)`](#method-executequery-icanexecutequery-iquery-tresult) | 执行带参查询 |
-| [`ExecuteCommand(ICanExecuteCommand)`](#method-executecommand-icanexecutecommand) | 执行无参命令 |
-| [`ExecuteCommand(ICanExecuteCommand, T)`](#method-executecommand-icanexecutecommand-t) | 执行带参命令 |
+| [`GetModel(ICanGetModel)`](#method-getmodel-icangetmodel) | 获取已注册的 Model。 |
+| [`GetService(ICanGetService)`](#method-getservice-icangetservice) | 获取已注册的 Service。 |
+| [`ExecuteQuery(ICanExecuteQuery)`](#method-executequery-icanexecutequery) | — |
+| [`ExecuteQuery(ICanExecuteQuery, IQuery<TResult>)`](#method-executequery-icanexecutequery-iquery-tresult) | — |
+| [`ExecuteCommand(ICanExecuteCommand)`](#method-executecommand-icanexecutecommand) | — |
+| [`ExecuteCommand(ICanExecuteCommand, T)`](#method-executecommand-icanexecutecommand-t) | — |
 
 </div>
 
@@ -63,7 +61,7 @@ public static class CapabilityExtensions
 
 ### GetModel(ICanGetModel) {#method-getmodel-icangetmodel}
 
-获取已注册的 Model。未注册时由 GetModel{T} 抛出异常； 已注册但尚未初始化时，抛出注册顺序错误或循环依赖异常。
+获取已注册的 Model。
 
 ``` csharp
 [Extension]
@@ -76,7 +74,7 @@ public static class CapabilityExtensions
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `self` | `ICanGetModel` | 调用方实例，必须已持有有效的上下文引用 |
+| `self` | `ICanGetModel` | — |
 
 </div>
 
@@ -86,13 +84,13 @@ public static class CapabilityExtensions
 
 | 类型 | 说明 |
 | :--- | :--- |
-| `T` | 已注册且已初始化完成的 Model 实例 |
+| `T` | 已注册的 Model 实例 |
 
 </div>
 
 ### GetService(ICanGetService) {#method-getservice-icangetservice}
 
-获取已注册的 Service。未注册时由 GetService{T} 抛出异常； 已注册但尚未初始化时抛出——Service 间依赖为注册顺序问题， 手动实现 ICanGetService 的 Model 在初始化阶段调用则属两阶段初始化的必然约束。
+获取已注册的 Service。
 
 ``` csharp
 [Extension]
@@ -105,7 +103,7 @@ public static class CapabilityExtensions
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `self` | `ICanGetService` | 调用方实例，必须已持有有效的上下文引用 |
+| `self` | `ICanGetService` | — |
 
 </div>
 
@@ -115,17 +113,11 @@ public static class CapabilityExtensions
 
 | 类型 | 说明 |
 | :--- | :--- |
-| `T` | 已注册且已初始化完成的 Service 实例 |
+| `T` | 已注册的 Service 实例 |
 
 </div>
 
 ### ExecuteQuery(ICanExecuteQuery) {#method-executequery-icanexecutequery}
-
-执行无参查询
-
-**备注**
-
-执行前经 SetContext 注入当前上下文， 使查询在 Execute 内部具备 GetModel / GetService 能力。
 
 ``` csharp
 [Extension]
@@ -138,7 +130,7 @@ public static class CapabilityExtensions
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `self` | `ICanExecuteQuery` | 调用方实例，必须已持有有效的上下文引用 |
+| `self` | `ICanExecuteQuery` | — |
 
 </div>
 
@@ -148,17 +140,11 @@ public static class CapabilityExtensions
 
 | 类型 | 说明 |
 | :--- | :--- |
-| `TResult` | 查询执行结果 |
+| `TResult` | — |
 
 </div>
 
 ### ExecuteQuery(ICanExecuteQuery, IQuery<TResult>) {#method-executequery-icanexecutequery-iquery-tresult}
-
-执行带参查询
-
-**备注**
-
-执行前经 SetContext 注入当前上下文， 使查询在 Execute 内部具备 GetModel / GetService 能力。
 
 ``` csharp
 [Extension]
@@ -171,8 +157,8 @@ public static class CapabilityExtensions
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `self` | `ICanExecuteQuery` | 调用方实例，必须已持有有效的上下文引用 |
-| `query` | `IQuery<TResult>` | 要执行的查询实例 |
+| `self` | `ICanExecuteQuery` | — |
+| `query` | `IQuery<TResult>` | — |
 
 </div>
 
@@ -182,17 +168,11 @@ public static class CapabilityExtensions
 
 | 类型 | 说明 |
 | :--- | :--- |
-| `TResult` | 查询执行结果 |
+| `TResult` | — |
 
 </div>
 
 ### ExecuteCommand(ICanExecuteCommand) {#method-executecommand-icanexecutecommand}
-
-执行无参命令
-
-**备注**
-
-执行前经 SetContext 注入当前上下文， 使命令在 Execute 内部具备 GetModel / GetService 能力。
 
 ``` csharp
 [Extension]
@@ -205,17 +185,11 @@ public static class CapabilityExtensions
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `self` | `ICanExecuteCommand` | 调用方实例，必须已持有有效的上下文引用 |
+| `self` | `ICanExecuteCommand` | — |
 
 </div>
 
 ### ExecuteCommand(ICanExecuteCommand, T) {#method-executecommand-icanexecutecommand-t}
-
-执行带参命令
-
-**备注**
-
-执行前经 SetContext 注入当前上下文， 使命令在 Execute 内部具备 GetModel / GetService 能力。
 
 ``` csharp
 [Extension]
@@ -228,8 +202,8 @@ public static class CapabilityExtensions
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `self` | `ICanExecuteCommand` | 调用方实例，必须已持有有效的上下文引用 |
-| `command` | `T` | 要执行的命令实例 |
+| `self` | `ICanExecuteCommand` | — |
+| `command` | `T` | — |
 
 </div>
 
