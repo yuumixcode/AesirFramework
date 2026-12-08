@@ -157,21 +157,20 @@ namespace Runestone.AesirArchitecture.Tests.Editor
         }
 
         /// <summary>
-        /// 验证模块 OnInitialize 期间注册的新模块在**同一次 Initialize 调用内**被补齐初始化：
-        /// 集体初始化尚未完成时注册只登记不初始化（<see cref="AbstractContext{T}.RegisterModel{TModel}" /> 的
-        /// 判据是 <c>Initialized</c>），而 <see cref="Runestone.AesirArchitecture.IGenericLocator{T}.GetAll" />
-        /// 返回快照、新模块不在本轮快照内，故由 <c>InitializePendingModules</c> 重复取快照补齐 ——
-        /// 既不重复初始化，也不会漏掉新注册者。
+        /// 验证模块 OnInitialize 期间注册的新模块**不在本轮初始化内**被初始化：
+        /// <see cref="AbstractContext{T}.RegisterModel{TModel}" /> 在集体初始化尚未完成时只登记不初始化，
+        /// <see cref="Runestone.AesirArchitecture.IGenericLocator{T}.GetAll" /> 返回的是已取定的快照、
+        /// 新模块不在快照内——注册一律必须在 <c>Configure</c> 中完成，初始化期注册不是受支持的场景。
         /// </summary>
         [Test]
-        public void Context_Initialize_RegisterDuringOnInitialize_InitializedInSameCall()
+        public void Context_Initialize_RegisterDuringOnInitialize_NotInitializedInSameCall()
         {
             var context = new RegisteringContext();
             context.Initialize();
 
-            Assert.AreEqual("R0.Init,R1.Init", string.Join(",", OrderLog),
-                "遍历期注册的模块在同一次 Initialize 内补齐（注册者先、被注册者紧随），且各自只初始化一次");
-            AesirArchitectureDebug.LogTestInfo("初始化期注册: 同轮补齐初始化，枚举无异常、无重复初始化");
+            Assert.AreEqual("R0.Init", string.Join(",", OrderLog),
+                "初始化期注册的新模块不在本轮快照内，不被初始化（不支持的用法，注册须在 Configure 中完成）");
+            AesirArchitectureDebug.LogTestInfo("初始化期注册: 新模块不被本轮初始化覆盖");
         }
 
         /// <summary>
@@ -299,7 +298,7 @@ namespace Runestone.AesirArchitecture.Tests.Editor
             protected override void OnInitialize()
             {
                 OrderLog.Add("R0.Init");
-                // 初始化遍历进行中注册新模块：此前懒枚举会抛 InvalidOperationException
+                // 初始化期注册新模块（不受支持的用法）：快照已取定，新模块不会被本轮初始化覆盖
                 _context.RegisterModel(new RegisteredLaterModel());
             }
         }

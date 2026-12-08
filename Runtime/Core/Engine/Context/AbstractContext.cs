@@ -166,7 +166,7 @@ namespace Runestone.AesirArchitecture
         /// <summary>
         /// 获取已注册的 Model。
         /// </summary>
-        /// <remarks>未注册时抛 <see cref="InvalidOperationException"/>；"已注册但未初始化"的次级防护由 <see cref="CapabilityExtensions.GetModel{T}(ICanGetModel)" /> 补充。</remarks>
+        /// <remarks>未注册时抛 <see cref="InvalidOperationException"/>。</remarks>
         public TModel GetModel<TModel>() where TModel : class, IModel
         {
             if (_modelLocator.TryGet<TModel>(out var model))
@@ -183,7 +183,7 @@ namespace Runestone.AesirArchitecture
         /// <summary>
         /// 获取已注册的 Service。
         /// </summary>
-        /// <remarks>未注册时抛 <see cref="InvalidOperationException"/>；"已注册但未初始化"的次级防护由 <see cref="CapabilityExtensions.GetService{T}(ICanGetService)" /> 补充。</remarks>
+        /// <remarks>未注册时抛 <see cref="InvalidOperationException"/>。</remarks>
         public TService GetService<TService>() where TService : class, IService
         {
             if (_serviceLocator.TryGet<TService>(out var service))
@@ -347,31 +347,18 @@ namespace Runestone.AesirArchitecture
         }
 
         /// <summary>
-        /// 初始化容器内所有尚未初始化的模块，按注册顺序。
+        /// 初始化容器内的全部模块，按注册顺序。
         /// </summary>
         /// <typeparam name="TBase">容器元素类型，须具备初始化契约</typeparam>
         /// <param name="locator">目标容器（Model 容器或 Service 容器）</param>
         static void InitializePendingModules<TBase>(IGenericLocator<TBase> locator)
             where TBase : class, ICanInitialize
         {
-            while (true)
+            // 单趟遍历 GetAll() 的物化快照：初始化期间新注册的模块不在快照内，不被本轮初始化覆盖
+            // （注册一律在 Configure 中完成，见 Initialize 备注）。
+            foreach (var module in locator.GetAll())
             {
-                var initializedAny = false;
-                foreach (var module in locator.GetAll())
-                {
-                    if (module.Initialized)
-                    {
-                        continue;
-                    }
-
-                    module.Initialize();
-                    initializedAny = true;
-                }
-
-                if (!initializedAny)
-                {
-                    return;
-                }
+                module.Initialize();
             }
         }
 
