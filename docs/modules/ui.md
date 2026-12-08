@@ -16,7 +16,7 @@ Aesir Modules 的 UI 框架采用 Manager-of-Managers 单例模式:`UIRoot` 负�
 
 ### 自定义整数层 {#custom-layers}
 
-面板的 `layer` 字段就是所属层 Canvas 的 `sortingOrder`。`UILayers` 提供四个预设常量,也可在 Inspector 填任意整数(推荐 401–999);`Show` / `Prewarm` 会自动调用 `UIRoot.EnsureLayer(int)` 创建并接线层 Canvas,复用面板再次 `Show` 时也会按当前层号重新挂载。重复调用不重复建层,`Build()` 保留动态层。
+面板的 `layer` 字段就是所属层 Canvas 的 `sortingOrder`。`UILayers` 提供四个预设常量,也可在 Inspector 填任意整数(推荐 401–999)——Odin 下「UI 层 Sorting Order」渲染为**预设下拉按钮 + 右侧整数输入框**,下拉选预设、输入框直接键入 450 这类自定义值,两者同步同一字段;`Show` / `Prewarm` 会自动调用 `UIRoot.EnsureLayer(int)` 创建并接线层 Canvas,复用面板再次 `Show` 时也会按当前层号重新挂载。重复调用不重复建层,`Build()` 保留动态层。
 
 ```csharp
 UIRoot.Instance.EnsureLayer(450); // 可选:提前建层;通常直接 Show 即可

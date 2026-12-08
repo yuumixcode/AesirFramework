@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+## [0.38.1] - 2026-12-08
+
+同步版本号，无运行时变更。本包与 Aesir Modules 0.38.1 同号发版。Aesir Modules 修复了面板 Inspector 无法键入自定义整数 UI 层的问题（Issue #6），详见 RAM 的本版本条目。
+
 ## [0.38.0] - 2026-12-08
 
 同步版本号，无运行时变更。本包与 Aesir Modules 0.38.0 同号发版。Aesir Modules 的 UI 面板层改为整数 sortingOrder 并支持自定义动态层，详见 RAM 的本版本条目。

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using Sirenix.OdinInspector;
 using Sirenix.OdinInspector.Editor;
+using TooltipAttribute = UnityEngine.TooltipAttribute;
 
 namespace Runestone.AesirModules.Editor.OdinInspector
 {
@@ -22,7 +23,13 @@ namespace Runestone.AesirModules.Editor.OdinInspector
                     attributes.Add(new PropertyOrderAttribute(-999));
                     attributes.Add(new BoxGroupAttribute("Aesir Base Panel 基础配置"));
                     attributes.Add(new LabelTextAttribute("UI 层 Sorting Order"));
-                    attributes.Add(new ValueDropdownAttribute(nameof(AesirBasePanel.GetPresetLayers)));
+                    attributes.Add(new ValueDropdownAttribute(nameof(AesirBasePanel.GetPresetLayers))
+                    {
+                        // 预设只有 100 / 200 / 300 / 400，自定义层（如 450）必须能在 Inspector 直接键入。
+                        // AppendNextDrawer 把宽下拉改成一个下拉按钮并保留右侧整数抽屉，两者同步同一字段。
+                        AppendNextDrawer = true
+                    });
+                    attributes.Add(new TooltipAttribute("可从预设选择，也可在右侧输入任意 sortingOrder（面板推荐 401–999）"));
                     break;
 
                 case AesirBasePanel.DestroyOnHideFieldName:

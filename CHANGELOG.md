@@ -20,8 +20,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 | 子包 / Sub-Package | 包名 / Package ID | 版本 / Version |
 |---|---|---|
-| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.38.0** |
-| Aesir Modules | `cn.runestone.aesir.modules` | **0.38.0** |
+| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.38.1** |
+| Aesir Modules | `cn.runestone.aesir.modules` | **0.38.1** |
 
 > **安装方式 / Installation**：本仓库作为单一 monorepo 发布，两个子包均通过 [UPM Git URL](https://github.com/yuumixcode/AesirFramework.git) 拉取（推荐常驻 `latest` 分支 `#AesirArchitecture-latest` / `#AesirModules-latest`——一次输入持续更新，升级 = 移除后用同一 URL 重新添加；钉旧版本用 Release tag），按需选用。
 > *The repository is published as a single monorepo. Both sub-packages are pulled via [UPM Git URL](https://github.com/yuumixcode/AesirFramework.git) (evergreen `latest` branches recommended — enter the URL once and re-add it to upgrade; pin older releases via Release tags) and used on demand.*
@@ -33,6 +33,20 @@ versions follow [Semantic Versioning](https://semver.org/).
 ---
 
 ## [Unreleased]
+
+## [0.38.1] - 2026-12-08
+
+### [modules] Aesir Modules
+
+**Fixed**
+
+- **面板 Inspector 的 UI 层下拉无法输入自定义整数 sortingOrder（Issue #6）** — `AesirBasePanelAttributeProcessor` 只注入 `ValueDropdownAttribute`，Odin 会用宽下拉替换整数抽屉，Inspector 里只能从 100 / 200 / 300 / 400 四个预设中选：运行时明明支持任意整数层（`UIRoot.EnsureLayer(int)`），面板 Inspector 却填不进 450 这类自定义值，与 0.38.0 的自定义层能力承诺和文档口径不一致。现给下拉加 `AppendNextDrawer`——宽下拉收成一个小按钮，右侧保留可编辑的整数抽屉，两者同步同一字段，预设选择与手工键入互不影响；并补 Inspector 提示说明自定义区间 401–999。运行时行为零变更（`AesirBasePanel.layer` 仅补 Tooltip 文案），Runtime 零 Odin 依赖的边界不变，`UIRoot` 与序列化字段无改动。配套 EditMode 回归用例 `AesirBasePanelAttributeProcessorTests`（断言注入的 `ValueDropdownAttribute.AppendNextDrawer` 为 true，并经 Odin 属性树校验实际属性与提示文案）。
+
+---
+
+### [architecture] Aesir Architecture
+
+本包无运行时变更，与 Aesir Modules 0.38.1 同号发版（仅同步版本号）。Aesir Modules 修复面板 Inspector 无法键入自定义整数层的问题，详见上方 Aesir Modules 条目。
 
 ## [0.38.0] - 2026-12-08
 

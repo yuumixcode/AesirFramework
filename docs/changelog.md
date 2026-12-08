@@ -11,13 +11,23 @@
 
 | 子包 | 包名 | 版本 |
 |------|------|------|
-| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.38.0** |
-| Aesir Modules | `cn.runestone.aesir.modules` | **0.38.0** |
+| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.38.1** |
+| Aesir Modules | `cn.runestone.aesir.modules` | **0.38.1** |
 
 !!! tip "版本策略"
     两包同号发版(CI 校验一致),推荐同版本安装。Aesir Modules 依赖 Aesir Architecture;Aesir Architecture 不依赖任何 Aesir 子包。
 
 ## [Unreleased]
+
+## [0.38.1] - 2026-12-08
+
+**Aesir Modules**
+
+- **面板 Inspector 可直接键入自定义 UI 层(Issue #6)**:原实现只注入预设下拉,Odin 用宽下拉替换整数抽屉,Inspector 里只能从 100 / 200 / 300 / 400 四个预设中选,运行时支持的任意整数层(如 450)填不进去。现给下拉加 `AppendNextDrawer`:下拉收成小按钮,右侧保留可编辑的整数抽屉,两者同步同一字段;并补 Inspector 提示说明自定义区间 401–999。运行时行为零变更(`AesirBasePanel.layer` 仅补 Tooltip 文案),Runtime 零 Odin 依赖的边界不变,`UIRoot` 与序列化字段无改动
+
+**Aesir Architecture**
+
+- 无运行时变更,与 Aesir Modules 0.38.1 同号发版;仅同步版本号
 
 ## [0.38.0] - 2026-12-08
 

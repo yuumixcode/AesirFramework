@@ -5,14 +5,14 @@ multiple registries), an event module, audio management, scene management toolin
 documentation generator.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE.md)
-[![Version](https://img.shields.io/badge/version-0.38.0-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.38.1-blue.svg)](./CHANGELOG.md)
 [![Unity](https://img.shields.io/badge/Unity-2022.3%2B-black.svg)](https://unity.com/)
 [![Install via Git URL](https://img.shields.io/badge/UPM-Git%20URL-blueviolet.svg)](#installation)
 [![中文](https://img.shields.io/badge/README-中文-red.svg)](./README.md)
 
 > 📦 **This package is part of the [AesirFramework](https://github.com/yuumixcode/AesirFramework) monorepo.**
 > This package **depends on**:
-> - **[Aesir Architecture](https://github.com/yuumixcode/AesirFramework)** (`>= 0.38.0`)
+> - **[Aesir Architecture](https://github.com/yuumixcode/AesirFramework)** (`>= 0.38.1`)
 
 ## Modules
 
@@ -32,7 +32,7 @@ documentation generator.
 
 ## Dependencies
 
-- **Aesir Architecture (RAA)** `cn.runestone.aesir.architecture` >= 0.38.0 (required)
+- **Aesir Architecture (RAA)** `cn.runestone.aesir.architecture` >= 0.38.1 (required)
 - **Odin Inspector** (optional): participates only via `#if ODIN_INSPECTOR` conditional compilation;
   auto-excluded when not installed. Odin is a panel styling enhancement only: the Scene module's
   `SceneAssetWrapper` drag-assign, coloring and one-click fix buttons are provided by the Odin processor panel
@@ -171,7 +171,7 @@ UIModule.Hide<ConfirmDialogPanel>();
 UIModule.Prewarm<MainMenuPanel>();
 ```
 
-A panel's `layer` field is the sortingOrder of its parent layer Canvas. Use preset constants such as `UILayers.Normal`, or enter a custom integer in the Inspector (401–999 recommended); `Show` / `Prewarm` creates the layer automatically without registration. You can also call `UIRoot.Instance.EnsureLayer(450)` in advance. After upgrading from an older version, run `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders` once before using custom integer layers.
+A panel's `layer` field is the sortingOrder of its parent layer Canvas. Use preset constants such as `UILayers.Normal`, or enter a custom integer in the Inspector (401–999 recommended) — in Odin it renders as a preset dropdown button next to an editable integer field, both bound to the same value; `Show` / `Prewarm` creates the layer automatically without registration. You can also call `UIRoot.Instance.EnsureLayer(450)` in advance. After upgrading from an older version, run `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders` once before using custom integer layers.
 
 To use custom asset loading, replace the default loader:
 
