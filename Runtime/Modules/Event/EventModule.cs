@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using Runestone.AesirArchitecture;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Runestone.AesirArchitecture
 {
@@ -33,88 +34,6 @@ namespace Runestone.AesirArchitecture
     [AddComponentMenu("Aesir Architecture/Event Module")]
     public class EventModule : AesirMonoBehaviour
     {
-        #region 服务替换
-
-        static IEventBus _service;
-        static bool _serviceUsed;
-
-        /// <summary>
-        /// 当前事件总线服务实例。未替换时为 Aesir 默认实现（本模块）。
-        /// 访问本属性即视为首次使用，此后 <see cref="SetService" /> 抛异常。
-        /// </summary>
-        public static IEventBus Service
-        {
-            get
-            {
-                _serviceUsed = true;
-                return _service ?? DefaultBus;
-            }
-        }
-
-        /// <summary>
-        /// 替换事件总线实现。<b>只允许在首次使用之前调用</b>，否则抛 <see cref="InvalidOperationException" />。
-        /// 替换后 <see cref="EventModule" /> 的全部公开静态 API 转发到新实现。
-        /// </summary>
-        /// <param name="service">自定义事件总线实现（非 null）。</param>
-        public static void SetService(IEventBus service)
-        {
-            if (service == null)
-            {
-                throw new ArgumentNullException(nameof(service));
-            }
-
-            if (_serviceUsed || _service != null)
-            {
-                throw new InvalidOperationException(
-                    "事件总线服务已使用或已替换，不允许再替换；请改为实现 IEventBus 并在首次使用前调用 SetService。");
-            }
-
-            _service = service;
-        }
-
-        static readonly IEventBus DefaultBus = new DefaultEventBus();
-
-        /// <summary>返回自定义服务；读取即标记"已使用"。未替换时为 null。</summary>
-        static IEventBus CustomService
-        {
-            get
-            {
-                _serviceUsed = true;
-                return _service;
-            }
-        }
-
-        sealed class DefaultEventBus : IEventBus
-        {
-            public AutoRemoveListenerHandle AddListener<TEventArgs>(object subscriber, Action<TEventArgs> callback)
-                where TEventArgs : AesirEventArgs => EventModule.AddListener(subscriber, callback);
-
-            public AutoRemoveListenerHandle AddListener<TEventArgs>(object subscriber,
-                Action<TEventArgs> callback,
-                SubscriberPriority priority) where TEventArgs : AesirEventArgs =>
-                EventModule.AddListener(subscriber, callback, priority);
-
-            public AutoRemoveListenerHandle AddListener(object subscriber,
-                AesirEventArgs eventArgs,
-                Action<AesirEventArgs> callback) => EventModule.AddListener(subscriber, eventArgs, callback);
-
-            public AutoRemoveListenerHandle AddListener(object subscriber,
-                AesirEventArgs eventArgs,
-                SubscriberPriority priority,
-                Action<AesirEventArgs> callback) =>
-                EventModule.AddListener(subscriber, eventArgs, priority, callback);
-
-            public void InvokeEvent<TEventArgs>(object sender, TEventArgs eventArgs)
-                where TEventArgs : AesirEventArgs => EventModule.InvokeEvent(sender, eventArgs);
-
-            public void RemoveListener<TEventArgs>(object subscriber) where TEventArgs : AesirEventArgs =>
-                EventModule.RemoveListener<TEventArgs>(subscriber);
-
-            public void RemoveListener(object subscriber) => EventModule.RemoveListener(subscriber);
-        }
-
-        #endregion
-
         /// <summary>
         /// 是否将本物体加入 DontDestroyOnLoad 场景。仅在本物体为根物体（场景预放置）时生效。
         /// </summary>
@@ -141,23 +60,24 @@ namespace Runestone.AesirArchitecture
         /// 分发无事可做——若走 <see cref="Instance" /> 会在场景卸载等时机重建 DDOL 宿主
         /// （详见 <see cref="TryGetExisting" /> 的说明）。
         /// </para>
+        /// <para>
+        /// 模块缺席属于配置问题，记录一条错误日志（同一种事件类型在一个"模块缺失期"内只记录一次，
+        /// 避免逐帧刷屏）；应用退出与场景卸载属于正常生命周期收尾，全程静默、不抛异常。
+        /// </para>
         /// </summary>
         public static void InvokeEvent<TEventArgs>(object sender, TEventArgs eventArgs)
             where TEventArgs : AesirEventArgs
         {
-            if (CustomService is { } service)
-            {
-                service.InvokeEvent(sender, eventArgs);
-                return;
-            }
-
             if (!TryGetExisting(out var module))
             {
-                // 缺席语义统一为抛异常：默认实现没有注册表可分发，静默丢弃会让"发了没人收"
-                // 变成不可见故障。订阅（AddListener）会自动创建模块，预放置或 SetService 也可满足。
-                throw new InvalidOperationException(
-                    $"事件模块不存在，无法分发 {typeof(TEventArgs).Name}。" +
-                    "请先添加订阅（会自动创建模块）、预放置 EventModule，或通过 SetService 注入自定义 IEventBus。");
+                if (!_quitting && !_tearingDown && _missingLoggedTypes.Add(typeof(TEventArgs)))
+                {
+                    AesirArchitectureDebug.LogError(nameof(EventModule),
+                        $"事件模块不存在，无法分发 {typeof(TEventArgs).Name}；本次事件已跳过。" +
+                        "请先添加订阅（会自动创建模块）或预放置 EventModule。");
+                }
+
+                return;
             }
 
             module.RaiseEvent(sender, eventArgs);
@@ -394,6 +314,43 @@ namespace Runestone.AesirArchitecture
         /// </summary>
         static bool _instanceSearched;
 
+        #region 模块缺席日志
+
+        /// <summary>当前"模块缺失期"内已记录过缺席日志的事件类型；每种类型至多一次，避免逐帧刷屏。</summary>
+        static readonly HashSet<Type> _missingLoggedTypes = new HashSet<Type>();
+
+        /// <summary>应用正在退出（<c>Application.quitting</c>）时为 true，退出全程静默。</summary>
+        static bool _quitting;
+
+        /// <summary>
+        /// 场景正在卸载：模块随场景销毁（<see cref="OnDestroy" />）到 <c>SceneManager.sceneUnloaded</c>
+        /// 完成之间为 true；期间其他对象在 OnDestroy / OnDisable 里发事件保持静默。
+        /// </summary>
+        static bool _tearingDown;
+
+        /// <summary>幂等挂载生命周期回调；域重载开关两种模式都不会重复订阅。</summary>
+        static void HookLifecycle()
+        {
+            Application.quitting -= OnApplicationQuitting;
+            Application.quitting += OnApplicationQuitting;
+            SceneManager.sceneUnloaded -= OnSceneUnloaded;
+            SceneManager.sceneUnloaded += OnSceneUnloaded;
+        }
+
+        static void OnApplicationQuitting() => _quitting = true;
+
+        /// <summary>
+        /// 卸载完成：结束静默窗口并开启新的缺失期——新场景若仍无模块，下一次分发重新记录一次。
+        /// </summary>
+        static void OnSceneUnloaded(Scene scene)
+        {
+            _tearingDown = false;
+            _missingLoggedTypes.Clear();
+            _instanceSearched = false;
+        }
+
+        #endregion
+
         /// <summary>
         /// 全局单例入口。
         /// 优先在已加载场景中查找预放置的实例；未找到时在 <see cref="AesirArchitecture" />（DDOL）下创建子物体。
@@ -402,7 +359,6 @@ namespace Runestone.AesirArchitecture
         {
             get
             {
-                _serviceUsed = true;
                 if (_instance != null)
                 {
                     return _instance;
@@ -463,6 +419,8 @@ namespace Runestone.AesirArchitecture
 
             _instance = this;
             _instanceSearched = true;
+            _missingLoggedTypes.Clear();
+            _tearingDown = false;
 
             // 非根物体（运行时自动创建于 [Aesir Architecture] 宿主下）时 DDOL 跟随宿主，本字段不参与判断
             if (dontDestroyOnLoad && transform.root == transform)
@@ -478,6 +436,8 @@ namespace Runestone.AesirArchitecture
                 _instance = null;
                 // 允许下一个"实例缺失期"重新查找一次（如后续场景另有预放置实例）
                 _instanceSearched = false;
+                // 模块先于其他对象销毁（场景卸载 / 退出收尾）：后续发事件静默，不记录也不抛异常
+                _tearingDown = true;
             }
         }
 
@@ -495,8 +455,10 @@ namespace Runestone.AesirArchitecture
         {
             _instance = null;
             _instanceSearched = false;
-            _service = null;
-            _serviceUsed = false;
+            _missingLoggedTypes.Clear();
+            _quitting = false;
+            _tearingDown = false;
+            HookLifecycle();
         }
 
         #endregion
@@ -552,30 +514,16 @@ namespace Runestone.AesirArchitecture
         /// 默认优先级 <see cref="SubscriberPriority.Medium" />。
         /// </summary>
         public static AutoRemoveListenerHandle AddListener<TEventArgs>(object subscriber,
-            Action<TEventArgs> callback) where TEventArgs : AesirEventArgs
-        {
-            if (CustomService is { } service)
-            {
-                return service.AddListener(subscriber, callback);
-            }
-
-            return Instance.AddDynamicBinding(subscriber, callback, SubscriberPriority.Medium);
-        }
+            Action<TEventArgs> callback) where TEventArgs : AesirEventArgs =>
+            Instance.AddDynamicBinding(subscriber, callback, SubscriberPriority.Medium);
 
         /// <summary>
         /// 添加 Script 订阅，指定优先级。返回自动移除句柄。
         /// </summary>
         public static AutoRemoveListenerHandle AddListener<TEventArgs>(object subscriber,
             Action<TEventArgs> callback,
-            SubscriberPriority priority) where TEventArgs : AesirEventArgs
-        {
-            if (CustomService is { } service)
-            {
-                return service.AddListener(subscriber, callback, priority);
-            }
-
-            return Instance.AddDynamicBinding(subscriber, callback, priority);
-        }
+            SubscriberPriority priority) where TEventArgs : AesirEventArgs =>
+            Instance.AddDynamicBinding(subscriber, callback, priority);
 
         /// <summary>
         /// 添加 Script 订阅（非泛型版）。通过事件参数实例推断类型。
@@ -583,15 +531,8 @@ namespace Runestone.AesirArchitecture
         /// </summary>
         public static AutoRemoveListenerHandle AddListener(object subscriber,
             AesirEventArgs eventArgs,
-            Action<AesirEventArgs> callback)
-        {
-            if (CustomService is { } service)
-            {
-                return service.AddListener(subscriber, eventArgs, callback);
-            }
-
-            return Instance.AddDynamicBinding(subscriber, eventArgs, callback, SubscriberPriority.Medium);
-        }
+            Action<AesirEventArgs> callback) =>
+            Instance.AddDynamicBinding(subscriber, eventArgs, callback, SubscriberPriority.Medium);
 
         /// <summary>
         /// 添加 Script 订阅（非泛型版），指定优先级。
@@ -599,15 +540,8 @@ namespace Runestone.AesirArchitecture
         public static AutoRemoveListenerHandle AddListener(object subscriber,
             AesirEventArgs eventArgs,
             SubscriberPriority priority,
-            Action<AesirEventArgs> callback)
-        {
-            if (CustomService is { } service)
-            {
-                return service.AddListener(subscriber, eventArgs, priority, callback);
-            }
-
-            return Instance.AddDynamicBinding(subscriber, eventArgs, callback, priority);
-        }
+            Action<AesirEventArgs> callback) =>
+            Instance.AddDynamicBinding(subscriber, eventArgs, callback, priority);
 
         /// <summary>
         /// 移除指定对象对指定事件类型的全部 Script 订阅（O(1) 查表 + O(k) 移除）。
@@ -618,12 +552,6 @@ namespace Runestone.AesirArchitecture
         /// </summary>
         public static void RemoveListener<TEventArgs>(object subscriber) where TEventArgs : AesirEventArgs
         {
-            if (CustomService is { } service)
-            {
-                service.RemoveListener<TEventArgs>(subscriber);
-                return;
-            }
-
             if (subscriber == null)
             {
                 return;
@@ -642,12 +570,6 @@ namespace Runestone.AesirArchitecture
         /// </summary>
         public static void RemoveListener(object subscriber)
         {
-            if (CustomService is { } service)
-            {
-                service.RemoveListener(subscriber);
-                return;
-            }
-
             if (subscriber == null)
             {
                 return;
