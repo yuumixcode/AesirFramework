@@ -16,12 +16,6 @@ namespace Runestone.AesirModules
         /// <summary>自定义层默认值：略高于预设顶层 Top=400，落在面板推荐区间 401–999 内。</summary>
         internal const int DefaultCustomLayer = 450;
 
-        /// <summary>
-        /// 预设层数值列表。Inspector 下拉改用带「名字-数值」文案的 <c>GetPresetLayerItems()</c>
-        /// （见 Odin 集成部分），本方法保留供包内工具与既有测试按数值断言。
-        /// </summary>
-        internal static int[] GetPresetLayers() => UILayers.Preset;
-
         [Tooltip("面板所属层 Canvas 的 sortingOrder（预设层）。显示或预热时自动创建对应层；自定义层请勾选下方开关后填写")]
         [SerializeField]
         int layer = UILayers.Normal;
@@ -97,6 +91,12 @@ namespace Runestone.AesirModules
             OnClose();
             Destroy(gameObject);
         }
+
+        /// <summary>
+        /// 预设层数值列表。Inspector 下拉改用带「名字-数值」文案的 <c>GetPresetLayerItems()</c>
+        /// （见 Odin 集成部分），本方法保留供包内工具与既有测试按数值断言。
+        /// </summary>
+        internal static int[] GetPresetLayers() => UILayers.Preset;
 
         /// <summary>
         /// 面板首次实例化后调用一次。子类可覆写进行一次性初始化。

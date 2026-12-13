@@ -11,30 +11,30 @@ namespace Runestone.AesirModules
     /// 完整可读存档（旧值或新值）。
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// 写入五步（同目录，<c>key.sav</c> / <c>key.sav.bak</c> / <c>key.sav.tmp</c> 三文件名）：
-    /// ① 写 temp 全量字节 → ② <c>Flush(flushToDisk: true)</c> 强制落盘（Windows FlushFileBuffers / POSIX fsync）
-    /// → ③ 删旧 bak → ④ 主 rename 为 bak → ⑤ temp rename 为主（原子提交）。
-    /// rename 在主流 OS 上是原子目录项更新；唯一非原子窗口是 ③→④ 之间（bak 已删、主未轮转），
-    /// 此时崩溃主存档仍完好，损失的只是备份副本——不可牺牲的主存档从不暴露在非原子步骤中。
-    /// </para>
-    /// <para>
-    /// <paramref name="backupEnabled" /> 为 false 时提交流程不变（崩溃安全保持），仅在提交成功后删除 bak
-    /// 且 <see cref="ReadBackup" /> 恒返回 null（放弃损坏回退能力）。
-    /// </para>
-    /// <para>
-    /// 平台边界：WebGL 的 persistentDataPath 是 IndexedDB 虚拟文件系统，<c>Flush(true)</c> 无真实 fsync 语义、
-    /// rename 到持久化存在延迟窗口，崩溃安全弱于原生平台（文档明示，代码不做平台特判）。
-    /// </para>
+    ///     <para>
+    ///     写入五步（同目录，<c>key.sav</c> / <c>key.sav.bak</c> / <c>key.sav.tmp</c> 三文件名）：
+    ///     ① 写 temp 全量字节 → ② <c>Flush(flushToDisk: true)</c> 强制落盘（Windows FlushFileBuffers / POSIX fsync）
+    ///     → ③ 删旧 bak → ④ 主 rename 为 bak → ⑤ temp rename 为主（原子提交）。
+    ///     rename 在主流 OS 上是原子目录项更新；唯一非原子窗口是 ③→④ 之间（bak 已删、主未轮转），
+    ///     此时崩溃主存档仍完好，损失的只是备份副本——不可牺牲的主存档从不暴露在非原子步骤中。
+    ///     </para>
+    ///     <para>
+    ///     <paramref name="backupEnabled" /> 为 false 时提交流程不变（崩溃安全保持），仅在提交成功后删除 bak
+    ///     且 <see cref="ReadBackup" /> 恒返回 null（放弃损坏回退能力）。
+    ///     </para>
+    ///     <para>
+    ///     平台边界：WebGL 的 persistentDataPath 是 IndexedDB 虚拟文件系统，<c>Flush(true)</c> 无真实 fsync 语义、
+    ///     rename 到持久化存在延迟窗口，崩溃安全弱于原生平台（文档明示，代码不做平台特判）。
+    ///     </para>
     /// </remarks>
     public class FileSaveStorage : ISaveStorage, ISaveStorageTimestamp
     {
         const string MainExtension = ".sav";
         const string BackupExtension = ".sav.bak";
         const string TempExtension = ".sav.tmp";
+        readonly bool _backupEnabled;
 
         readonly string _rootDirectory;
-        readonly bool _backupEnabled;
 
         /// <summary>构造文件系统存储。</summary>
         /// <param name="rootDirectory">存储根目录（绝对路径；首次写入时懒创建）。</param>
@@ -88,7 +88,7 @@ namespace Runestone.AesirModules
             using (var stream = new FileStream(temp, FileMode.Create, FileAccess.Write, FileShare.None))
             {
                 stream.Write(data, 0, data.Length);
-                stream.Flush(flushToDisk: true);
+                stream.Flush(true);
             }
 
             // ③ 删旧 bak（Windows 上 rename 到已存在名字会失败，备份槽是可牺牲副本）
@@ -124,6 +124,20 @@ namespace Runestone.AesirModules
         public bool Exists(string key) => File.Exists(PathFor(key));
 
         /// <inheritdoc />
+        public IReadOnlyList<string> GetKeys()
+        {
+            if (!Directory.Exists(_rootDirectory))
+            {
+                return Array.Empty<string>();
+            }
+
+            // 不用 "*.sav" 搜索模式：Windows 的 8.3 短名匹配会误命中 .sav.bak 等扩展名前缀相同的文件
+            return Directory.EnumerateFiles(_rootDirectory)
+                .Where(path => path.EndsWith(MainExtension, StringComparison.Ordinal))
+                .Select(Path.GetFileNameWithoutExtension).ToList();
+        }
+
+        /// <inheritdoc />
         public DateTime? GetLastWriteTimeUtc(string key)
         {
             var path = PathFor(key);
@@ -141,21 +155,6 @@ namespace Runestone.AesirModules
                 // 时间戳是尽力而为的只读查询：环境失败返回 null，不影响存档本身（契约见接口）。
                 return null;
             }
-        }
-
-        /// <inheritdoc />
-        public IReadOnlyList<string> GetKeys()
-        {
-            if (!Directory.Exists(_rootDirectory))
-            {
-                return Array.Empty<string>();
-            }
-
-            // 不用 "*.sav" 搜索模式：Windows 的 8.3 短名匹配会误命中 .sav.bak 等扩展名前缀相同的文件
-            return Directory.EnumerateFiles(_rootDirectory)
-                .Where(path => path.EndsWith(MainExtension, StringComparison.Ordinal))
-                .Select(Path.GetFileNameWithoutExtension)
-                .ToList();
         }
 
         string PathFor(string key) => Path.Combine(_rootDirectory, key + MainExtension);

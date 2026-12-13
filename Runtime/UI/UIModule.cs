@@ -20,6 +20,9 @@ namespace Runestone.AesirModules
     [DefaultExecutionOrder(-999)]
     public partial class UIModule : AesirMonoBehaviour
     {
+        internal const string DontDestroyOnLoadFieldName = nameof(dontDestroyOnLoad);
+        static UIModule _instance;
+
         /// <summary>
         /// 是否将本物体加入 DontDestroyOnLoad 场景。仅在本物体为根物体（场景预放置）时生效。
         /// </summary>
@@ -35,9 +38,6 @@ namespace Runestone.AesirModules
         /// </remarks>
         [SerializeField]
         bool dontDestroyOnLoad = true;
-
-        internal const string DontDestroyOnLoadFieldName = nameof(dontDestroyOnLoad);
-        static UIModule _instance;
 
         /// <summary>面板与窗口共用的预制体注册表，键 = 注册时声明的类型。</summary>
         readonly Dictionary<Type, GameObject> _prefabDict = new Dictionary<Type, GameObject>();
@@ -205,12 +205,12 @@ namespace Runestone.AesirModules
             StartCoroutine(PrewarmAllInternal(onComplete));
         }
 
-        static IReadOnlyDictionary<Type, TValue> SnapshotRegistry<TValue>(Dictionary<Type, TValue> registry)
-        {
-            return new ReadOnlyDictionary<Type, TValue>(new Dictionary<Type, TValue>(registry));
-        }
+        static IReadOnlyDictionary<Type, TValue>
+            SnapshotRegistry<TValue>(Dictionary<Type, TValue> registry) =>
+            new ReadOnlyDictionary<Type, TValue>(new Dictionary<Type, TValue>(registry));
 
-        static IReadOnlyDictionary<Type, TValue> SnapshotInstanceRegistry<TValue>(Dictionary<Type, TValue> registry)
+        static IReadOnlyDictionary<Type, TValue> SnapshotInstanceRegistry<TValue>(
+            Dictionary<Type, TValue> registry)
         {
             var snapshot = new Dictionary<Type, TValue>(registry.Count);
             foreach (var pair in registry)

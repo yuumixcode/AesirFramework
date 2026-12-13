@@ -17,7 +17,7 @@ namespace Runestone.AesirModules
         {
             using (var output = new MemoryStream())
             {
-                using (var gzip = new GZipStream(output, CompressionMode.Compress, leaveOpen: true))
+                using (var gzip = new GZipStream(output, CompressionMode.Compress, true))
                 {
                     gzip.Write(data, 0, data.Length);
                 }

@@ -1,7 +1,8 @@
 # UI 模块详细文档
 
-UI 框架（单门面 + 多注册表）：`UIModule` 单例管理面板与窗口的生命周期，`UIRoot` 负责预设与自定义屏幕空间 Canvas 层级构建及
-**世界空间 UI Canvas 预设**的统一配置。UI 有三种并列形态——**Panel（面板）** 以 `AesirBasePanel` 家族为根节点，挂载于共享层
+UI 框架（单门面 + 多注册表）：`UIModule` 单例管理面板与窗口的生命周期，`UIRoot` 负责预设与自定义屏幕空间 Canvas
+层级构建及 **世界空间 UI Canvas 预设**的统一配置。UI 有三种并列形态——**Panel（面板）** 以 `AesirBasePanel`
+家族为根节点，挂载于共享层
 Canvas；**Window（窗口，Canvas 根 UI）** 以 `AesirBaseWindow` 家族为根节点，预制体自带 Canvas、直接挂载于 UIRoot；
 **World Space Canvas（世界空间 UI）** 以 `WorldSpaceUICanvas`
 为渲染根组件，挂在场景物体上随世界空间对象移动（血条、名字牌、交互提示等）。本文覆盖快速开始之外的实现细节与设计边界；基础用法见包 [README](../README.md#ui-模块)。
@@ -35,9 +36,13 @@ UIRoot（预放置或运行时创建）
 
 ## 整数层与动态建层
 
-`AesirBasePanel.layer` / `IUIPanel.Layer` 是所属层 Canvas 的 `sortingOrder`。`UILayers` 提供 Background 100、Normal 200、Popup 300、Top 400 四个预设常量，`UIRoot.Build()` 默认只补齐这四个预设层并保留已有动态层。
+`AesirBasePanel.layer` / `IUIPanel.Layer` 是所属层 Canvas 的 `sortingOrder`。`UILayers` 提供 Background
+100、Normal 200、Popup 300、Top 400 四个预设常量，`UIRoot.Build()` 默认只补齐这四个预设层并保留已有动态层。
 
-业务可在面板 Inspector 填任意整数（推荐 401–999）——Odin 下「UI 层 Sorting Order」渲染为**预设下拉按钮 + 右侧整数输入框**：下拉从四个预设里选，输入框可直接键入 450 这类自定义值，两者同步同一字段。之后照常 `Show` / `Prewarm`，框架会通过 `UIRoot.EnsureLayer(int)` 自动创建并接线层 Canvas；已注册面板再次 `Show` 时也会按当前 `Layer` 确保目标层并重新挂载。重复调用 `EnsureLayer` 返回同一层，子物体被删除后再次调用会修复。也可提前执行：
+业务可在面板 Inspector 填任意整数（推荐 401–999）——Odin 下「UI 层 Sorting Order」渲染为**预设下拉按钮 +
+右侧整数输入框**：下拉从四个预设里选，输入框可直接键入 450 这类自定义值，两者同步同一字段。之后照常 `Show` /
+`Prewarm`，框架会通过 `UIRoot.EnsureLayer(int)` 自动创建并接线层 Canvas；已注册面板再次 `Show` 时也会按当前
+`Layer` 确保目标层并重新挂载。重复调用 `EnsureLayer` 返回同一层，子物体被删除后再次调用会修复。也可提前执行：
 
 ```csharp
 UIRoot.Instance.EnsureLayer(450);
@@ -45,7 +50,9 @@ UIRoot.Instance.EnsureLayer(450);
 
 401–999 只是推荐约定，不是运行时限制。WorldSpace 默认 1000、Window 默认 2000；使用区间外的值时由业务自行保证排序关系。
 
-**从旧版升级**：枚举字段改成整数后，旧序列化值 0/1/2/3 不会自动变成 100/200/300/400。先备份工程并执行一次 `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`，同时迁移面板和 `UIRoot.layerCanvases`，再开始使用自定义整数层。由 Builder 生成的预制体还应把 Builder 改为写 `UILayers.*` 或目标整数后重建，不要手改生成物。
+**从旧版升级**：枚举字段改成整数后，旧序列化值 0/1/2/3 不会自动变成 100/200/300/400。先备份工程并执行一次
+`Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`，同时迁移面板和 `UIRoot.layerCanvases`
+，再开始使用自定义整数层。由 Builder 生成的预制体还应把 Builder 改为写 `UILayers.*` 或目标整数后重建，不要手改生成物。
 
 ## 面板生命周期
 
@@ -64,9 +71,11 @@ ResolvePrefab → InstantiateInactive（停用克隆，不触发 Awake/OnEnable�
 `OnInit` 语义上**取代**了 Awake 的初始化角色——子类应把传统 Awake 逻辑放进 `OnInit`，覆写 `Awake` 的执行时机会晚于
 `OnInit`。
 
-再次 Show（激活或停用面板）不会重走 Initialize，会按当前 Layer 确保目标层、必要时重新挂载，再做置顶（`SetAsLastSibling`）+ 重新 `OnShow(payload)`。
+再次 Show（激活或停用面板）不会重走 Initialize，会按当前 Layer 确保目标层、必要时重新挂载，再做置顶（
+`SetAsLastSibling`）+ 重新 `OnShow(payload)`。
 
 > 为什么现在直接 `Instantiate → SetActive(false)`
+>
 > 、以及曾经"克隆停用模板"机制为何被移除（一次防御性编程过头的复盘），见 [ui-instantiation-mechanism.md](ui-instantiation-mechanism.md)。
 
 ### OnClose 与 OnDestroy 的职责分界
@@ -153,21 +162,30 @@ var closedWindows = UIModule.CloseAll(typeof(LoadingWindow));
 var closed = UIModule.Instance.CloseAllWindows(typeof(ModalWindowBase));
 ```
 
-实例侧为 `HideAllPanels` / `CloseAllWindows`，静态短门面为 `HideAll` / `CloseAll`（C# 不允许同名同参的静态与实例方法并存）。无参数、空数组或 null 数组表示无豁免，null 元素忽略。只统计实际发起关闭的开放实例，已隐藏、仅预热、已销毁和豁免实例不计数。静态入口在无模块时返回 0，不创建模块、宿主或 UIRoot。
+实例侧为 `HideAllPanels` / `CloseAllWindows`，静态短门面为 `HideAll` / `CloseAll`（C#
+不允许同名同参的静态与实例方法并存）。无参数、空数组或 null 数组表示无豁免，null
+元素忽略。只统计实际发起关闭的开放实例，已隐藏、仅预热、已销毁和豁免实例不计数。静态入口在无模块时返回 0，不创建模块、宿主或
+UIRoot。
 
-批次使用“类型 + 实例”调用时快照：关闭回调移除注册记录不会使字典枚举失效；回调中重建的同类型新实例不属于本批次，不会被误关。每个实例仍按自身 `DestroyOnHide` 销毁或隐藏，注册表外孤儿不由批量 API 兜底。业务生命周期异常 fail-fast；窗口路径在 `finally` 中完成最终蒙版结算，整批不逐项产生蒙版中间态，受控销毁后的帧末 `OnDestroy` 不重复刷新。
+批次使用“类型 + 实例”调用时快照：关闭回调移除注册记录不会使字典枚举失效；回调中重建的同类型新实例不属于本批次，不会被误关。每个实例仍按自身
+`DestroyOnHide` 销毁或隐藏，注册表外孤儿不由批量 API 兜底。业务生命周期异常 fail-fast；窗口路径在 `finally`
+中完成最终蒙版结算，整批不逐项产生蒙版中间态，受控销毁后的帧末 `OnDestroy` 不重复刷新。
 
 模块数据经以下只读成员观察，无需反射私有字段：
 
-| 数据 | 只读 API |
-|------|----------|
-| Panel / Window 实例注册 | `RegisteredPanels` / `RegisteredWindows` |
-| 预制体与 path 来源 | `RegisteredPrefabs` / `PrefabSourcePaths` / `GetPrefab` / `TryGetPrefab` / `TryGetPrefabSourcePath` |
-| 单实例精确/静默查询 | `GetPanel(Type)` / `GetWindow(Type)` / `TryGetPanel` / `TryGetWindow` |
-| 加载与根节点 | `AssetLoader` / `Root` / `UICamera` |
-| DDOL 与单例 | `DontDestroyOnLoadEnabled` / `HasInstance` / `TryGetExisting` |
+| 数据                    | 只读 API                                                                                            |
+|-------------------------|-----------------------------------------------------------------------------------------------------|
+| Panel / Window 实例注册 | `RegisteredPanels` / `RegisteredWindows`                                                            |
+| 预制体与 path 来源      | `RegisteredPrefabs` / `PrefabSourcePaths` / `GetPrefab` / `TryGetPrefab` / `TryGetPrefabSourcePath` |
+| 单实例精确/静默查询     | `GetPanel(Type)` / `GetWindow(Type)` / `TryGetPanel` / `TryGetWindow`                               |
+| 加载与根节点            | `AssetLoader` / `Root` / `UICamera`                                                                 |
+| DDOL 与单例             | `DontDestroyOnLoadEnabled` / `HasInstance` / `TryGetExisting`                                       |
 
-**集合属性是独立只读快照，不是内部字典视图。** 直接把 `Dictionary` 以 `IReadOnlyDictionary` 返回，调用方仍可强转回可写字典绕过 UIModule 改注册关系；而且调用方枚举实时字典时，Show/Hide/销毁回调修改字典会导致 `InvalidOperationException`。独立副本加 `ReadOnlyDictionary` 固定观察时点、隔离写尝试并保证旧快照可继续枚举。每次读取需 O(n) 复制和分配，适合诊断与场景清理冷路径；逐帧读取单个实例应使用 Get/TryGet。快照值仍是 Unity 活对象，“只读”指不能经集合修改注册关系，生命周期仍由 UIModule 驱动。
+**集合属性是独立只读快照，不是内部字典视图。** 直接把 `Dictionary` 以 `IReadOnlyDictionary` 返回，调用方仍可强转回可写字典绕过
+UIModule 改注册关系；而且调用方枚举实时字典时，Show/Hide/销毁回调修改字典会导致 `InvalidOperationException`
+。独立副本加 `ReadOnlyDictionary` 固定观察时点、隔离写尝试并保证旧快照可继续枚举。每次读取需 O(n)
+复制和分配，适合诊断与场景清理冷路径；逐帧读取单个实例应使用 Get/TryGet。快照值仍是 Unity
+活对象，“只读”指不能经集合修改注册关系，生命周期仍由 UIModule 驱动。
 
 ### path 传参与查询语义
 
@@ -228,7 +246,8 @@ var closed = UIModule.Instance.CloseAllWindows(typeof(ModalWindowBase));
 
 配置来源优先级：`WorldSpaceUICanvas` 组件上显式指定的配置 → `UIRoot.WorldSpaceCanvasConfig` → 内存默认预设
 `UIModuleConfigSO.CreateWorldSpaceDefault()`。二者同为 `UIModuleConfigSO` 类型，但屏幕空间（层 Canvas / 窗口根）
-与世界空间各走**一条独立配置链，互不覆盖**：组件持各自的配置引用，世界空间另经 `UIRoot.WorldSpaceCanvasConfig` 回落。
+与世界空间各走**一条独立配置链，互不覆盖**：组件持各自的配置引用，世界空间另经 `UIRoot.WorldSpaceCanvasConfig`
+回落。
 
 ### 跟随目标与朝向
 
@@ -272,14 +291,14 @@ Canvas。
 
 一个项目通常只选一种主形态；两种形态的 API 与生命周期完全对称，按需混用也成立：
 
-| 维度   | Panel（面板）                        | Window（窗口）                                   |
-|--------|--------------------------------------|--------------------------------------------------|
-| 根节点 | RectTransform（无 Canvas）           | Canvas（独立渲染根）                             |
+| 维度   | Panel（面板）                              | Window（窗口）                                   |
+|--------|--------------------------------------------|--------------------------------------------------|
+| 根节点 | RectTransform（无 Canvas）                 | Canvas（独立渲染根）                             |
 | 挂载   | 预设或自定义层 Canvas 之下（由整数层决定） | UIRoot 直下（默认 2000）                         |
-| 渲染   | 同层共享层 Canvas，同图集合批友好    | 独立 Canvas，打断合批但隔离重绘                  |
-| 排序   | 层内由 Show 顺序决定                 | sortingOrder 自治（声明任意值）                  |
-| 蒙版   | 无                                   | Mask 子物体 + 单遮/叠遮调度                      |
-| API    | `Show` / `Hide` / `Get` / `Prewarm`  | `Open` / `Close` / `GetWindow` / `PrewarmWindow` |
+| 渲染   | 同层共享层 Canvas，同图集合批友好          | 独立 Canvas，打断合批但隔离重绘                  |
+| 排序   | 层内由 Show 顺序决定                       | sortingOrder 自治（声明任意值）                  |
+| 蒙版   | 无                                         | Mask 子物体 + 单遮/叠遮调度                      |
+| API    | `Show` / `Hide` / `Get` / `Prewarm`        | `Open` / `Close` / `GetWindow` / `PrewarmWindow` |
 
 - **推荐 Panel 的场景**：常驻 HUD、非模态并存的信息/列表面板、同层批量渲染优先的界面——教学与中小项目的默认主形态。
 - **推荐 Window 的场景**：模态弹窗（需要挡住下面一切的输入）、全屏流转页（设置 / 暂停 / 结算 / 加载）、需要独立
@@ -310,7 +329,8 @@ public interface IUIAssetLoader
 
 **屏幕空间链**（`ApplyToCanvas`，渲染模式为 ScreenSpaceCamera）：统一配置所有**层 Canvas** 与**窗口根 Canvas**：
 
-- 创建：`Assets → Create → Aesir Modules → UI → UIModule Config`（与 UIRoot Inspector 的"创建配置资产"按钮共用同一幂等实现）；
+- 创建：`Assets → Create → Aesir Modules → UI → UIModule Config`（与 UIRoot Inspector
+  的"创建配置资产"按钮共用同一幂等实现）；
 - 未创建资产时使用内存默认值（字段默认值与资产一致）；
 - 每次初始化（Awake / `Build`）重新应用全量配置，层 sortingOrder 直接取层条目声明的整数；
   要调整层序应修改面板层字段或对应层条目，而不是单独手调 Canvas；
@@ -356,8 +376,12 @@ public interface IUIAssetLoader
 - **Binder 仅服务编辑期构建**：绑定在「生成脚本 → 编译后自动挂载」时经 `BindComponents()` 完成并写入 prefab
   序列化数据；运行时 `AddComponent` 动态创建的面板/窗口不做自动绑定（无运行时重绑兜底）。
 - **Binder 生成产物使用 Odin 特性**：生成字段的分组展示（`TitleGroup`）与 `IComponentBinder` 接口位于 Odin
-  程序集——使用 Binder 的前提是项目已安装 Odin Inspector（与 UI 模块核心「Odin 可选」的边界不同）。Binder 的组件骨架（`BinderAssistant` / `BinderTag` / `BinderInfo`）在全平台的 `Runestone.AesirModules.OdinInspector`，随玩家包编译；代码生成、校验与 Inspector 工具链在仅编辑器的 `Runestone.AesirModules.Editor.OdinInspector`，不进玩家包。
-- **不做**：面板/窗口导航栈与返回、SmartShowHide 伪隐藏（下期候选，见 CHANGELOG「Planned」节）、异步加载接口、层注销 API、per-panel
+  程序集——使用 Binder 的前提是项目已安装 Odin Inspector（与 UI 模块核心「Odin 可选」的边界不同）。Binder 的组件骨架（
+  `BinderAssistant` / `BinderTag` / `BinderInfo`）在全平台的 `Runestone.AesirModules.OdinInspector`
+  ，随玩家包编译；代码生成、校验与 Inspector 工具链在仅编辑器的 `Runestone.AesirModules.Editor.OdinInspector`
+  ，不进玩家包。
+- **不做**：面板/窗口导航栈与返回、SmartShowHide 伪隐藏（下期候选，见 CHANGELOG「Planned」节）、异步加载接口、层注销
+  API、per-panel
   Canvas 选项。
 
 ## 测试与维护
@@ -370,7 +394,9 @@ public interface IUIAssetLoader
   tie / 叠遮独立 / 点击蒙版 / 无 Mask 子物体无操作）；Binder 窗口感知由
   `Tests/Editor/OdinInspector/BinderAssistantWindowTests.cs` 锁定（5 用例：默认脚本名后缀、默认基类、后缀去重、基类下拉窗口家族、Context
   下拉触发）；
-- 批量关闭与只读状态由 `Tests/Editor/UI/UIModuleBatchTests.cs` 及 `Tests/Runtime/UIModuleWindowPlayModeTests.cs` 的新增用例锁定（白名单/返回计数、重入替换实例保护、快照独立与元数据、无模块不创建、真实 Destroy 后蒙版一致）；
+- 批量关闭与只读状态由 `Tests/Editor/UI/UIModuleBatchTests.cs` 及
+  `Tests/Runtime/UIModuleWindowPlayModeTests.cs` 的新增用例锁定（白名单/返回计数、重入替换实例保护、快照独立与元数据、无模块不创建、真实
+  Destroy 后蒙版一致）；
 - 单例配置资产由 `Tests/Editor/UI/UIModuleConfigSOTests.cs` 锁定（10 用例：Resources 解析与缓存、加载器优先于
   Resources、重复注册 fail-fast、注销恢复兜底、加载器返回 null 落内存默认、CreateDefault 默认值、UIModule
   蒙版初值取自配置、运行时切换不改写资产）；

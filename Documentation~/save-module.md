@@ -74,13 +74,13 @@ public static bool TryGetExisting(out SaveModule module);  // 非创建式查询
 `Tools/Aesir/Modules/Create Module Config Assets`（幂等）。**包导入时不自动创建**；无资产时运行时以
 内存默认值兜底（不落盘）。单例 `SaveConfigSO.Instance` 按 Resources 兜底 → 内存默认解析。
 
-| 字段                     | 类型   | 默认值         | 说明                                             |
-|--------------------------|--------|----------------|--------------------------------------------------|
-| `saveDirectory`          | string | `"Saves"`      | `Application.persistentDataPath` 下子目录名      |
-| `defaultSerializerId`    | string | `"unity-json"` | 保存使用的序列化器（须已注册）                   |
-| `backupEnabled`          | bool   | `true`         | 保留备份；关闭后提交仍原子，但失去损坏回退能力   |
-| `saveOnApplicationPause` | bool   | `true`         | 切后台时触发自动保存回调                         |
-| `saveOnApplicationQuit`  | bool   | `true`         | 退出时触发自动保存回调                           |
+| 字段                     | 类型   | 默认值         | 说明                                           |
+|--------------------------|--------|----------------|------------------------------------------------|
+| `saveDirectory`          | string | `"Saves"`      | `Application.persistentDataPath` 下子目录名    |
+| `defaultSerializerId`    | string | `"unity-json"` | 保存使用的序列化器（须已注册）                 |
+| `backupEnabled`          | bool   | `true`         | 保留备份；关闭后提交仍原子，但失去损坏回退能力 |
+| `saveOnApplicationPause` | bool   | `true`         | 切后台时触发自动保存回调                       |
+| `saveOnApplicationQuit`  | bool   | `true`         | 退出时触发自动保存回调                         |
 
 压缩 / 加密**不在本资产配置**：变换链与密钥是代码侧组合（密钥入资产即泄密），见下文变换链。
 
@@ -105,13 +105,13 @@ public readonly struct LoadResult<T>
 }
 ```
 
-| 状态                | 含义                                             | 典型处理                     |
-|---------------------|--------------------------------------------------|------------------------------|
-| `Success`           | 加载成功（`Source` 标明主存档或备份）            | 使用 `Value`                 |
-| `NoSave`            | 主存档与备份均无                                 | 开新档                       |
-| `Corrupted`         | 主备均损坏 / 解析失败 / 变换缺失                 | 提示玩家 + 开新档            |
-| `VersionMismatch`   | 版本不一致且未提供迁移器                         | 提供迁移器重新加载           |
-| `SerializerMissing` | 存档记录的序列化器未注册                         | 注册对应序列化器重新加载     |
+| 状态                | 含义                                  | 典型处理                 |
+|---------------------|---------------------------------------|--------------------------|
+| `Success`           | 加载成功（`Source` 标明主存档或备份） | 使用 `Value`             |
+| `NoSave`            | 主存档与备份均无                      | 开新档                   |
+| `Corrupted`         | 主备均损坏 / 解析失败 / 变换缺失      | 提示玩家 + 开新档        |
+| `VersionMismatch`   | 版本不一致且未提供迁移器              | 提供迁移器重新加载       |
+| `SerializerMissing` | 存档记录的序列化器未注册              | 注册对应序列化器重新加载 |
 
 ## 批量原子会话
 
@@ -140,14 +140,16 @@ if (loaded.IsSuccess)
 - `SaveBatch` 的 `Set<T>(name, data)` / `Get<T>(name)` / `Contains(name)` / `Count`：同名条目覆盖；
   `Get` 在条目缺失 / 序列化器未注册 / 还原失败时返回 `default(T)`（与单条 `Load` 的 NoSave / Corrupted 同语义）。
 - **条目数据须符合序列化器形状约束**：默认 `unity-json` 只支持 `[Serializable]` 公开字段类，裸 `int` / `string`
-  等原始类型须包进 POCO 字段（与单条 `Save` 同限制——`JsonUtility.ToJson(100)` 返回 `{}`）。Odin / Newtonsoft 轨按各自能力放宽。
+  等原始类型须包进 POCO 字段（与单条 `Save` 同限制——`JsonUtility.ToJson(100)` 返回 `{}`）。Odin / Newtonsoft
+  轨按各自能力放宽。
 - **原子边界仅是一个批次键内部**：不同批次键之间无全局原子；需跨键原子的数据放进同一批次。
 - 批次的 `dataVersion` 是整份批次的版本（走信封层），`LoadBatch` 可传 `ISaveMigrator<SaveBatch>` 迁移；条目内不再各自迁移。
 - `SaveBatch` 实例不要自行 `new`（未绑定注册表，`Get` 返回 default）——只从 `SaveBatch` 回调 / `LoadBatch` 结果获取。
 
 ## 默认值加载
 
-`LoadOrDefault<T>` 把「缺失 / 损坏 / 版本不匹配 / 序列化器缺失 → 用默认值」收敛成一行，省去调用点 `switch (Status)`：
+`LoadOrDefault<T>` 把「缺失 / 损坏 / 版本不匹配 / 序列化器缺失 → 用默认值」收敛成一行，省去调用点
+`switch (Status)`：
 成功时返回存档值（忽略默认值），其余四状态返回传入默认值；不写磁盘。
 
 ```csharp
@@ -172,11 +174,11 @@ DateTime? when = SaveModule.GetTimestamp("slot0");   // 选档 UI 显示「上�
 
 ## 三轨序列化
 
-| 序列化器                  | Id            | 依赖                        | 支持形状                                   |
-|---------------------------|---------------|-----------------------------|--------------------------------------------|
-| `UnityJsonSerializer`     | `unity-json`  | 无（默认注册）              | 公开字段 / `[SerializeField]`、`List<T>`、Unity 值类型 |
-| `OdinSaveSerializer`      | `odin`        | Odin（`ODIN_INSPECTOR`）    | 上述 + `Dictionary<K,V>`、多态、私有字段   |
-| `NewtonsoftJsonSerializer`| `newtonsoft`  | `com.unity.nuget.newtonsoft-json` | 上述 + 属性；多态需自行子类化启用 TypeNameHandling |
+| 序列化器                   | Id           | 依赖                              | 支持形状                                               |
+|----------------------------|--------------|-----------------------------------|--------------------------------------------------------|
+| `UnityJsonSerializer`      | `unity-json` | 无（默认注册）                    | 公开字段 / `[SerializeField]`、`List<T>`、Unity 值类型 |
+| `OdinSaveSerializer`       | `odin`       | Odin（`ODIN_INSPECTOR`）          | 上述 + `Dictionary<K,V>`、多态、私有字段               |
+| `NewtonsoftJsonSerializer` | `newtonsoft` | `com.unity.nuget.newtonsoft-json` | 上述 + 属性；多态需自行子类化启用 TypeNameHandling     |
 
 JsonUtility 固有局限：不支持 Dictionary / 多态 / 属性；null 集合反序列化为空集合。需要这些形状时换轨：
 

@@ -38,26 +38,32 @@ namespace Runestone.AesirModules.Editor.OdinInspector
                     break;
 
                 case nameof(BinderAssistant.ContextTypeName):
-                    attributes.Add(new ShowIfAttribute(Condition(nameof(BinderEditorDropdowns.IsAesirGenericUiBase))));
+                    attributes.Add(
+                        new ShowIfAttribute(Condition(nameof(BinderEditorDropdowns.IsAesirGenericUiBase))));
                     attributes.Add(new ValueDropdownAttribute(Dropdowns +
-                                                              nameof(BinderEditorDropdowns.GetContextTypeChoices)));
+                                                              nameof(BinderEditorDropdowns
+                                                                  .GetContextTypeChoices)));
                     attributes.Add(new InfoBoxAttribute("$NoContextHint", InfoMessageType.Warning,
                         Condition(nameof(BinderEditorDropdowns.NoContextAvailable))));
                     break;
 
                 case nameof(BinderAssistant.BaseTypeArguments):
-                    attributes.Add(new ShowIfAttribute(Condition(nameof(BinderEditorDropdowns.IsUserGenericBase))));
+                    attributes.Add(
+                        new ShowIfAttribute(Condition(nameof(BinderEditorDropdowns.IsUserGenericBase))));
                     break;
 
                 case nameof(BinderAssistant.PartialSuffix):
-                    attributes.Add(new ShowIfAttribute(Condition(nameof(BinderEditorDropdowns.IsPartialMode))));
-                    attributes.Add(new ValueDropdownAttribute(nameof(BinderAssistant.GetPartialSuffixOptions)));
+                    attributes.Add(
+                        new ShowIfAttribute(Condition(nameof(BinderEditorDropdowns.IsPartialMode))));
+                    attributes.Add(
+                        new ValueDropdownAttribute(nameof(BinderAssistant.GetPartialSuffixOptions)));
                     // 骨架的私有方法经 Odin 反射解析，此处用字符串而非 nameof（IVT 不开放 private）。
                     attributes.Add(new OnValueChangedAttribute("SaveDefaultPartialSuffix"));
                     break;
 
                 case nameof(BinderAssistant.PartialSuffixList):
-                    attributes.Add(new ShowIfAttribute(Condition(nameof(BinderEditorDropdowns.IsPartialMode))));
+                    attributes.Add(
+                        new ShowIfAttribute(Condition(nameof(BinderEditorDropdowns.IsPartialMode))));
                     break;
 
                 case nameof(BinderAssistant.Units):

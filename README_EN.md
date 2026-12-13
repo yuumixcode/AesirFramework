@@ -5,25 +5,25 @@ multiple registries), an event module, audio management, scene management toolin
 documentation generator.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE.md)
-[![Version](https://img.shields.io/badge/version-0.38.1-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.39.0-blue.svg)](./CHANGELOG.md)
 [![Unity](https://img.shields.io/badge/Unity-2022.3%2B-black.svg)](https://unity.com/)
 [![Install via Git URL](https://img.shields.io/badge/UPM-Git%20URL-blueviolet.svg)](#installation)
 [![中文](https://img.shields.io/badge/README-中文-red.svg)](./README.md)
 
 > 📦 **This package is part of the [AesirFramework](https://github.com/yuumixcode/AesirFramework) monorepo.**
 > This package **depends on**:
-> - **[Aesir Architecture](https://github.com/yuumixcode/AesirFramework)** (`>= 0.38.1`)
+> - **[Aesir Architecture](https://github.com/yuumixcode/AesirFramework)** (`>= 0.39.0`)
 
 ## Modules
 
-| Module             | Status                      | Description                                                                                                                                                                                                                                                                                                                                                                                                         |
-|--------------------|-----------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| UI                 | Implemented                 | `UIModule` singleton (Panel/Window partial facades + multiple registries) + `UIRoot` preset and custom integer Canvas layers + lifecycles + batch-close whitelists + complete read-only snapshots + single/stacked masks + pluggable asset loading |
-| Event              | Implemented                 | `EventModule` Script subscription (precise handle unbinding) + 4 priority levels with stable sorting + snapshot/re-entrant-safe dispatch + direct delegate calls (no reflection) + subscriber filters (precise delivery) + dead-reference cleanup + SO assetization + cancellation propagation + public diagnostics API (`AesirEventDiagnostics`) + Monitor/Log/Tester debug windows (UI Toolkit / Odin dual-track) |
-| Audio              | Implemented                 | `AudioModule` singleton (minimal 2D audio facade) + SFX round-robin exclusive sources + BGM crossfade + 3-channel volume/mute persistence                                                                                                                                                                                                                                                                           |
-| Scene              | Implemented                 | `SceneModule` static facade (scene load/additive/unload/activate + scene lifecycle events, call `SceneModule.xxx` directly) + UniTask adapter assembly (optional, define auto-maintained: with UniTask the coroutine implementation is replaced by UniTask-driven flow and awaitable APIs are provided) + `SceneAssetWrapper` serializable reference + editor tools (BootstrapSceneHelper / Scene Module Settings)  |
+| Module             | Status                      | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+|--------------------|-----------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| UI                 | Implemented                 | `UIModule` singleton (Panel/Window partial facades + multiple registries) + `UIRoot` preset and custom integer Canvas layers + lifecycles + batch-close whitelists + complete read-only snapshots + single/stacked masks + pluggable asset loading                                                                                                                                                                                                                                                                                   |
+| Event              | Implemented                 | `EventModule` Script subscription (precise handle unbinding) + 4 priority levels with stable sorting + snapshot/re-entrant-safe dispatch + direct delegate calls (no reflection) + subscriber filters (precise delivery) + dead-reference cleanup + SO assetization + cancellation propagation + public diagnostics API (`AesirEventDiagnostics`) + Monitor/Log/Tester debug windows (UI Toolkit / Odin dual-track)                                                                                                                  |
+| Audio              | Implemented                 | `AudioModule` singleton (minimal 2D audio facade) + SFX round-robin exclusive sources + BGM crossfade + 3-channel volume/mute persistence                                                                                                                                                                                                                                                                                                                                                                                            |
+| Scene              | Implemented                 | `SceneModule` static facade (scene load/additive/unload/activate + scene lifecycle events, call `SceneModule.xxx` directly) + UniTask adapter assembly (optional, define auto-maintained: with UniTask the coroutine implementation is replaced by UniTask-driven flow and awaitable APIs are provided) + `SceneAssetWrapper` serializable reference + editor tools (BootstrapSceneHelper / Scene Module Settings)                                                                                                                   |
 | Save               | Implemented                 | `SaveModule` static facade (save-slot Save/Load + transactional crash-safe writes + CRC32 checksum with backup fallback) + batch atomic session (multiple named entries in one transaction) + default-value load + save timestamp + three serializer tracks (JsonUtility default / Odin / Newtonsoft optional) + four extension points (serializer / storage / save manager / transform chain; implement `ISaveManager` to plug in custom schemes such as cloud saves) + version migration + auto-save (interval + pause/quit hooks) |
-| ScriptDocGenerator | Implemented (requires Odin) | Reflection-based C# type analysis generating structured API docs (incremental, preserves hand-written content) + Summary tool (syncs XML `<summary>` and the `[Summary]` attribute, attribute-first)                                                                                                                                                                                                                |
+| ScriptDocGenerator | Implemented (requires Odin) | Reflection-based C# type analysis generating structured API docs (incremental, preserves hand-written content) + Summary tool (syncs XML `<summary>` and the `[Summary]` attribute, attribute-first)                                                                                                                                                                                                                                                                                                                                 |
 
 > Two additional optional capabilities: **Binder component binding** (component skeleton in
 > `Runtime/UI/OdinInspector/Binder/`, editor toolchain in `Editor/UI/OdinInspector/Binder/`, requires Odin
@@ -32,7 +32,7 @@ documentation generator.
 
 ## Dependencies
 
-- **Aesir Architecture (RAA)** `cn.runestone.aesir.architecture` >= 0.38.1 (required)
+- **Aesir Architecture (RAA)** `cn.runestone.aesir.architecture` >= 0.39.0 (required)
 - **Odin Inspector** (optional): participates only via `#if ODIN_INSPECTOR` conditional compilation;
   auto-excluded when not installed. Odin is a panel styling enhancement only: the Scene module's
   `SceneAssetWrapper` drag-assign, coloring and one-click fix buttons are provided by the Odin processor panel
@@ -90,7 +90,8 @@ To track the latest development version on `main`, replace the two URLs with
 > inside a package's `package.json` (they may only be declared in the project's manifest.json — an official
 > Unity limitation), so this package ships no dependency declaration for Aesir Architecture. Adding only this
 > package still installs it, but the core assembly fails to compile without Aesir Architecture — at that point
-> the menu `Tools → Aesir → Modules → Install Dependencies` appears and installs Aesir Architecture in one click
+> the menu `Tools → Aesir → Modules → Install Dependencies` appears and installs Aesir Architecture in one
+> click
 > (see below).
 
 Packages installed this way are managed by the Package Manager: the `latest` branches roll forward permanently
@@ -106,18 +107,23 @@ installed this way live under `Assets/Runestone/` and can be checked and updated
 menu `Tools → Aesir → Check for Updates` (shipped with Aesir Architecture).
 
 > **The Runestone folder can be freely moved anywhere inside the project**: the `AesirPathLookup.asset` anchor
-> asset at each package root shows the way (the locating mechanism is provided by Aesir Architecture, mirroring
+> asset at each package root shows the way (the locating mechanism is provided by Aesir Architecture,
+> mirroring
 > Odin Inspector's counterpart asset). The in-package updater, the Getting Started window and the sample-scene
-> build filter all follow the moved installation. The anchor asset is an internal file — do not delete it. Note
-> that the updater always imports back to the default location `Assets/Runestone`; if you have moved Runestone,
+> build filter all follow the moved installation. The anchor asset is an internal file — do not delete it.
+> Note
+> that the updater always imports back to the default location `Assets/Runestone`; if you have moved
+> Runestone,
 > clean up the old copy yourself.
 
 > **One-click dependency install when missing**: whenever Aesir Architecture is missing after this package is
 > installed (unitypackage import without Aesir Architecture, or UPM adding only this package), this package's
-> core assembly cannot compile (the Console reports the missing `Runestone.AesirArchitecture` assembly). In that
+> core assembly cannot compile (the Console reports the missing `Runestone.AesirArchitecture` assembly). In
+> that
 > case the menu `Tools → Aesir → Modules → Install Dependencies` appears (the menu lives in a zero-dependency
 > assembly, so it stays available while every other assembly fails to compile): after a confirmation dialog
-> listing the package name and the Git URL to be installed, it installs Aesir Architecture via its Git URL (the
+> listing the package name and the Git URL to be installed, it installs Aesir Architecture via its Git URL
+> (the
 > evergreen `latest` branch — always the newest release, version-locked with this package) — into `Packages/`,
 > managed by the Package Manager — and the core assembly compiles again. Future updates of that dependency =
 > remove it in the Package Manager and re-add it with the same URL. The menu hides itself once Aesir
@@ -127,23 +133,23 @@ menu `Tools → Aesir → Check for Updates` (shipped with Aesir Architecture).
 
 ### Core Types
 
-| Type                                   | Layer     | Description                                                                                                                                                                                                                                                                                                                                                        |
-|----------------------------------------|-----------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `UIModule`                             | Component | UI manager singleton: Panel/Window partial classes, registration/show/hide/prewarm, batch-close whitelists, complete read-only state and static shortcuts |
-| `UIRoot`                               | Component | UI root node: builds four preset Canvas layers (100 / 200 / 300 / 400) + UICamera + EventSystem; `EnsureLayer(int)` idempotently creates custom sorting layers; provides the world-space Canvas creation entry and config reference |
-| `WorldSpaceUICanvas`                   | Component | World-space UI Canvas preset: attach to a scene object for a `RenderMode.WorldSpace` root that follows the object / can face the camera; outside the UIModule registry                                                                                                                                                                                             |
-| `IUIPanel`                             | Engine    | Panel contract: lifecycle `Initialize → Show(payload) → Hide → DestroyPanel`; properties `Layer` / `IsOpen` (read-only) and `DestroyOnHide` (read/write at runtime)                                                                                                                                                                                                                                      |
-| `AesirBasePanel`                       | Component | Abstract panel base: virtual `OnInit` / `OnShow` / `OnHide` / `OnClose`, serialized fields `layer` / `destroyOnHide`, convenience `HideSelf()`                                                                                                                                                                                                                     |
-| `AesirBasePanelView<T>`                | Component | MVP-mode panel view base: inherits `AesirBasePanel` and binds to a Context type (`IView`), accessing Models / Services via the Context                                                                                                                                                                                                                             |
-| `AesirBasePanelViewController<T>`      | Component | MVC-mode panel controller base: inherits `AesirBasePanel` and binds to a Context type (`IController`), accessing Models / Services via the Context and executing Commands / Queries                                                                                                                                                                                |
-| `IUIWindow`                            | Engine    | Canvas-root window contract: same lifecycle shape as panels (`Initialize → Show(payload) → Hide → DestroyWindow`); properties `SortingOrder` / `IsOpen` (read-only) and `DestroyOnHide` (read/write at runtime), plus mask scheduling via `SetMaskVisible`                                                                                                                                                |
-| `AesirBaseWindow`                      | Component | Abstract window base: lifecycle virtuals mirroring `AesirBasePanel`; serialized fields `sortingOrder` (default 2000, above the recommended custom panel range) / `destroyOnHide` / `closeOnMaskClick`; mask-click virtual `OnMaskClicked()`; convenience `CloseSelf()`                                                                                                         |
-| `AesirBaseWindowView<T>`               | Component | MVP-mode window view base: inherits `AesirBaseWindow` and binds to a Context type (`IView`)                                                                                                                                                                                                                                                                        |
-| `AesirBaseWindowViewController<T>`     | Component | MVC-mode window controller base: inherits `AesirBaseWindow` and binds to a Context type (`IController`), executing Commands / Queries                                                                                                                                                                                                                              |
-| `UIMaskMode`                           | Engine    | Window mask scheduling mode: single (only the topmost visible window's mask is active) / stacked (each window's mask follows its own visibility); initial value configured on `UIModuleConfigSO`, switchable at runtime                                                                                                                                            |
-| `IUIAssetLoader` / `ResourcesUILoader` | Engine    | Pluggable asset loading contract and default implementation (Resources folder). The contract is **synchronous**: suitable for Resources, synchronous caches and similar pipelines; async pipelines such as Addressables must be preloaded and returned synchronously                                                                                               |
+| Type                                   | Layer     | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+|----------------------------------------|-----------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `UIModule`                             | Component | UI manager singleton: Panel/Window partial classes, registration/show/hide/prewarm, batch-close whitelists, complete read-only state and static shortcuts                                                                                                                                                                                                                                                                                                                     |
+| `UIRoot`                               | Component | UI root node: builds four preset Canvas layers (100 / 200 / 300 / 400) + UICamera + EventSystem; `EnsureLayer(int)` idempotently creates custom sorting layers; provides the world-space Canvas creation entry and config reference                                                                                                                                                                                                                                           |
+| `WorldSpaceUICanvas`                   | Component | World-space UI Canvas preset: attach to a scene object for a `RenderMode.WorldSpace` root that follows the object / can face the camera; outside the UIModule registry                                                                                                                                                                                                                                                                                                        |
+| `IUIPanel`                             | Engine    | Panel contract: lifecycle `Initialize → Show(payload) → Hide → DestroyPanel`; properties `Layer` / `IsOpen` (read-only) and `DestroyOnHide` (read/write at runtime)                                                                                                                                                                                                                                                                                                           |
+| `AesirBasePanel`                       | Component | Abstract panel base: virtual `OnInit` / `OnShow` / `OnHide` / `OnClose`, serialized fields `layer` / `destroyOnHide`, convenience `HideSelf()`                                                                                                                                                                                                                                                                                                                                |
+| `AesirBasePanelView<T>`                | Component | MVP-mode panel view base: inherits `AesirBasePanel` and binds to a Context type (`IView`), accessing Models / Services via the Context                                                                                                                                                                                                                                                                                                                                        |
+| `AesirBasePanelViewController<T>`      | Component | MVC-mode panel controller base: inherits `AesirBasePanel` and binds to a Context type (`IController`), accessing Models / Services via the Context and executing Commands / Queries                                                                                                                                                                                                                                                                                           |
+| `IUIWindow`                            | Engine    | Canvas-root window contract: same lifecycle shape as panels (`Initialize → Show(payload) → Hide → DestroyWindow`); properties `SortingOrder` / `IsOpen` (read-only) and `DestroyOnHide` (read/write at runtime), plus mask scheduling via `SetMaskVisible`                                                                                                                                                                                                                    |
+| `AesirBaseWindow`                      | Component | Abstract window base: lifecycle virtuals mirroring `AesirBasePanel`; serialized fields `sortingOrder` (default 2000, above the recommended custom panel range) / `destroyOnHide` / `closeOnMaskClick`; mask-click virtual `OnMaskClicked()`; convenience `CloseSelf()`                                                                                                                                                                                                        |
+| `AesirBaseWindowView<T>`               | Component | MVP-mode window view base: inherits `AesirBaseWindow` and binds to a Context type (`IView`)                                                                                                                                                                                                                                                                                                                                                                                   |
+| `AesirBaseWindowViewController<T>`     | Component | MVC-mode window controller base: inherits `AesirBaseWindow` and binds to a Context type (`IController`), executing Commands / Queries                                                                                                                                                                                                                                                                                                                                         |
+| `UIMaskMode`                           | Engine    | Window mask scheduling mode: single (only the topmost visible window's mask is active) / stacked (each window's mask follows its own visibility); initial value configured on `UIModuleConfigSO`, switchable at runtime                                                                                                                                                                                                                                                       |
+| `IUIAssetLoader` / `ResourcesUILoader` | Engine    | Pluggable asset loading contract and default implementation (Resources folder). The contract is **synchronous**: suitable for Resources, synchronous caches and similar pipelines; async pipelines such as Addressables must be preloaded and returned synchronously                                                                                                                                                                                                          |
 | `UIModuleConfigSO`                     | Asset     | UI module singleton config asset: mask scheduling mode plus all Canvas settings (render mode / scaling / density / Raycaster); `ApplyToCanvas` configures screen-space layer/window roots, `ApplyToWorldSpaceCanvas` configures world-space Canvases, `CreateWorldSpaceDefault()` builds the in-memory world-space preset. Create it explicitly under Resources (`UIModuleConfig/UIModuleConfig`) or register a custom loader; falls back to an in-memory default when absent |
-| `UILayers`                             | Engine    | Preset layer sortingOrder constants: Background 100 / Normal 200 / Popup 300 / Top 400; panel layers accept arbitrary integers. In Odin the preset dropdown (labels like Popup-300) is paired with a "use custom layer" toggle + conditional integer field; checking the toggle overrides the preset with the custom integer and greys out the preset dropdown                                                                                                                                                                                                                                                                                                                      |
+| `UILayers`                             | Engine    | Preset layer sortingOrder constants: Background 100 / Normal 200 / Popup 300 / Top 400; panel layers accept arbitrary integers. In Odin the preset dropdown (labels like Popup-300) is paired with a "use custom layer" toggle + conditional integer field; checking the toggle overrides the preset with the custom integer and greys out the preset dropdown                                                                                                                |
 
 ### Quick Start
 
@@ -174,7 +180,14 @@ UIModule.Hide<ConfirmDialogPanel>();
 UIModule.Prewarm<MainMenuPanel>();
 ```
 
-A panel's `layer` field is the sortingOrder of its parent layer Canvas. In Odin the preset layer is drawn by a preset dropdown (labels like Popup-300), while a custom integer (401–999 recommended) is carried by a "use custom layer" toggle plus a conditional integer field: checking the toggle makes `Layer` take the custom value and greys out the preset dropdown; unchecking keeps the typed value but ignores it. `Show` / `Prewarm` creates the layer automatically without registration. You can also call `UIRoot.Instance.EnsureLayer(450)` in advance. After upgrading, run `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`, then `Tools → Aesir → Modules → Migrate Custom Panel Layers to Custom Field` (moves legacy custom values into `customLayer` and checks the toggle).
+A panel's `layer` field is the sortingOrder of its parent layer Canvas. In Odin the preset layer is drawn by a
+preset dropdown (labels like Popup-300), while a custom integer (401–999 recommended) is carried by a "use
+custom layer" toggle plus a conditional integer field: checking the toggle makes `Layer` take the custom value
+and greys out the preset dropdown; unchecking keeps the typed value but ignores it. `Show` / `Prewarm` creates
+the layer automatically without registration. You can also call `UIRoot.Instance.EnsureLayer(450)` in advance.
+After upgrading, run `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`, then
+`Tools → Aesir → Modules → Migrate Custom Panel Layers to Custom Field` (moves legacy custom values into
+`customLayer` and checks the toggle).
 
 To use custom asset loading, replace the default loader:
 
@@ -184,7 +197,8 @@ UIModule.Instance.RegisterAssetLoader(new MyAddressablesLoader());
 
 > **Loading contract**: `IUIAssetLoader.Load` is synchronous — suitable for Resources, synchronous caches and
 > similar pipelines. Async pipelines such as Addressables cannot express waiting through this interface — they
-> must be preloaded and returned synchronously (`Handle.Result` carries WebGL deadlock and main-thread blocking
+> must be preloaded and returned synchronously (`Handle.Result` carries WebGL deadlock and main-thread
+> blocking
 > risks; evaluate carefully).
 
 4. Panel lifecycle (all driven by `UIModule`):
@@ -200,14 +214,17 @@ public class MainMenuPanel : AesirBasePanel
 ```
 
 > **Lifecycle details**: panels are instantiated in an inactive state (Awake / OnEnable are deferred until
-> activation inside Show, so OnEnable can safely access references that only get values after OnInit), driven in
+> activation inside Show, so OnEnable can safely access references that only get values after OnInit), driven
+> in
 > the order attach-to-layer → `Initialize` → `Show`; panel registration is keyed by the instance's **actual
-> type** — when the prefab's root script is a *derived* class of the registered type, calling via the base type
+> type** — when the prefab's root script is a *derived* class of the registered type, calling via the base
+> type
 > hits the key-semantics diagnostics (a repeated Show is rejected with an error; Hide / Get warn instead of
 > failing silently). **Register, show, hide and get panels through the same type consistently** (`HideSelf()`
 > inside a panel always uses the actual type and is always safe). `OnClose` is only invoked on the controlled
 > destroy path (`HidePanel` with `DestroyOnHide=true`); **uncontrolled destroys (scene unload, external
-> `Destroy`) only trigger `OnDestroy`** — put event unsubscription and cleanup in `OnDestroy` (or both), writing
+> `Destroy`) only trigger `OnDestroy`** — put event unsubscription and cleanup in `OnDestroy` (or both),
+> writing
 > them only in `OnClose` leaks on scene transitions.
 
 5. Windows (Canvas-root UI) and masks — for screens needing an independent Canvas, an independent
@@ -233,6 +250,7 @@ The window lifecycle mirrors the panel exactly (`AesirBaseWindow` virtuals
 `OnInit / OnShow / OnHide / OnClose` + `CloseSelf()`); the differences are the root node and the attach point:
 a window prefab's **root node carries its own Canvas** (an independent render root), and opening attaches it
 **directly under UIRoot** (not under panel layer Canvases), sorted by its declared `sortingOrder` (default
+
 2000) — above the recommended custom panel range (401–999). Prefab structure convention:
 
 ```
@@ -252,7 +270,8 @@ own visibility. Mask clicks are wired automatically through the Button and call 
 virtual — by default `closeOnMaskClick` (default false) decides whether the window closes. Windows without a
 `Mask` child (e.g. opaque fullscreen loading pages) simply do not participate in masking.
 
-For scene transitions and loading screens, close the old UI in one batch while retaining the types needed for this call:
+For scene transitions and loading screens, close the old UI in one batch while retaining the types needed for
+this call:
 
 ```csharp
 var hidden = UIModule.HideAll(typeof(LoadingPanel));
@@ -265,14 +284,22 @@ var prefabs = module.RegisteredPrefabs;
 var paths = module.PrefabSourcePaths;
 ```
 
-The instance-side names are `HideAllPanels` / `CloseAllWindows`. Whitelists accept base classes and interfaces; the return value counts only open instances actually closed. A batch snapshots type-instance pairs, so replacements created by lifecycle callbacks are not closed by mistake. Window masks are settled once for the batch. Static batch calls return 0 without creating hosts when no module exists.
+The instance-side names are `HideAllPanels` / `CloseAllWindows`. Whitelists accept base classes and
+interfaces; the return value counts only open instances actually closed. A batch snapshots type-instance
+pairs, so replacements created by lifecycle callbacks are not closed by mistake. Window masks are settled once
+for the batch. Static batch calls return 0 without creating hosts when no module exists.
 
-Read-only state also covers `AssetLoader`, `Root`, `DontDestroyOnLoadEnabled`, `HasInstance`, `TryGetExisting`, and complete Get/TryGet queries. Registry collections are snapshots rather than internal dictionaries: callers cannot cast them back and mutate module state, and later UI callbacks cannot invalidate an enumeration. Snapshot reads allocate O(n) and are intended for diagnostics/scene-transition cold paths; use Get/TryGet for per-frame single-instance access. See the [UI module guide](./Documentation~/ui-module.md).
+Read-only state also covers `AssetLoader`, `Root`, `DontDestroyOnLoadEnabled`, `HasInstance`,
+`TryGetExisting`, and complete Get/TryGet queries. Registry collections are snapshots rather than internal
+dictionaries: callers cannot cast them back and mutate module state, and later UI callbacks cannot invalidate
+an enumeration. Snapshot reads allocate O(n) and are intended for diagnostics/scene-transition cold paths; use
+Get/TryGet for per-frame single-instance access. See the [UI module guide](./Documentation~/ui-module.md).
 
 **Panel vs. Window**: for persistent HUDs and co-existing non-modal info/list panels, use **Panel** (shared
 layer Canvas, batching-friendly; the default form for most projects); for modal popups, fullscreen flow pages
 (settings / pause / results / loading), and overlays needing independent sorting or render isolation, use
-**Window**. The two forms have symmetric APIs and lifecycles and can be mixed as needed; a project usually picks one primary form. Full comparison
+**Window**. The two forms have symmetric APIs and lifecycles and can be mixed as needed; a project usually
+picks one primary form. Full comparison
 in [Documentation~/ui-module.md](./Documentation~/ui-module.md).
 
 6. World-space UI (health bars / nameplates / interaction hints) — use the `WorldSpaceUICanvas` preset when a
@@ -325,18 +352,23 @@ Editor/UI/                         # joins the core editor assembly (layer-root 
 ```
 
 > **Design boundaries**:
-> - **The layer identifier is its sortingOrder** — Background / Normal / Popup / Top are created as four presets
->   (100 / 200 / 300 / 400). Panels can declare arbitrary integer layers, created automatically by Show / Prewarm.
->   The 401–999 custom range is a recommendation, not a hard limit; projects must plan ordering relative to Windows / WorldSpace themselves.
+> - **The layer identifier is its sortingOrder** — Background / Normal / Popup / Top are created as four
+>   presets
+>   (100 / 200 / 300 / 400). Panels can declare arbitrary integer layers, created automatically by Show /
+>   Prewarm.
+>   The 401–999 custom range is a recommendation, not a hard limit; projects must plan ordering relative to
+>   Windows / WorldSpace themselves.
 > - **Panel roots attach directly under the layer Canvas (no per-panel Canvas)** — panels of the same layer
 >   share the layer Canvas: batching-friendly for same-atlas UI, at the cost of batch interruption on
 >   interleaved panels and no per-panel Canvas / independent sortingOrder surface. For an independent Canvas
->   (animation isolation, render effects), add a child Canvas inside the panel prefab yourself (not managed by
+>   (animation isolation, render effects), add a child Canvas inside the panel prefab yourself (not managed
+>   by
 >   `UIModuleConfigSO`); a **whole screen** needing an independent Canvas, independent sorting or a
 >   click-blocking mask should be promoted to the window form (Canvas-root UI, default sortingOrder 2000).
 >   In-layer rendering order is decided solely by the Show order (`SetAsLastSibling`).
 > - **World-space UI is outside the registry** — `WorldSpaceUICanvas` only provides a render root that follows
->   world objects; its lifetime is tied to the host scene object and it is not part of UIModule Show / Hide /
+>   world objects; its lifetime is tied to the host scene object and it is not part of UIModule Show /
+>   Hide /
 >   mask scheduling. Use the Panel / Window forms for the full lifecycle.
 > - **Masks serve the window form only** — single/stacked scheduling only touches the window's `Mask` child;
 >   panels have no mask — convert an input-blocking panel to the window form instead. Window navigation
@@ -345,7 +377,8 @@ Editor/UI/                         # joins the core editor assembly (layer-root 
 > - **`OnClose` only runs on the controlled destroy path** — see the lifecycle details above; uncontrolled
 >   destroys (scene unload / external Destroy) only trigger `OnDestroy`.
 > - **Exclude the UI layer from your main camera** — the UICamera cullingMask only contains UI(5) and
->   TransparentFX(1), but a main game camera that also includes the UI layer will render the UI twice; exclude
+>   TransparentFX(1), but a main game camera that also includes the UI layer will render the UI twice;
+>   exclude
 >   it in your own camera setup.
 
 See [Documentation~/ui-module.md](./Documentation~/ui-module.md) for the detailed module documentation.
@@ -356,8 +389,10 @@ The event module's runtime, editor tooling, samples and documentation have moved
 (namespace `Runestone.AesirArchitecture`); RAM no longer declares any event types. See the RAA package's
 [Documentation~/event-module.md](../AesirArchitecture/Documentation~/event-module.md) for full usage.
 
-- Add `using Runestone.AesirArchitecture;` after upgrading (the rest of RAM keeps its namespace; keep both usings).
-- Existing `AesirEventArgsSO` assets store `[SerializeReference]` by assembly + namespace + type name and must be
+- Add `using Runestone.AesirArchitecture;` after upgrading (the rest of RAM keeps its namespace; keep both
+  usings).
+- Existing `AesirEventArgsSO` assets store `[SerializeReference]` by assembly + namespace + type name and must
+  be
   rebuilt or migrated manually.
 - The Event Log / Monitor / Tester editor windows were removed; the `AesirEventDiagnostics` API remains.
 
@@ -397,7 +432,8 @@ AudioModule.MasterMute = true;
 
 > **Design boundaries**: 2D audio only — use the native `AudioSource.PlayClipAtPoint` for 3D spatial sounds;
 > no AudioMixer integration; `PlaySfx` is fire-and-forget with no per-sound stop or completion callbacks (use
-> MiniEvent for callbacks). See [Documentation~/audio-module.md](./Documentation~/audio-module.md) for details.
+> MiniEvent for callbacks). See [Documentation~/audio-module.md](./Documentation~/audio-module.md) for
+> details.
 
 ### Directory Structure
 
@@ -420,12 +456,12 @@ with the native Unity `LoadSceneMode` semantics:
 | Type                                                       | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 |------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `SceneModule`                                              | Scene management singleton: Single/Additive loading (completion/failure/progress callbacks), unloading, reload, active-scene switching, `SceneLoadedEvent` / `SceneUnloadedEvent` lifecycle broadcast, DDOL serialized setting                                                                                                                                                                                                                                                                                                      |
-| `ISceneLoadHandler` / `ISceneLoadOperation`                | Narrow load/unload entry and async-operation view in the core assembly: the default `SceneManagerSceneLoadHandler` is pure SceneManager logic, replaceable at any time via `SceneModule.RegisterSceneLoadHandler`                                                                                                                                                                                            |
+| `ISceneLoadHandler` / `ISceneLoadOperation`                | Narrow load/unload entry and async-operation view in the core assembly: the default `SceneManagerSceneLoadHandler` is pure SceneManager logic, replaceable at any time via `SceneModule.RegisterSceneLoadHandler`                                                                                                                                                                                                                                                                                                                   |
 | `SceneModuleConfigSO`                                      | Module-global config asset (singleton): global bootstrap-scene fallback + load-progress normalization cap; create it explicitly under Resources (`SceneModuleConfig/SceneModuleConfig`, menu `Tools/Aesir/Modules/Create Module Config Assets`) or register a custom loader; falls back to an in-memory default when absent                                                                                                                                                                                                         |
 | `SceneAssetWrapper`                                        | Serializable scene reference: GUID-anchor self-healing (rename/move immune, broken-ref recovery), state-machine validation (`State` / `UnsafeReason`), `TryGet` safe-read family; address-query capability extends automatically when Addressables is installed. Inspector experience (drag-assign, coloring, one-click fixes): Odin processor panel when Odin is installed, native PropertyDrawer fallback otherwise. Functional design references [Eflatun.SceneReference](https://github.com/starikcetin/Eflatun.SceneReference) |
 | `SceneAssetWrapperState` / `SceneAssetWrapperUnsafeReason` | Reference state (Regular/Addressable/Unsafe) and unsafe-reason enums                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `SceneAssetWrapperAddressablesBridge`                      | Addressables editor capability static bridge (zero Addressables dependency in the core assembly; hidden automatically when the package is absent)                                                                                                                                                                                                                                                                                                                                                                                   |
-| `AddressablesSceneLoadHandler`                             | Addressables runtime implementation (separate assembly `Runestone.AesirModules.Addressables`, compiled and self-registered when `com.unity.addressables` is installed): loads/unloads Addressable scenes by address, delegates regular scenes to the default handler                                                                                                                                                                                                                                                                 |
+| `AddressablesSceneLoadHandler`                             | Addressables runtime implementation (separate assembly `Runestone.AesirModules.Addressables`, compiled and self-registered when `com.unity.addressables` is installed): loads/unloads Addressable scenes by address, delegates regular scenes to the default handler                                                                                                                                                                                                                                                                |
 | `SceneAssetWrapperException` family                        | Four dedicated exceptions (empty reference / creation failure / package absent / not addressable), each message carries "fix / avoid" guidance                                                                                                                                                                                                                                                                                                                                                                                      |
 
 Main `SceneModule` API (the public API is all static — call `SceneModule.xxx` directly, no `Instance` needed):
@@ -481,7 +517,8 @@ await SceneModuleUniTask.UnloadAllAddedScenesAsync();
 ### Loading Addressable Scenes (optional, automatic)
 
 When `com.unity.addressables` is installed, the `AESIR_MODULES_ADDRESSABLES` symbol takes effect via
-versionDefines, the runtime assembly `Runestone.AesirModules.Addressables` (`Runtime/Integration/Addressables/`)
+versionDefines, the runtime assembly `Runestone.AesirModules.Addressables`
+(`Runtime/Integration/Addressables/`)
 compiles in, and it registers its load handler on load (editor `[InitializeOnLoad]` plus runtime
 `RuntimeInitializeOnLoadMethod(BeforeSceneLoad)`, the same pattern as `InputSystemModuleHook`). Without
 Addressables that assembly is excluded entirely and the core assembly keeps zero Addressables dependency.
@@ -595,7 +632,8 @@ Editor/UniTask/
 ## Binder Component Binding (Odin optional)
 
 The component skeleton (`BinderAssistant` / `BinderTag` / `BinderInfo` / `[BinderBaseType]`) lives in
-`Runtime/UI/OdinInspector/Binder/` and joins the all-platform `Runestone.AesirModules.OdinInspector` via asmref,
+`Runtime/UI/OdinInspector/Binder/` and joins the all-platform `Runestone.AesirModules.OdinInspector` via
+asmref,
 shipping with the player build; code generation, validation and the Inspector toolchain live in
 `Editor/UI/OdinInspector/Binder/` and join the editor-only `Runestone.AesirModules.Editor.OdinInspector` via
 asmref, so they never enter the player build (requires Odin Inspector; without it both assemblies are excluded
@@ -632,7 +670,8 @@ entirely). Its type selectors (component/base-class ValueDropdowns) strongly dep
 ## Script Doc Generator Module (requires Odin)
 
 The reflection analysis layer and editor tooling live in `Editor/ScriptDocGenerator/OdinInspector/` (including
-`Reflection/`) and join the editor-only `Runestone.AesirModules.Editor.OdinInspector` via asmref, so they never
+`Reflection/`) and join the editor-only `Runestone.AesirModules.Editor.OdinInspector` via asmref, so they
+never
 enter the player build; the user-facing `[Summary]` / `[ReferenceLinkURL]` attributes live in
 `Runtime/ScriptDocGenerator/OdinInspector/Attributes/` and join the all-platform
 `Runestone.AesirModules.OdinInspector` via asmref, shipping with the player build. **Hard dependency on Odin
@@ -666,7 +705,7 @@ documentation.
 ## AI Skill Pack (Tuanjie Cowork / Codely CLI)
 
 All Aesir AI skills now live in one all-in-one extension at the repository root: [
-`.codely-cli/extensions/AesirFrameworkGame/`](../../../.codely-cli/extensions/AesirFrameworkGame/) (shared by
+`.codely-cli/extensions/RunestoneGameStudio/`](../../../.codely-cli/extensions/RunestoneGameStudio/) (shared by
 `AesirArchitecture` and `AesirModules`), and no longer ship inside a single package. The five module skills
 relevant here are `aesir-ui` (panels / windows / masks / world-space UI), `aesir-events` (Script
 subscription / priorities / filters), `aesir-audio` (SFX / BGM / volume persistence), `aesir-scene` (scene
@@ -681,7 +720,7 @@ See [`TuanjieCowork~/README.md`](./TuanjieCowork~/README.md) for download and in
 
 ## Samples
 
-- **Browsing / downloading this repository directly**: samples live in the package's `Samples/` folder, ready
+- **Browsing / downloading this repository directly**: sample authoring root is `Assets/Samples/AesirModules/`, ready
   to view and run.
 - **Git URL install**: Package Manager → select this package → `Samples` tab → import on demand (sources are
   kept in the package's hidden `Samples~/` folder, excluded from builds).
@@ -689,10 +728,10 @@ See [`TuanjieCowork~/README.md`](./TuanjieCowork~/README.md) for download and in
 
 Currently provided:
 
-| Sample                | Description                                                                                                                                                                                                                                     |
-|-----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `Audio/01_BasicUsage` | Audio module basic-usage sample: SFX playback (with pitch jitter), BGM crossfade switching, 3-channel volume and mute persistence                                                                                                               |
-| `UI/01_BasicUsage`    | UI module basic-usage sample: panels and Canvas-root windows cooperating, runtime single/stacked mask switching comparison, close-on-mask-click, fullscreen loading window with payload auto-close                                              |
+| Sample                | Description                                                                                                                                                                                        |
+|-----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `Audio/01_BasicUsage` | Audio module basic-usage sample: SFX playback (with pitch jitter), BGM crossfade switching, 3-channel volume and mute persistence                                                                  |
+| `UI/01_BasicUsage`    | UI module basic-usage sample: panels and Canvas-root windows cooperating, runtime single/stacked mask switching comparison, close-on-mask-click, fullscreen loading window with payload auto-close |
 
 ## License
 

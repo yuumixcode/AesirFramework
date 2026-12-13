@@ -6,15 +6,15 @@ namespace Runestone.AesirModules
     /// （云存档同步、自定义事务策略、多槽合并等），默认 <see cref="TransactionalSaveManager" /> 不再参与。
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// 接口只含保存与加载两方法（接口隔离）：删除 / 存在性 / 枚举是存储直通操作，
-    /// 由门面直接转发 <see cref="ISaveStorage" />，不经管理器。
-    /// </para>
-    /// <para>
-    /// <b>结果语义契约：</b>可预期的环境失败（IO 错误、存档损坏、版本不匹配）以结果对象表达，
-    /// 不抛异常；编程错误（非法键、null 数据）抛异常（fail-fast）。自定义实现应遵守同一边界，
-    /// 以便游戏侧用统一的结果处理逻辑。
-    /// </para>
+    ///     <para>
+    ///     接口只含保存与加载两方法（接口隔离）：删除 / 存在性 / 枚举是存储直通操作，
+    ///     由门面直接转发 <see cref="ISaveStorage" />，不经管理器。
+    ///     </para>
+    ///     <para>
+    ///     <b>结果语义契约：</b>可预期的环境失败（IO 错误、存档损坏、版本不匹配）以结果对象表达，
+    ///     不抛异常；编程错误（非法键、null 数据）抛异常（fail-fast）。自定义实现应遵守同一边界，
+    ///     以便游戏侧用统一的结果处理逻辑。
+    ///     </para>
     /// </remarks>
     public interface ISaveManager
     {

@@ -1,45 +1,39 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.Serialization;
 using UnityEngine;
 
 namespace Runestone.AesirModules
 {
     /// <summary>
     /// 批量保存会话：把多个命名条目打包成<b>一个</b>存档批次，整份作为一次事务提交。
-    /// <para>由 <see cref="SaveModule.SaveBatch" /> 创建并经回调登记条目，或由 <see cref="SaveModule.LoadBatch" /> 加载还原；
+    /// <para>
+    /// 由 <see cref="SaveModule.SaveBatch" /> 创建并经回调登记条目，或由 <see cref="SaveModule.LoadBatch" /> 加载还原；
     /// 用户不直接构造。批次本身是可序列化载荷，直接交给默认 <see cref="ISaveManager" /> 走完整保存 / 加载链
-    /// （序列化 → 变换链 → 信封 → 事务写 / 校验 → 还原 → 版本迁移 → 备份回退），因此原子边界就是这一次事务写。</para>
+    /// （序列化 → 变换链 → 信封 → 事务写 / 校验 → 还原 → 版本迁移 → 备份回退），因此原子边界就是这一次事务写。
+    /// </para>
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// 每个条目记录写入时所用序列化器的 <see cref="ISaveSerializer.Id" />，加载时按各自 Id 还原，混用类型 / 序列化器不串扰。
-    /// 条目的序列化字节以 Base64 文本存入载荷——JsonUtility 对 string 字段的往返稳定，避免二进制字节在文本序列化中的编码风险。
-    /// </para>
-    /// <para>
-    /// 注册表引用与默认序列化器 Id 是运行时依赖（<c>[NonSerialized]</c>，不进存档），经 internal <see cref="Bind" />
-    /// 在门面创建 / 加载后注入；未绑定时 <see cref="Set{T}" /> / <see cref="Get{T}" /> 抛异常或返回默认值。
-    /// </para>
+    ///     <para>
+    ///     每个条目记录写入时所用序列化器的 <see cref="ISaveSerializer.Id" />，加载时按各自 Id 还原，混用类型 / 序列化器不串扰。
+    ///     条目的序列化字节以 Base64 文本存入载荷——JsonUtility 对 string 字段的往返稳定，避免二进制字节在文本序列化中的编码风险。
+    ///     </para>
+    ///     <para>
+    ///     注册表引用与默认序列化器 Id 是运行时依赖（<c>[NonSerialized]</c>，不进存档），经 internal <see cref="Bind" />
+    ///     在门面创建 / 加载后注入；未绑定时 <see cref="Set{T}" /> / <see cref="Get{T}" /> 抛异常或返回默认值。
+    ///     </para>
     /// </remarks>
     [Serializable]
     public class SaveBatch
     {
-        /// <summary>批次内单个条目：名称 + 写入时序列化器 Id + Base64 序列化字节。</summary>
-        [Serializable]
-        internal sealed class BatchEntry
-        {
-            public string name;
-            public string serializerId;
-            public string payload;
-        }
-
         [SerializeField]
         List<BatchEntry> _entries = new List<BatchEntry>();
 
         [NonSerialized]
-        IReadOnlyDictionary<string, ISaveSerializer> _serializers;
+        string _defaultSerializerId;
 
         [NonSerialized]
-        string _defaultSerializerId;
+        IReadOnlyDictionary<string, ISaveSerializer> _serializers;
 
         // JsonUtility.FromJson 对普通 [Serializable] 类不保证字段初始化器生效，访问处统一走此属性兜底。
         List<BatchEntry> Entries => _entries ?? (_entries = new List<BatchEntry>());
@@ -72,9 +66,8 @@ namespace Runestone.AesirModules
             EnsureBound();
             if (!_serializers.TryGetValue(_defaultSerializerId, out var serializer))
             {
-                throw new InvalidOperationException(
-                    $"默认序列化器 '{_defaultSerializerId}' 未注册，无法写入批次；" +
-                    "请先 SaveModule.RegisterSerializer 注册或改用已注册的序列化器");
+                throw new InvalidOperationException($"默认序列化器 '{_defaultSerializerId}' 未注册，无法写入批次；" +
+                                                    "请先 SaveModule.RegisterSerializer 注册或改用已注册的序列化器");
             }
 
             var entry = new BatchEntry
@@ -117,14 +110,15 @@ namespace Runestone.AesirModules
                 return serializer.Deserialize<T>(Convert.FromBase64String(entry.payload));
             }
             catch (Exception e) when (e is FormatException || e is ArgumentException ||
-                                      e is System.Runtime.Serialization.SerializationException)
+                                      e is SerializationException)
             {
                 return default;
             }
         }
 
         /// <summary>由门面注入序列化器注册表与默认序列化器 Id（不进存档，加载后需重新绑定）。</summary>
-        internal void Bind(IReadOnlyDictionary<string, ISaveSerializer> serializers, string defaultSerializerId)
+        internal void Bind(IReadOnlyDictionary<string, ISaveSerializer> serializers,
+            string defaultSerializerId)
         {
             _serializers = serializers ?? throw new ArgumentNullException(nameof(serializers));
             if (string.IsNullOrEmpty(defaultSerializerId))
@@ -156,6 +150,15 @@ namespace Runestone.AesirModules
                 throw new InvalidOperationException(
                     "批次未绑定序列化器注册表：请通过 SaveModule.SaveBatch / LoadBatch 获取批次实例，不要自行 new SaveBatch");
             }
+        }
+
+        /// <summary>批次内单个条目：名称 + 写入时序列化器 Id + Base64 序列化字节。</summary>
+        [Serializable]
+        internal sealed class BatchEntry
+        {
+            public string name;
+            public string serializerId;
+            public string payload;
         }
     }
 }

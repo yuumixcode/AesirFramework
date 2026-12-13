@@ -51,7 +51,7 @@ namespace Runestone.AesirModules
                 {
                     output.Write(aes.IV, 0, IvLength);
                     using (var crypto = new CryptoStream(output, aes.CreateEncryptor(),
-                               CryptoStreamMode.Write, leaveOpen: true))
+                               CryptoStreamMode.Write, true))
                     {
                         crypto.Write(data, 0, data.Length);
                     }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.Serialization;
 using System.Security.Cryptography;
 
 namespace Runestone.AesirModules
@@ -11,27 +12,27 @@ namespace Runestone.AesirModules
     /// 经 <see cref="SaveModule.SetManager" /> 可整体替换为自定义保存管理方案。
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// 依赖经构造注入（依赖倒置）：序列化器注册表、存储、变换链均为抽象；注册表与变换链以引用共享，
-    /// 门面后续的注册 / 链变更对本管理器立即可见。
-    /// </para>
-    /// <para>
-    /// 失败边界：IO 异常转为失败结果并 LogError（错误信息完整保留，不是吞噬）；
-    /// 加载路径的任何解析失败（信封校验 / 变换还原 / 反序列化）判为该份存档损坏；
-    /// 编程错误（非法键 / null 数据 / 默认序列化器未注册）抛异常（fail-fast）；
-    /// 迁移器内异常向上传播（游戏代码 bug 不兜底）。
-    /// </para>
-    /// <para>
-    /// 回退策略：主存档缺失或损坏时尝试备份；备份成功则结果标明 <see cref="LoadSource.Backup" />。
-    /// 版本不匹配与序列化器缺失是数据语义问题（备份同样存在），不回退。加载路径无磁盘写副作用。
-    /// </para>
+    ///     <para>
+    ///     依赖经构造注入（依赖倒置）：序列化器注册表、存储、变换链均为抽象；注册表与变换链以引用共享，
+    ///     门面后续的注册 / 链变更对本管理器立即可见。
+    ///     </para>
+    ///     <para>
+    ///     失败边界：IO 异常转为失败结果并 LogError（错误信息完整保留，不是吞噬）；
+    ///     加载路径的任何解析失败（信封校验 / 变换还原 / 反序列化）判为该份存档损坏；
+    ///     编程错误（非法键 / null 数据 / 默认序列化器未注册）抛异常（fail-fast）；
+    ///     迁移器内异常向上传播（游戏代码 bug 不兜底）。
+    ///     </para>
+    ///     <para>
+    ///     回退策略：主存档缺失或损坏时尝试备份；备份成功则结果标明 <see cref="LoadSource.Backup" />。
+    ///     版本不匹配与序列化器缺失是数据语义问题（备份同样存在），不回退。加载路径无磁盘写副作用。
+    ///     </para>
     /// </remarks>
     public class TransactionalSaveManager : ISaveManager
     {
+        readonly string _defaultSerializerId;
         readonly IReadOnlyDictionary<string, ISaveSerializer> _serializers;
         readonly ISaveStorage _storage;
         readonly IReadOnlyList<ISaveTransform> _transforms;
-        readonly string _defaultSerializerId;
 
         /// <summary>构造事务式保存管理器。</summary>
         /// <param name="serializers">序列化器注册表（键为 <see cref="ISaveSerializer.Id" />，引用共享）。</param>
@@ -39,7 +40,9 @@ namespace Runestone.AesirModules
         /// <param name="transforms">变换链（按施加顺序，引用共享）。</param>
         /// <param name="defaultSerializerId">保存时使用的默认序列化器标识。</param>
         public TransactionalSaveManager(IReadOnlyDictionary<string, ISaveSerializer> serializers,
-            ISaveStorage storage, IReadOnlyList<ISaveTransform> transforms, string defaultSerializerId)
+            ISaveStorage storage,
+            IReadOnlyList<ISaveTransform> transforms,
+            string defaultSerializerId)
         {
             _serializers = serializers ?? throw new ArgumentNullException(nameof(serializers));
             _storage = storage ?? throw new ArgumentNullException(nameof(storage));
@@ -63,9 +66,8 @@ namespace Runestone.AesirModules
 
             if (!_serializers.TryGetValue(_defaultSerializerId, out var serializer))
             {
-                throw new InvalidOperationException(
-                    $"默认序列化器 '{_defaultSerializerId}' 未注册，无法保存；" +
-                    "请先 SaveModule.RegisterSerializer 注册，或经配置 / ApplyConfig 改用已注册的序列化器");
+                throw new InvalidOperationException($"默认序列化器 '{_defaultSerializerId}' 未注册，无法保存；" +
+                                                    "请先 SaveModule.RegisterSerializer 注册，或经配置 / ApplyConfig 改用已注册的序列化器");
             }
 
             try
@@ -84,8 +86,7 @@ namespace Runestone.AesirModules
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
-                AesirModulesDebug.LogError(AesirModulesDebug.SaveModuleTag,
-                    $"保存失败（键='{key}'）：{e.Message}");
+                AesirModulesDebug.LogError(AesirModulesDebug.SaveModuleTag, $"保存失败（键='{key}'）：{e.Message}");
                 return SaveResult.Failure(e.Message);
             }
         }
@@ -95,9 +96,8 @@ namespace Runestone.AesirModules
         {
             SaveKey.Validate(key);
 
-            var primary = TryLoadFrom<T>(_storage.Read(key), currentVersion, migrator, LoadSource.Primary);
-            if (primary.Status == LoadStatus.Success ||
-                primary.Status == LoadStatus.VersionMismatch ||
+            var primary = TryLoadFrom(_storage.Read(key), currentVersion, migrator, LoadSource.Primary);
+            if (primary.Status == LoadStatus.Success || primary.Status == LoadStatus.VersionMismatch ||
                 primary.Status == LoadStatus.SerializerMissing)
             {
                 return primary;
@@ -112,7 +112,7 @@ namespace Runestone.AesirModules
                     : LoadResult<T>.Corrupted(primary.Error + "；备份缺失");
             }
 
-            var backup = TryLoadFrom<T>(backupBytes, currentVersion, migrator, LoadSource.Backup);
+            var backup = TryLoadFrom(backupBytes, currentVersion, migrator, LoadSource.Backup);
             if (backup.Status == LoadStatus.Success)
             {
                 AesirModulesDebug.LogWarning(AesirModulesDebug.SaveModuleTag,
@@ -129,7 +129,9 @@ namespace Runestone.AesirModules
         /// 从单份存档字节走完整加载链。解析类失败一律判损坏（错误信息保留）；
         /// 版本迁移在 try 外执行，迁移器异常向上传播（fail-fast）。
         /// </summary>
-        LoadResult<T> TryLoadFrom<T>(byte[] file, int currentVersion, ISaveMigrator<T> migrator,
+        LoadResult<T> TryLoadFrom<T>(byte[] file,
+            int currentVersion,
+            ISaveMigrator<T> migrator,
             LoadSource source)
         {
             if (file == null)
@@ -156,8 +158,7 @@ namespace Runestone.AesirModules
                     var transform = FindTransform(envelope.TransformIds[i]);
                     if (transform == null)
                     {
-                        return LoadResult<T>.Corrupted(
-                            $"存档记录的变换 '{envelope.TransformIds[i]}' 未注册，无法还原");
+                        return LoadResult<T>.Corrupted($"存档记录的变换 '{envelope.TransformIds[i]}' 未注册，无法还原");
                     }
 
                     payload = transform.Decode(payload);
@@ -167,7 +168,7 @@ namespace Runestone.AesirModules
             }
             catch (Exception e) when (e is IOException || e is CryptographicException ||
                                       e is ArgumentException || e is FormatException ||
-                                      e is System.Runtime.Serialization.SerializationException)
+                                      e is SerializationException)
             {
                 return LoadResult<T>.Corrupted($"存档还原失败：{e.Message}");
             }

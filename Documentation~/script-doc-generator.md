@@ -1,6 +1,9 @@
 # Script Doc Generator（脚本文档生成模块）
 
-> 本模块是 **Aesir Modules** 的功能模块，整体强依赖 [Odin Inspector](https://odininspector.com/)（3.3.x+）：反射分析层与编辑器工具经 asmref 汇入仅编辑器的 `Runestone.AesirModules.Editor.OdinInspector`；供用户标注的 `[Summary]` / `[ReferenceLinkURL]` 特性留在全平台的 `Runestone.AesirModules.OdinInspector`，使玩家构建中用户代码上的标注仍可编译。未安装 Odin 时两个程序集整体排除、不参与编译。
+> 本模块是 **Aesir Modules** 的功能模块，整体强依赖 [Odin Inspector](https://odininspector.com/)
+> （3.3.x+）：反射分析层与编辑器工具经 asmref 汇入仅编辑器的 `Runestone.AesirModules.Editor.OdinInspector`；供用户标注的
+> `[Summary]` / `[ReferenceLinkURL]` 特性留在全平台的 `Runestone.AesirModules.OdinInspector`
+> ，使玩家构建中用户代码上的标注仍可编译。未安装 Odin 时两个程序集整体排除、不参与编译。
 
 通过反射分析 C# 类型信息，生成结构化的 API 文档，支持增量生成与个性化扩展；并附带 Summary 工具，在 XML `<summary>`
 注释与 `[Summary]` 特性之间同步（`[Summary]` 特性为权威内容源，特性优先、XML 回退）。

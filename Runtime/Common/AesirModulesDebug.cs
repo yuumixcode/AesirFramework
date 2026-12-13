@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using UnityEngine;
 using Debug = UnityEngine.Debug;
 
 namespace Runestone.AesirModules
@@ -88,7 +89,7 @@ namespace Runestone.AesirModules
         /// <summary>
         /// 获取物体的绝对层级路径（根/…/自身），供诊断消息定位场景中的物体。
         /// </summary>
-        internal static string GetHierarchyPath(UnityEngine.Transform transform)
+        internal static string GetHierarchyPath(Transform transform)
         {
             if (transform == null)
             {

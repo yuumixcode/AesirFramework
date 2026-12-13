@@ -82,8 +82,7 @@ namespace Runestone.AesirModules
                 using (var reader = new BinaryReader(stream))
                 {
                     var magic = reader.ReadBytes(Magic.Length);
-                    if (magic.Length != Magic.Length ||
-                        magic[0] != Magic[0] || magic[1] != Magic[1] ||
+                    if (magic.Length != Magic.Length || magic[0] != Magic[0] || magic[1] != Magic[1] ||
                         magic[2] != Magic[2] || magic[3] != Magic[3])
                     {
                         error = "存档 magic 不匹配（非本模块存档或文件头损坏）";
@@ -111,7 +110,8 @@ namespace Runestone.AesirModules
 
                     if (payloadLength < 0 || payloadLength != stream.Length - stream.Position)
                     {
-                        error = $"存档长度不自洽（声明 payload {payloadLength} 字节，实际剩余 {stream.Length - stream.Position} 字节）";
+                        error =
+                            $"存档长度不自洽（声明 payload {payloadLength} 字节，实际剩余 {stream.Length - stream.Position} 字节）";
                         return false;
                     }
 
