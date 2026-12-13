@@ -9,7 +9,7 @@ description: "Runestone.AesirModules 系列命名空间的 Scripting API 参考"
 
 ## Runestone.AesirModules
 
-命名空间 `Runestone.AesirModules` · 程序集 `Runestone.AesirModules`、`Runestone.AesirModules.Editor.OdinInspector`、`Runestone.AesirModules.OdinInspector`、`Runestone.AesirModules.UniTask` · 共 60 个类型。
+命名空间 `Runestone.AesirModules` · 程序集 `Runestone.AesirModules`、`Runestone.AesirModules.Editor.OdinInspector`、`Runestone.AesirModules.OdinInspector`、`Runestone.AesirModules.UniTask` · 共 61 个类型。
 
 ### 类
 
@@ -85,6 +85,7 @@ description: "Runestone.AesirModules 系列命名空间的 Scripting API 参考"
 | :--- | :--- |
 | [`IComponentBinder`](<Runestone/AesirModules/IComponentBinder.md>) | 绑定引用接口。由 BinderAssistant 生成的脚本实现，用于自动绑定场景中的组件引用。 生成脚本在「绑定字段（自动生成）」region 之后实现 BindCompon… |
 | [`ISceneLoadHandler`](<Runestone/AesirModules/ISceneLoadHandler.md>) | 场景加载/卸载实现入口。职责严格限定为「加载和卸载一个场景」这一个入口， 场景记账（追踪列表、最后加载场景、事件、Single/Additive 语义、进度收尾与失败回调）全部留在 SceneModule。 |
+| [`ISceneLoadHandlerDiscardListener`](<Runestone/AesirModules/ISceneLoadHandlerDiscardListener.md>) | 可选的场景句柄清理能力（旁路接口）：加载实现按需实现本接口，接收「这些场景已被引擎卸掉」的通知，丢弃对应的句柄 / 缓存。 |
 | [`ISceneLoadOperation`](<Runestone/AesirModules/ISceneLoadOperation.md>) | 一次场景加载/卸载产出的异步操作统一视图。屏蔽 Unity AsyncOperation 与 Addressables AsyncOperationHandle 的差异： 核心程序集只依赖本接口驱动进度轮询与完成回调。 |
 | [`IUIAssetLoader`](<Runestone/AesirModules/IUIAssetLoader.md>) | 面板加载器契约。加载语义为同步：适用于 Resources、同步缓存等管线； Addressables 等异步管线需自行预加载后同步返回，无法在接口内表达等待。 |
 | [`IUIPanel`](<Runestone/AesirModules/IUIPanel.md>) | UI 面板契约。生命周期：Initialize → Show → Hide → DestroyPanel。 |

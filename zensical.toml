@@ -257,6 +257,7 @@ nav = [
           { "IComponentBinder" = "modules/scripting-api/Runestone/AesirModules/IComponentBinder.md" },
           { "InsideCollider2D" = "modules/scripting-api/Runestone/AesirModules/InsideCollider2D.md" },
           { "ISceneLoadHandler" = "modules/scripting-api/Runestone/AesirModules/ISceneLoadHandler.md" },
+          { "ISceneLoadHandlerDiscardListener" = "modules/scripting-api/Runestone/AesirModules/ISceneLoadHandlerDiscardListener.md" },
           { "ISceneLoadOperation" = "modules/scripting-api/Runestone/AesirModules/ISceneLoadOperation.md" },
           { "IUIAssetLoader" = "modules/scripting-api/Runestone/AesirModules/IUIAssetLoader.md" },
           { "IUIPanel" = "modules/scripting-api/Runestone/AesirModules/IUIPanel.md" },

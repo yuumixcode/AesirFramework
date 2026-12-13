@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
@@ -18,7 +19,7 @@ namespace Runestone.AesirModules.Addressables
     /// 因此安装本程序集不改变既有路径加载行为。场景记账仍由 <see cref="SceneModule" /> 负责。
     /// </para>
     /// </summary>
-    public sealed class AddressablesSceneLoadHandler : ISceneLoadHandler
+    public sealed class AddressablesSceneLoadHandler : ISceneLoadHandler, ISceneLoadHandlerDiscardListener
     {
         /// <summary>共享实例：编辑器注册与运行时注册复用同一个句柄表。</summary>
         public static readonly AddressablesSceneLoadHandler Instance = new AddressablesSceneLoadHandler();
@@ -28,6 +29,34 @@ namespace Runestone.AesirModules.Addressables
         /// <summary>加载键 → Addressables 场景句柄，供按路径/引用卸载时取回。</summary>
         readonly Dictionary<string, AsyncOperationHandle<SceneInstance>> _handles =
             new Dictionary<string, AsyncOperationHandle<SceneInstance>>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// 关闭域重载时清空句柄表：<see cref="Instance" /> 是静态单例，上一轮 Play 的句柄不会随域卸载消失；
+        /// 重置后由 <see cref="AddressablesSceneModuleHook" /> 在更晚的 <c>BeforeSceneLoad</c> 阶段重新注册。
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            Instance._handles.Clear();
+        }
+
+        /// <inheritdoc />
+        public void DiscardUnloadedScenes(IReadOnlyList<string> sceneKeys)
+        {
+            if (sceneKeys == null)
+            {
+                return;
+            }
+
+            for (var i = 0; i < sceneKeys.Count; i++)
+            {
+                var key = sceneKeys[i];
+                if (!string.IsNullOrEmpty(key))
+                {
+                    _handles.Remove(key);
+                }
+            }
+        }
 
         /// <inheritdoc />
         public ISceneLoadOperation BeginLoad(string scenePath, SceneAssetWrapper sceneRef, LoadSceneMode mode,

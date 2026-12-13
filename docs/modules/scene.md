@@ -96,6 +96,8 @@ SceneModule.LoadSceneAdditive("Scenes/Overlay");
 
 记账(追踪列表 / `LastLoadedScene` / 加载卸载事件 / Single 与 Additive 语义 / 进度归一化 / 失败回调)仍全部由 `SceneModule` 负责,实现只做加载与卸载动作。未安装 Addressables 或未注册实现时,遇到 Addressable 场景记录错误并调用 `onFailed`,不抛未处理异常。需要自定义实现时可随时调用 `SceneModule.RegisterSceneLoadHandler(ISceneLoadHandler)` / `UnregisterSceneLoadHandler()`,重复注册覆盖前一个。
 
+关闭域重载时,静态注册字段与 Addressables 句柄表会在每次进入运行时重置(`SubsystemRegistration`),集成程序集随后在 `BeforeSceneLoad` 重新注册,连续进入 Play 模式不残留上一轮的实现与句柄。Single 加载经引擎内部卸掉旧场景后,带句柄缓存的实现会经旁路接口 `ISceneLoadHandlerDiscardListener` 收到被卸场景键并丢弃失效句柄,不会对已失效句柄发起卸载。
+
 ## 编辑器工具
 
 | 工具 | 入口 | 说明 |
