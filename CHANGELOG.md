@@ -24,6 +24,11 @@
 - `AesirBasePanelAttributeProcessor` 不再给 `layer` 注入 `ValueDropdownAttribute`（含 `AppendNextDrawer`）；配套 EditMode 用例 `AesirBasePanelAttributeProcessorTests` 改断言 `layer` 上的 `PresetLayerAttribute` / `DisableIfAttribute` 与 `customLayer` 上的 `ShowIfAttribute`。`AesirBasePanel.GetPresetLayers()` 保留供既有断言取值。
 - `UICanvasConfigSO` / `UICanvasConfigSOAttributeProcessor` 随 Canvas 配置合并移除，职责并入 `UIModuleConfigSO` / `UIModuleConfigSOAttributeProcessor`。
 
+### Fixed
+
+- **SceneModule 关闭域重载时沿用上一轮注册实现** — 新增的静态字段 `s_sceneLoadHandler` 未纳入 `ResetStatics`，关闭 Domain Reload 连续进入 Play 模式时会保留上一轮注册的实现（可能是已销毁的测试替身或旧程序集实例）。现与既有静态字段一起在 `RuntimeInitializeOnLoadMethod(SubsystemRegistration)` 中清空；注册程序集仍在更晚的 `BeforeSceneLoad` 阶段自行注册，每次进入运行时都是「先重置、再注册」。`AddressablesSceneLoadHandler.Instance` 的句柄表同步在 `SubsystemRegistration` 清空，不残留上一轮的场景句柄。新增 EditMode 用例：重置后回到默认 `SceneManagerSceneLoadHandler`，重新注册后恢复路由到注册实现。
+- **Single 加载后 Addressables 失效句柄未清理** — Single 加载由引擎卸掉先前场景（旧 Single 场景与其他叠加场景），该过程不经过 `BeginUnload`，`AddressablesSceneLoadHandler._handles` 中的旧条目残留；之后按这些路径卸载会对已失效句柄调用 `Addressables.UnloadSceneAsync`。现 `SceneModule` 在发起 Single 加载前快照将被卸掉的场景键（旧 Single 场景 + 叠加追踪，排除本次加载键），加载成功后经独立旁路接口 `ISceneLoadHandlerDiscardListener` 通知当前实现丢弃；`AddressablesSceneLoadHandler` 实现该接口移除对应句柄，加载失败时保留（旧场景仍存活）。新增 EditMode 替身用例覆盖 Single 收到丢弃通知、Additive 与失败路径不通知。
+
 ## [0.38.1] - 2026-12-08
 
 ### Fixed

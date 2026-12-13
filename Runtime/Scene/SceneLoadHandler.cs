@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -60,6 +61,28 @@ namespace Runestone.AesirModules
         /// <param name="sceneRef">场景引用；路径卸载时为 <c>null</c>。</param>
         /// <param name="resolvedKey">实现解析出的场景标识键，用于卸载记账与事件。</param>
         ISceneLoadOperation BeginUnload(string scenePath, SceneAssetWrapper sceneRef, out string resolvedKey);
+    }
+
+    /// <summary>
+    /// 可选的场景句柄清理能力（旁路接口）：加载实现可选实现本接口，接收
+    /// 「这些场景已被引擎卸掉」的通知，丢弃对应的句柄 / 缓存。
+    /// </summary>
+    /// <remarks>
+    /// 独立成接口而非并入 <see cref="ISceneLoadHandler" />——句柄缓存是按需缓存的实现细节，
+    /// 无状态的默认实现无需承担该职责；不实现即不接收通知，既有实现编译与行为不变（开闭原则）。
+    /// 触发点：Single 加载在引擎内部卸掉先前场景，不经过 <see cref="ISceneLoadHandler.BeginUnload" />，
+    /// 由 <see cref="SceneModule" /> 在加载成功后调用本接口。
+    /// </remarks>
+    public interface ISceneLoadHandlerDiscardListener
+    {
+        /// <summary>
+        /// 丢弃这些场景键对应的句柄 / 缓存。实现不应发起卸载——场景已经被引擎卸掉。
+        /// </summary>
+        /// <param name="sceneKeys">
+        /// 已被卸掉的场景键：Single 加载前由本模块记账的场景（旧 Single 场景与叠加追踪场景），
+        /// 不含本次正在加载的场景。
+        /// </param>
+        void DiscardUnloadedScenes(IReadOnlyList<string> sceneKeys);
     }
 
     /// <summary>

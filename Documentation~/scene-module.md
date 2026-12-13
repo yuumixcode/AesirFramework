@@ -106,6 +106,8 @@ SceneModule.ReloadScene();                       // 重载当前激活场景（�
 - **地址优先级**：`SceneAssetWrapper.State` 为 `Addressable` 时取 `TryGetAddress` 缓存地址；路径入参且不在 BuildSettings 时按地址处理。已在 BuildSettings 的完整路径与裸场景名仍走原生 `SceneManager`，保证既有行为不变。
 - **未安装 Addressables / 未注册实现**：遇到 Addressable 场景记录错误并调用 `onFailed`，不抛出未处理异常；`SceneAssetWrapper.AddressablesSupportEnabled` 为 false 时访问 `Address` / `TryGetAddress` 仍抛 `AddressablesSupportDisabledException`。
 - **手动注册/注销**：`SceneModule.RegisterSceneLoadHandler(ISceneLoadHandler)` / `UnregisterSceneLoadHandler()`，重复注册覆盖前一个实现，注销恢复默认实现——供测试替身与自定义加载器使用。
+- **关闭域重载**：静态注册字段与 Addressables 句柄表都会在每次进入运行时重置（`SubsystemRegistration`），随后由集成程序集在 `BeforeSceneLoad` 重新注册；连续进入 Play 模式不会残留上一轮的实现或句柄，无需手动清理。
+- **Single 加载后的句柄清理**：Single 加载在引擎内部卸掉旧场景（不经过 `BeginUnload`），带句柄缓存的实现会经独立旁路接口 `ISceneLoadHandlerDiscardListener` 收到被卸场景键的通知并丢弃对应句柄，之后不会对失效句柄发起卸载；自定义实现按需实现该接口，无状态实现无需关心。
 
 ## 模块配置（SceneModuleConfigSO）
 

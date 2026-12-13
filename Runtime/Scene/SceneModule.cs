@@ -108,6 +108,20 @@ namespace Runestone.AesirModules
         string _pendingSingleLoadPath;
 
         /// <summary>
+        /// 当前 Single 场景的标识键（null = 尚未经本模块加载过 Single 场景）。
+        /// Addressables 场景的 <see cref="Scene.path" /> 可能为空（Bundle 内场景），无法从
+        /// <see cref="_lastLoadedScene" /> 反查键，故单独保存；Single 加载完成后用它通知实现丢弃旧句柄。
+        /// </summary>
+        string _currentSingleSceneKey;
+
+        /// <summary>
+        /// 进行中的 Single 加载会卸掉的场景键快照。在 <see cref="BeginLoad" /> 发起加载前采集：
+        /// Single 的卸载由引擎在加载内部完成，加载期间 <see cref="ReconcileUnloadedScene" /> 就会把
+        /// 叠加追踪移空，完成时再读 <see cref="_addedScenePaths" /> 已经拿不到这些键。
+        /// </summary>
+        readonly List<string> _pendingSingleDiscardKeys = new List<string>();
+
+        /// <summary>
         /// 批量卸载重入深度。<see cref="SceneUnloadedEvent" /> 的监听者回调内再调 UnloadAllAddedScenes 时，
         /// 内层改用局部快照迭代——复用缓冲是单实例资源，两层流程共用同一 List 会让内层 finally Clear
         /// 清空外层正在迭代的列表（外层提前退出、剩余场景漏卸而 onAllUnloaded 仍误报完成）。
@@ -490,11 +504,17 @@ namespace Runestone.AesirModules
         /// <remarks>
         /// 共享事件只清空监听者、不重建对象——保持「同一次 Play 内事件对象恒定」不变，
         /// 同时避免上一轮 Play 的监听者泄漏到本轮（对齐重建实例时的清零效果）。
+        /// <para>
+        /// 注册的实现也是静态字段，关闭域重载时不会回落到初始值，必须在此显式清空；
+        /// 注册程序集在 <c>RuntimeInitializeOnLoadMethod(BeforeSceneLoad)</c> 阶段重新注册，
+        /// 该阶段晚于本方法的 <c>SubsystemRegistration</c>，因此每次进入运行时都先重置再注册。
+        /// </para>
         /// </remarks>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
             _instance = null;
+            s_sceneLoadHandler = null;
             _sceneLoadedEvent.Dispose();
             _sceneUnloadedEvent.Dispose();
         }
@@ -534,6 +554,7 @@ namespace Runestone.AesirModules
             _unloadDepth = 0;
             _unloadSnapshotBuffer.Clear();
             _pendingSingleLoadPath = null;
+            _pendingSingleDiscardKeys.Clear();
         }
 
         /// <summary>
@@ -722,6 +743,7 @@ namespace Runestone.AesirModules
             if (mode == LoadSceneMode.Single)
             {
                 _pendingSingleLoadPath = resolvedKey;
+                CaptureSingleLoadDiscardKeys(resolvedKey);
             }
 
             return true;
@@ -797,6 +819,56 @@ namespace Runestone.AesirModules
         }
 
         /// <summary>
+        /// 采集本次 Single 加载会卸掉的场景键：先前的叠加追踪场景 + 当前 Single 场景，
+        /// 排除本次正在加载的键（同路径重载时实现会为该键存入新句柄）。
+        /// 必须在发起加载前采集——引擎在 Single 加载内部卸旧场景时，场景卸载回调会先把追踪列表清空。
+        /// </summary>
+        void CaptureSingleLoadDiscardKeys(string loadedKey)
+        {
+            _pendingSingleDiscardKeys.Clear();
+
+            for (var i = 0; i < _addedScenePaths.Count; i++)
+            {
+                AddStaleKey(_addedScenePaths[i]);
+            }
+
+            AddStaleKey(_currentSingleSceneKey);
+
+            void AddStaleKey(string key)
+            {
+                if (string.IsNullOrEmpty(key) ||
+                    string.Equals(key, loadedKey, StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+
+                // 与实现侧句柄表的键比较口径一致（OrdinalIgnoreCase），避免大小写差异导致重复或误删
+                for (var i = 0; i < _pendingSingleDiscardKeys.Count; i++)
+                {
+                    if (string.Equals(_pendingSingleDiscardKeys[i], key, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return;
+                    }
+                }
+
+                _pendingSingleDiscardKeys.Add(key);
+            }
+        }
+
+        /// <summary>
+        /// 把已失效的场景键交给支持清理的实现。只有额外实现 <see cref="ISceneLoadHandlerDiscardListener" />
+        /// 的实现会收到通知；无状态实现（含默认 SceneManager 实现）不承担该职责。
+        /// </summary>
+        void NotifyHandlerDiscardUnloadedScenes()
+        {
+            if (_pendingSingleDiscardKeys.Count > 0 &&
+                ActiveSceneLoadHandler is ISceneLoadHandlerDiscardListener listener)
+            {
+                listener.DiscardUnloadedScenes(_pendingSingleDiscardKeys);
+            }
+        }
+
+        /// <summary>
         /// 加载完成后的统一记账：进度收尾到 1.0、LastLoadedScene 更新、Single 清空叠加追踪并重设激活场景
         /// / Additive 登记追踪、广播 SceneLoadedEvent、触发 onCompleted。
         /// </summary>
@@ -807,9 +879,13 @@ namespace Runestone.AesirModules
 
             if (mode == LoadSceneMode.Single)
             {
-                // Single 加载已卸载全部旧场景，叠加追踪随之失效——加载成功后才清空（失败时保留旧追踪）
+                // Single 加载已卸载全部旧场景，叠加追踪随之失效——加载成功后才清空（失败时保留旧追踪）；
+                // 带缓存的实现在此之前收到丢弃通知（旧句柄已随场景卸载失效，不能再对它发起卸载）。
+                NotifyHandlerDiscardUnloadedScenes();
+                _currentSingleSceneKey = scenePath;
                 _addedScenePaths.Clear();
                 _pendingSingleLoadPath = null;
+                _pendingSingleDiscardKeys.Clear();
             }
 
             // Addressables 实现可直接给出真实 Scene（Bundle 内场景按路径查不回来），此处优先采纳；
@@ -913,6 +989,7 @@ namespace Runestone.AesirModules
                 if (mode == LoadSceneMode.Single)
                 {
                     _pendingSingleLoadPath = null;
+                    _pendingSingleDiscardKeys.Clear();
                 }
             }
         }
@@ -1028,6 +1105,7 @@ namespace Runestone.AesirModules
                 if (mode == LoadSceneMode.Single)
                 {
                     _pendingSingleLoadPath = null;
+                    _pendingSingleDiscardKeys.Clear();
                 }
             }
         }
