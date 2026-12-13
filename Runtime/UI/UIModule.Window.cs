@@ -203,15 +203,8 @@ namespace Runestone.AesirModules
         }
 
         /// <summary>静态快捷：批量关闭窗口；无模块时返回 0，不创建模块、宿主或 UIRoot。</summary>
-        public static int CloseAll(params Type[] exceptTypes)
-        {
-            if (CustomService is { } service)
-            {
-                return service.CloseAll(exceptTypes);
-            }
-
-            return TryGetExisting(out var module) ? module.CloseAllWindows(exceptTypes) : 0;
-        }
+        public static int CloseAll(params Type[] exceptTypes) =>
+            TryGetExisting(out var module) ? module.CloseAllWindows(exceptTypes) : 0;
 
         /// <summary>获取已注册窗口实例；以基类误查派生实例时记录键语义警告。</summary>
         public IUIWindow GetWindow(Type windowType)
@@ -320,83 +313,31 @@ namespace Runestone.AesirModules
 
         /// <summary>静态快捷：打开窗口。</summary>
         public static T Open<T>(object payload = null, string path = null)
-            where T : MonoBehaviour, IUIWindow
-        {
-            if (CustomService is { } service)
-            {
-                return service.Open<T>(payload, path);
-            }
-
-            return Instance.OpenWindow(typeof(T), payload, path) as T;
-        }
+            where T : MonoBehaviour, IUIWindow =>
+            Instance.OpenWindow(typeof(T), payload, path) as T;
 
         /// <summary>静态快捷：按资源路径打开窗口，避免单参字符串被 object payload 吞掉。</summary>
-        public static T Open<T>(string path) where T : MonoBehaviour, IUIWindow
-        {
-            if (CustomService is { } service)
-            {
-                return service.Open<T>(path);
-            }
-
-            return Instance.OpenWindow(typeof(T), null, path) as T;
-        }
+        public static T Open<T>(string path) where T : MonoBehaviour, IUIWindow =>
+            Instance.OpenWindow(typeof(T), null, path) as T;
 
         /// <summary>静态快捷：关闭窗口。</summary>
-        public static void Close<T>() where T : MonoBehaviour, IUIWindow
-        {
-            if (CustomService is { } service)
-            {
-                service.Close<T>();
-                return;
-            }
-
-            Instance.CloseWindow(typeof(T));
-        }
+        public static void Close<T>() where T : MonoBehaviour, IUIWindow => Instance.CloseWindow(typeof(T));
 
         /// <summary>静态快捷：获取已注册窗口；无模块时返回 null，不创建宿主。</summary>
-        public static T GetWindow<T>() where T : MonoBehaviour, IUIWindow
-        {
-            if (CustomService is { } service)
-            {
-                return service.GetWindow<T>();
-            }
-
-            return TryGetExisting(out var module) ? module.GetWindow(typeof(T)) as T : null;
-        }
+        public static T GetWindow<T>() where T : MonoBehaviour, IUIWindow =>
+            TryGetExisting(out var module) ? module.GetWindow(typeof(T)) as T : null;
 
         /// <summary>静态快捷：预热窗口。</summary>
-        public static bool PrewarmWindow<T>(string path = null) where T : MonoBehaviour, IUIWindow
-        {
-            if (CustomService is { } service)
-            {
-                return service.PrewarmWindow<T>(path);
-            }
-
-            return Instance.PrewarmWindow(typeof(T), path);
-        }
+        public static bool PrewarmWindow<T>(string path = null) where T : MonoBehaviour, IUIWindow =>
+            Instance.PrewarmWindow(typeof(T), path);
 
         /// <summary>静态快捷：注册窗口类型对应的预制体。</summary>
-        public static void RegisterWindowPrefab<T>(GameObject prefab) where T : MonoBehaviour, IUIWindow
-        {
-            if (CustomService is { } service)
-            {
-                service.RegisterWindowPrefab<T>(prefab);
-                return;
-            }
-
+        public static void RegisterWindowPrefab<T>(GameObject prefab) where T : MonoBehaviour, IUIWindow =>
             Instance.RegisterWindowPrefab(typeof(T), prefab);
-        }
 
         /// <summary>静态快捷：窗口预制体是否已注册；无模块时返回 false。</summary>
-        public static bool ContainWindowPrefab<T>() where T : MonoBehaviour, IUIWindow
-        {
-            if (CustomService is { } service)
-            {
-                return service.ContainWindowPrefab<T>();
-            }
-
-            return TryGetExisting(out var module) && module.ContainWindowPrefabAsset(typeof(T));
-        }
+        public static bool ContainWindowPrefab<T>() where T : MonoBehaviour, IUIWindow =>
+            TryGetExisting(out var module) && module.ContainWindowPrefabAsset(typeof(T));
 
         internal static void RemoveWindowRecord(IUIWindow window)
         {

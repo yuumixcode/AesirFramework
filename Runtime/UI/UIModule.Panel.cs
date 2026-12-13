@@ -180,15 +180,8 @@ namespace Runestone.AesirModules
         }
 
         /// <summary>静态快捷：批量关闭面板；无模块时返回 0，不创建模块、宿主或 UIRoot。</summary>
-        public static int HideAll(params Type[] exceptTypes)
-        {
-            if (CustomService is { } service)
-            {
-                return service.HideAll(exceptTypes);
-            }
-
-            return TryGetExisting(out var module) ? module.HideAllPanels(exceptTypes) : 0;
-        }
+        public static int HideAll(params Type[] exceptTypes) =>
+            TryGetExisting(out var module) ? module.HideAllPanels(exceptTypes) : 0;
 
         /// <summary>获取已注册的面板实例；以基类误查派生实例时记录键语义警告。</summary>
         public T GetPanel<T>() where T : MonoBehaviour, IUIPanel => GetPanel(typeof(T)) as T;
@@ -288,107 +281,40 @@ namespace Runestone.AesirModules
         }
 
         /// <summary>静态快捷：注册面板预制体。</summary>
-        public static void RegisterPrefab<T>(GameObject prefab) where T : MonoBehaviour, IUIPanel
-        {
-            if (CustomService is { } service)
-            {
-                service.RegisterPrefab<T>(prefab);
-                return;
-            }
-
+        public static void RegisterPrefab<T>(GameObject prefab) where T : MonoBehaviour, IUIPanel =>
             Instance.RegisterPanelPrefab<T>(prefab);
-        }
 
-        public static void RegisterPrefab<T>(T prefab) where T : MonoBehaviour, IUIPanel
-        {
-            if (CustomService is { } service)
-            {
-                service.RegisterPrefab<T>(prefab);
-                return;
-            }
-
+        public static void RegisterPrefab<T>(T prefab) where T : MonoBehaviour, IUIPanel =>
             Instance.RegisterPanelPrefab<T>(prefab.gameObject);
-        }
 
         /// <summary>静态快捷：打开面板。</summary>
         public static T Show<T>(object payload = null, string path = null)
-            where T : MonoBehaviour, IUIPanel
-        {
-            if (CustomService is { } service)
-            {
-                return service.Show<T>(payload, path);
-            }
-
-            return Instance.ShowPanel<T>(payload, path);
-        }
+            where T : MonoBehaviour, IUIPanel =>
+            Instance.ShowPanel<T>(payload, path);
 
         /// <summary>静态快捷：按资源路径打开面板，避免单参字符串被 object payload 吞掉。</summary>
-        public static T Show<T>(string path) where T : MonoBehaviour, IUIPanel
-        {
-            if (CustomService is { } service)
-            {
-                return service.Show<T>(path);
-            }
-
-            return Instance.ShowPanel<T>(null, path);
-        }
+        public static T Show<T>(string path) where T : MonoBehaviour, IUIPanel =>
+            Instance.ShowPanel<T>(null, path);
 
         /// <summary>静态快捷：打开面板（强类型 payload）。</summary>
         public static TPanel Show<TPanel, TPayload>(TPayload payload, string path = null)
-            where TPanel : MonoBehaviour, IUIPanel
-        {
-            if (CustomService is { } service)
-            {
-                return service.Show<TPanel, TPayload>(payload, path);
-            }
-
-            return Instance.ShowPanel<TPanel, TPayload>(payload, path);
-        }
+            where TPanel : MonoBehaviour, IUIPanel =>
+            Instance.ShowPanel<TPanel, TPayload>(payload, path);
 
         /// <summary>静态快捷：关闭面板。</summary>
-        public static void Hide<T>() where T : MonoBehaviour, IUIPanel
-        {
-            if (CustomService is { } service)
-            {
-                service.Hide<T>();
-                return;
-            }
-
-            Instance.HidePanel<T>();
-        }
+        public static void Hide<T>() where T : MonoBehaviour, IUIPanel => Instance.HidePanel<T>();
 
         /// <summary>静态快捷：获取已注册面板；无模块时返回 null，不创建宿主。</summary>
-        public static T Get<T>() where T : MonoBehaviour, IUIPanel
-        {
-            if (CustomService is { } service)
-            {
-                return service.Get<T>();
-            }
-
-            return TryGetExisting(out var module) ? module.GetPanel<T>() : null;
-        }
+        public static T Get<T>() where T : MonoBehaviour, IUIPanel =>
+            TryGetExisting(out var module) ? module.GetPanel<T>() : null;
 
         /// <summary>静态快捷：面板预制体是否已注册；无模块时返回 false。</summary>
-        public static bool ContainPrefab<T>() where T : MonoBehaviour, IUIPanel
-        {
-            if (CustomService is { } service)
-            {
-                return service.ContainPrefab<T>();
-            }
-
-            return TryGetExisting(out var module) && module.ContainPrefabAsset<T>();
-        }
+        public static bool ContainPrefab<T>() where T : MonoBehaviour, IUIPanel =>
+            TryGetExisting(out var module) && module.ContainPrefabAsset<T>();
 
         /// <summary>静态快捷：预热面板。</summary>
-        public static bool Prewarm<T>(string path = null) where T : MonoBehaviour, IUIPanel
-        {
-            if (CustomService is { } service)
-            {
-                return service.Prewarm<T>(path);
-            }
-
-            return Instance.PrewarmPanel<T>(path);
-        }
+        public static bool Prewarm<T>(string path = null) where T : MonoBehaviour, IUIPanel =>
+            Instance.PrewarmPanel<T>(path);
 
         internal static void RemovePanelRecord(IUIPanel panel)
         {
