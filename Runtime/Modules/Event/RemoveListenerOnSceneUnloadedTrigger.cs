@@ -89,7 +89,8 @@ namespace Runestone.AesirArchitecture
         }
 
         /// <summary>
-        /// 归入<b>当前活动场景</b>的桶。additive 流程中活动场景未必是监听者所在场景，此时改用 <see cref="AddRemoveListenerHandle(Scene, AutoRemoveListenerHandle)" />。
+        /// 归入<b>当前活动场景</b>的桶。additive 流程中活动场景未必是监听者所在场景，此时改用
+        /// <see cref="AddRemoveListenerHandle(Scene, AutoRemoveListenerHandle)" />。
         /// </summary>
         public void AddRemoveListenerHandle(AutoRemoveListenerHandle handle)
         {

@@ -79,7 +79,8 @@ public static EventModule Instance { get; }
 
 - `InvokeEvent` 在事件模块不存在时不再静默 `return`：每种事件类型在一个「模块缺失期」内记录一条错误日志，避免逐帧刷屏。
 - 应用退出与场景卸载属于正常生命周期收尾，全程不记录日志、不抛异常；卸载完成后若新场景仍无模块，再发事件会重新记录一次。
-- 事件参数类型与命名空间随模块迁入 `Runestone.AesirArchitecture`；既有 `AesirEventArgsSO` 资产因 `[SerializeReference]`
+- 事件参数类型与命名空间随模块迁入 `Runestone.AesirArchitecture`；既有 `AesirEventArgsSO` 资产因
+  `[SerializeReference]`
   按「程序集 + 命名空间 + 类名」解析，升级后需重建或人工迁移（本批最重的数据侧破坏）。
 
 ### 绑定信息（internal 实现细节）
@@ -151,8 +152,11 @@ void OnDisable() { _scoreHandle.Dispose(); _levelHandle.Dispose(); }
 
 **类型精确匹配契约**：注册表以事件参数实例的**运行期类型**为键，分发按同一键精确匹配，**不沿基类链回退**：
 
-- 泛型订阅 `AddListener<TEventArgs>` 以 `typeof(TEventArgs)`（编译期声明类型）为键。**发布派生类型实例不会命中基类订阅**——`AddListener<BaseEventArgs>` 的回调不会被 `new DerivedEventArgs().Invoke()` 触发，无报错、无日志。
-- 非泛型订阅 `AddListener(subscriber, eventArgs, callback)` 以传入的**实例模板**的运行期类型为键，回调可用基类委托 `Action<AesirEventArgs>` 接收该实例。要用基类委托接收多种派生类型，需对每种派生类型各订阅一次（传对应实例模板）。
+- 泛型订阅 `AddListener<TEventArgs>` 以 `typeof(TEventArgs)`（编译期声明类型）为键。
+  **发布派生类型实例不会命中基类订阅**——`AddListener<BaseEventArgs>` 的回调不会被
+  `new DerivedEventArgs().Invoke()` 触发，无报错、无日志。
+- 非泛型订阅 `AddListener(subscriber, eventArgs, callback)` 以传入的**实例模板**的运行期类型为键，回调可用基类委托
+  `Action<AesirEventArgs>` 接收该实例。要用基类委托接收多种派生类型，需对每种派生类型各订阅一次（传对应实例模板）。
 
 ```csharp
 // ✗ 基类订阅收不到派生发布（精确匹配，静默不命中）
@@ -260,7 +264,8 @@ scoredEventAsset.Raise();
 
 ### 单注册表（Type 键 + 注册期有序）
 
-只有一张 Script 订阅注册表，以事件参数类型为键，列表在**注册时**维护有序（Priority 升序、同档按注册顺序），分发直接取用。键为参数实例的运行期类型，分发精确匹配、不沿基类链回退（契约与替代路径见订阅章节「类型精确匹配契约」）：
+只有一张 Script 订阅注册表，以事件参数类型为键，列表在**注册时**维护有序（Priority
+升序、同档按注册顺序），分发直接取用。键为参数实例的运行期类型，分发精确匹配、不沿基类链回退（契约与替代路径见订阅章节「类型精确匹配契约」）：
 
 ```
 Bindings (Dictionary<Type, List<BindingInfo>>)

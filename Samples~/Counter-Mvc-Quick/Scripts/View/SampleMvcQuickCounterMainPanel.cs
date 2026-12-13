@@ -8,7 +8,9 @@ namespace Runestone.AesirArchitecture.Samples.MvcQuick
     /// MVC-1 快捷档示例 —— 计数器主面板（View 兼 Controller）。
     /// </summary>
     /// <remarks>
-    /// 快捷档：面板继承 <see cref="MonoViewController{T}" />（View 与 Controller 为同一实例），
+    /// 快捷档：面板继承 <see cref="AesirViewController{T}" />（View 与 Controller 为同一实例），
+    /// 该基类按 <c>ODIN_INSPECTOR</c> 宏选择序列化后端、同时授予 IView + IController 能力；
+    /// 脱离 Odin 序列化时把基类换成 <see cref="MonoViewController{T}" />。
     /// 按钮回调中<b>直接修改 Model 的可写 ObservableValue</b>——不建 Command、不建独立 Controller，
     /// Model 以具体类注册与存储，用最少概念（Context + Model + 面板）跑通"数据驱动 UI"的闭环。
     /// <para>
@@ -18,8 +20,8 @@ namespace Runestone.AesirArchitecture.Samples.MvcQuick
     /// </para>
     /// <para>数据流：按钮点击 → 面板直改 Count.Value → ObservableValue 通知 → 面板刷新。</para>
     /// </remarks>
-    /// <seealso cref="Runestone.AesirArchitecture.MonoViewController{T}" />
-    public class SampleMvcQuickCounterMainPanel : MonoViewController<SampleMvcQuickCounterContext>
+    /// <seealso cref="Runestone.AesirArchitecture.AesirViewController{T}" />
+    public class SampleMvcQuickCounterMainPanel : AesirViewController<SampleMvcQuickCounterContext>
     {
         /// <summary>
         /// 显示当前计数值的 UI 文本组件。

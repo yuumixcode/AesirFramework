@@ -2,25 +2,24 @@
 namespace Runestone.AesirArchitecture.Samples.MvpQuick
 {
     /// <summary>
-    /// MVP-1 快捷档示例 —— 计数器 Presenter 实现（Presenter 直改 Model）。
+    /// MVP-1 快捷档示例 —— 计数器 Presenter 实现（订阅可观察源驱动刷新）。
     /// </summary>
     /// <remarks>
     ///     <para>
     ///     <b>快捷档写入</b>：Presenter 直接修改 Model 的可写 ObservableValue
-    ///     （<c>Count.Value++</c>，不建 Command、不经写方法），读取直取 <c>Count.Value</c>——
-    ///     与 MVC-1（Counter-Mvc-Quick）的 View 兼 Controller 直改写法一致。
+    ///     （<c>Count.Value++</c>，不建 Command、不经写方法）；
+    ///     <b>刷新</b>：订阅 <c>Count</c>，值变化时调 View 机械赋值——覆盖所有写入路径，
+    ///     漏一条写入也不会让 UI 停在旧值。
     ///     </para>
     ///     <para>
-    ///     <b>这是快捷写法</b>：绕过写方法直改 ObservableValue，适合原型 / 小功能；
-    ///     标准档（Counter-Mvp-Standard）收窄为只读暴露 + 写方法；
-    ///     严格档（Counter-Mvp-Strict）再加接口注册 + Command 写入 + Query 读取。
+    ///     订阅句柄存为字段、<see cref="Dispose" /> 中退订；<c>ObservableValue&lt;T&gt;</c> 是框架默认示例，
+    ///     R3 / ObservableCollections 等同类可观察源等价，不绑定具体库。
     ///     </para>
     ///     <para>
-    ///     <b>快捷档不建 View 接口</b>：Presenter 直接持有具体面板类（与 MVC-1 无任何接口抽象一致）；
-    ///     标准档起 View 契约才以接口（<c>IXxxView</c>）形式存在。
+    ///     标准档（Counter-Mvp-Standard）收窄为只读暴露 + 写方法，同样推荐订阅；
+    ///     严格档（Counter-Mvp-Strict）保持 Query 拉取 + 显式推送，不订阅（订阅会让 Presenter 直持 Model，破坏 CQRS）。
     ///     </para>
-    ///     <para>刷新路径：Presenter 推送刷新（MVP 模式特征——View 被动，不订阅 Model）。</para>
-    ///     <para>数据流：View（用户输入）→ Presenter 直改 Model → Presenter 直读 → 推送 View（刷新显示）。</para>
+    ///     <para>数据流：按钮点击 → View 事件 → Presenter 直改 Model → 可观察源通知 → Presenter 调 View 机械赋值。</para>
     /// </remarks>
     /// <seealso cref="Runestone.AesirArchitecture.IPresenter{T}" />
     /// <seealso cref="SampleMvpQuickCounterMainPanel" />
@@ -38,12 +37,19 @@ namespace Runestone.AesirArchitecture.Samples.MvpQuick
         readonly SampleMvpQuickCounterMainPanel _view;
 
         /// <summary>
-        /// 创建 Presenter：缓存 Model 并订阅 View 的用户输入事件。
+        /// 计数值订阅句柄；<see cref="Dispose" /> 中退订，避免 Presenter 销毁后仍收到通知。
+        /// </summary>
+        AutoRemoveListenerHandle _countHandle;
+
+        /// <summary>
+        /// 创建 Presenter：缓存 Model、订阅计数值与 View 的用户输入事件。
         /// </summary>
         public SampleMvpQuickCounterPresenter(SampleMvpQuickCounterMainPanel view)
         {
             _view = view;
             _model = this.GetModel<SampleMvpQuickCounterModel>();
+
+            _countHandle = _model.Count.AddListener(OnCountChanged);
             _view.IncreaseClicked += OnIncreaseClicked;
             _view.DecreaseClicked += OnDecreaseClicked;
             _view.ResetClicked += OnResetClicked;
@@ -54,6 +60,7 @@ namespace Runestone.AesirArchitecture.Samples.MvpQuick
         /// </summary>
         public void Dispose()
         {
+            _countHandle.Dispose();
             _view.IncreaseClicked -= OnIncreaseClicked;
             _view.DecreaseClicked -= OnDecreaseClicked;
             _view.ResetClicked -= OnResetClicked;
@@ -62,28 +69,15 @@ namespace Runestone.AesirArchitecture.Samples.MvpQuick
         /// <summary>
         /// 同步初始值到 View，避免场景残留文本与 Model 初始值不一致。
         /// </summary>
-        public void SyncInitialValue()
-        {
-            _view.UpdateCount(_model.Count.Value);
-        }
+        public void SyncInitialValue() => OnCountChanged(_model.Count.Value);
 
-        void OnIncreaseClicked()
-        {
-            _model.Count.Value++;
-            _view.UpdateCount(_model.Count.Value);
-        }
+        void OnCountChanged(int count) => _view.UpdateCount(count);
 
-        void OnDecreaseClicked()
-        {
-            _model.Count.Value--;
-            _view.UpdateCount(_model.Count.Value);
-        }
+        void OnIncreaseClicked() => _model.Count.Value++;
 
-        void OnResetClicked()
-        {
-            _model.Count.Value = 0;
-            _view.UpdateCount(_model.Count.Value);
-        }
+        void OnDecreaseClicked() => _model.Count.Value--;
+
+        void OnResetClicked() => _model.Count.Value = 0;
     }
 }
 #endif

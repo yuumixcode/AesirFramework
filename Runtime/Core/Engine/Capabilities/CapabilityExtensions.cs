@@ -21,7 +21,8 @@ namespace Runestone.AesirArchitecture
         /// <typeparam name="T">要获取的 Model 类型，必须实现 <see cref="IModel" /></typeparam>
         /// <returns>已注册的 Model 实例</returns>
         /// <exception cref="System.InvalidOperationException">未注册时由 <see cref="IContext.GetModel{T}" /> 抛出。</exception>
-        public static T GetModel<T>(this ICanGetModel self) where T : class, IModel => self.Context.GetModel<T>();
+        public static T GetModel<T>(this ICanGetModel self) where T : class, IModel =>
+            self.Context.GetModel<T>();
 
         /// <summary>
         /// 获取已注册的 Service。
@@ -29,7 +30,8 @@ namespace Runestone.AesirArchitecture
         /// <typeparam name="T">要获取的 Service 类型，必须实现 <see cref="IService" /></typeparam>
         /// <returns>已注册的 Service 实例</returns>
         /// <exception cref="System.InvalidOperationException">未注册时由 <see cref="IContext.GetService{T}" /> 抛出。</exception>
-        public static T GetService<T>(this ICanGetService self) where T : class, IService => self.Context.GetService<T>();
+        public static T GetService<T>(this ICanGetService self) where T : class, IService =>
+            self.Context.GetService<T>();
 
         /// <typeparam name="T">命令类型，必须实现 <see cref="ICommand" /></typeparam>
         public static void ExecuteCommand<T>(this ICanExecuteCommand self, T command) where T : ICommand

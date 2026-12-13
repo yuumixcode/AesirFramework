@@ -4,7 +4,7 @@
 > as first-class citizens.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE.md)
-[![Version](https://img.shields.io/badge/version-0.38.1-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.39.0-blue.svg)](./CHANGELOG.md)
 [![Unity](https://img.shields.io/badge/Unity-2022.3%2B-black.svg)](https://unity.com/)
 [![Install via Git URL](https://img.shields.io/badge/UPM-Git%20URL-blueviolet.svg)](#installation)
 [![中文](https://img.shields.io/badge/README-中文-red.svg)](./README.md)
@@ -31,7 +31,7 @@ Model-View separation — MVP is exactly the pattern taught by Unity's official 
 **MVVM is intentionally not provided for now**: its core increment is a data-binding engine, which conflicts
 with the lightweight, Unity-native-first positioning, and `ObservableValue<T>` already covers state
 notification.
-See [Mode Selection Decisions](https://cnb.cool/runestone-game/AesirFramework/-/blob/main/.codely-cli/extensions/AesirFrameworkGame/skills/aesir-decisions/references/mode-decisions.md)
+See [Mode Selection Decisions](https://cnb.cool/runestone-game/AesirFramework/-/blob/main/.codely-cli/extensions/RunestoneGameStudio/skills/aesir-decisions/references/mode-decisions.md)
 for the full rationale and re-evaluation triggers.
 
 ### Core Features
@@ -71,7 +71,7 @@ for the full rationale and re-evaluation triggers.
 - **MVC + MVP dual modes** — `IController` (MVC, recommended) for fast development, `IPresenter` (MVP,
   optional — Unity's official best-practice pattern) for stricter Model-View separation. MVVM is intentionally
   not provided for now
-  (see [Mode Selection Decisions](https://cnb.cool/runestone-game/AesirFramework/-/blob/main/.codely-cli/extensions/AesirFrameworkGame/skills/aesir-decisions/references/mode-decisions.md))
+  (see [Mode Selection Decisions](https://cnb.cool/runestone-game/AesirFramework/-/blob/main/.codely-cli/extensions/RunestoneGameStudio/skills/aesir-decisions/references/mode-decisions.md))
 
 ## Installation
 
@@ -123,7 +123,7 @@ installed this way live under `Assets/Runestone/` and can be checked and updated
 > `Check for Updates` menu is hidden entirely. Package Manager shows no update prompt for Git URL packages: to
 > upgrade, remove the old package and re-add it with the same URL (the `latest` branch name is permanently
 > fixed, so no per-release edits are needed; to pin an older release, use a Release tag such as
-> `?path=Assets/Runestone/AesirArchitecture#v0.38.1`).
+> `?path=Assets/Runestone/AesirArchitecture#v0.39.0`).
 >
 > **The Runestone folder can be freely moved anywhere inside the project**: the `AesirPathLookup.asset` anchor
 > asset at each package root shows the way (same mechanism as Odin Inspector's counterpart — the .meta GUID
@@ -306,15 +306,20 @@ this.ExecuteCommand<AddScoreCommand>();
 > teaching order; clicking a sample card selects its folder in the Project window, and samples with a scene
 > provide an "Open Scene" button that switches over directly (saving the current scene once beforehand), with
 > results reported via a Toast in the bottom-right corner of the window. For not-yet-imported samples of UPM
-> (Git URL) / embedded installs, clicking a card shows a guidance Toast, and the "Import Sample" button opens a
+> (Git URL) / embedded installs, clicking a card shows a guidance Toast, and the "Import Sample" button opens
+> a
 > confirmation dialog (with the sample description and destination path, cancellable) that imports the sample
-> straight into Assets/Samples/ via the Package Manager Sample API and refreshes the list automatically. Without
-> Odin an IMGUI fallback window is used; with Odin installed the animated Odin window takes over automatically.
+> straight into Assets/Samples/ via the Package Manager Sample API and refreshes the list automatically.
+> Without
+> Odin an IMGUI fallback window is used; with Odin installed the animated Odin window takes over
+> automatically.
 
 > The window's UI Toolkit stylesheet organization (design-token layering / BEM naming / micro-interactions)
-> was inspired by the open-source project [HinataYoki/YokiFrame](https://github.com/HinataYoki/YokiFrame) (MIT,
+> was inspired by the open-source project [HinataYoki/YokiFrame](https://github.com/HinataYoki/YokiFrame)
+> (MIT,
 > credited as a learning source). Only the organization is borrowed — the palette stays with Unity's native
-> editor theme (its dark-blue branding is not used), and the UI and implementation are this framework's own, not
+> editor theme (its dark-blue branding is not used), and the UI and implementation are this framework's own,
+> not
 > a port or copy.
 
 The package provides 16 importable samples (Package Manager → Aesir Architecture → Samples). The counter
@@ -340,7 +345,8 @@ Model; MVP: Views are passive, the Presenter pushes).
 
 > **MVP View boundary**: all three MVP Views are plain `MonoBehaviour` (passive views carry no Context
 > capability); the Quick tier has no interface abstractions at all (the Presenter holds the concrete panel
-> class), from the Standard tier onward the View contract exists as an `IXxxView` interface, and the Strict tier
+> class), from the Standard tier onward the View contract exists as an `IXxxView` interface, and the Strict
+> tier
 > View additionally holds the Presenter via a narrow business interface (`IXxxPresenter`, lifecycle methods
 > only).
 
@@ -350,13 +356,14 @@ Model; MVP: Views are passive, the Presenter pushes).
 |-----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------|
 | `ObservableValue`           | Custom Drawer demo: how simple and compound serializable types render in the Inspector                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Odin Inspector |
 | `ObservableCollections`     | Observable collections: single-track change notifications, mutations and set operations triggered via ContextMenu                                                                                                                                                                                                                                                                                                                                                                                                                                  | None           |
-| `Events` (5 samples)        | Event module: KeyPress basics, Filters precise delivery, SOAsset + UnityEvent bridge, Cancellation propagation, Diagnostics API self-built HUD | None           |
+| `Events` (5 samples)        | Event module: KeyPress basics, Filters precise delivery, SOAsset + UnityEvent bridge, Cancellation propagation, Diagnostics API self-built HUD                                                                                                                                                                                                                                                                                                                                                                                                     | None           |
 | `MiniEvent`                 | Parameterless / single-parameter event usage; multi-parameter payloads are best wrapped in a struct as a single-parameter event                                                                                                                                                                                                                                                                                                                                                                                                                    | None           |
 | `AesirTimer`                | Timer usage: six shapes — `Countdown` delay and cooldown, `NextFrame`, `Every` finite/infinite repeats, `Stopwatch`, `Interval`, `Frequency`, plus `Pause` / `Resume` / `Restart` / `Cancel`; the on-screen panel only reads `Remaining` / `Progress` / `RemainingExecutions` to draw progress bars (no driving code), plus a pure C# cooldown model that is not a MonoBehaviour; actions are triggered by buttons in a custom Inspector (`ContextMenu` calls the same methods), and the runtime panel and the Inspector share one row data source | None           |
 | `RuntimeInitializeLoadType` | Firing-order demo of the five initialization phases (SubsystemRegistration / AfterAssembliesLoaded / BeforeSplashScreen / BeforeSceneLoad / AfterSceneLoad); its settings window is not in the menu — open it from the "初始化时机设置" button on this sample's card in `Tools → Aesir → Getting Started`                                                                                                                                                                                                                                          | None           |
 
 > **PlaneWar is not part of the package**: the complete vertical-shooter game case has moved out to the host
-> project's `Assets/PlaneWar/` (visible in the source repository only — not shipped with the package, not in the
+> project's `Assets/PlaneWar/` (visible in the source repository only — not shipped with the package, not in
+> the
 > sample list or the Getting Started window). See `Assets/PlaneWar/README.md` in the repository root.
 
 ## Timers (AesirTimer / AbstractTimer)
@@ -394,7 +401,8 @@ never trigger catch-up. The `Tools → Aesir → Architecture → Timer Debugger
 ## Observable Collections (a lean built-in subset of ObservableCollections)
 
 > The collection type names
-> reference [Cysharp/ObservableCollections](https://github.com/Cysharp/ObservableCollections) (MIT) so upstream
+> reference [Cysharp/ObservableCollections](https://github.com/Cysharp/ObservableCollections) (MIT) so
+> upstream
 > documentation stays easy to compare against. This module is a **high-frequency subset** of upstream (a lean,
 > indie-game-oriented scope), not a full port; the change notification is this project's own convention (a
 > single-track event, **not aligned with upstream semantics**). Full details live in [
@@ -446,12 +454,18 @@ qualification. See "Coexisting with upstream" in `Documentation~/observable-coll
 
 A Script-subscription event system under `Runtime/Modules/Event/`, namespace `Runestone.AesirArchitecture`:
 
-- `AddListener<T>` registers a delegate and returns an `AutoRemoveListenerHandle`; `Dispose` / `using` unsubscribes precisely. Four priority tiers are kept sorted at registration time.
-- Dispatch iterates a registry snapshot and supports cross-instance reentrancy; re-publishing the same argument instance is rejected (fail-fast).
-- `AesirEventArgs.WithFilter` declares subscriber filters; `Cancel` stops High/Medium propagation while `First` / `Last` still run.
+- `AddListener<T>` registers a delegate and returns an `AutoRemoveListenerHandle`; `Dispose` / `using`
+  unsubscribes precisely. Four priority tiers are kept sorted at registration time.
+- Dispatch iterates a registry snapshot and supports cross-instance reentrancy; re-publishing the same
+  argument instance is rejected (fail-fast).
+- `AesirEventArgs.WithFilter` declares subscriber filters; `Cancel` stops High/Medium propagation while
+  `First` / `Last` still run.
 - `AesirEventArgsSO` + `UnityEventOnAesirEvent` enable Inspector assetization and zero-code bridging.
-- Public diagnostics `AesirEventDiagnostics` exposes subscription and trace snapshots; there are no built-in windows — build your own HUD on the API.
-- `InvokeEvent` no longer drops events silently when the module is absent: it logs one error per event type per "missing-module period". Application shutdown and scene unload are silent (no log, no exception); logging resumes after the unload completes.
+- Public diagnostics `AesirEventDiagnostics` exposes subscription and trace snapshots; there are no built-in
+  windows — build your own HUD on the API.
+- `InvokeEvent` no longer drops events silently when the module is absent: it logs one error per event type
+  per "missing-module period". Application shutdown and scene unload are silent (no log, no exception);
+  logging resumes after the unload completes.
 
 See [Documentation~/event-module.md](./Documentation~/event-module.md) for details.
 
@@ -514,7 +528,7 @@ cn.runestone.aesir.architecture/
 ├── Documentation~/                 # Usage docs (trailing '~': invisible to the AssetDatabase, not shipped in the unitypackage)
 │   └── observable-collections.md   # Observable collections: semantics and upstream differences
 ├── TuanjieCowork~/                # AI skills entry point (invisible to the AssetDatabase, not in the unitypackage)
-│   └── README.md                  # Skills now live in the repo-root extension .codely-cli/extensions/AesirFrameworkGame/ — how to download & install
+│   └── README.md                  # Skills now live in the repo-root extension .codely-cli/extensions/RunestoneGameStudio/ — how to download & install
 ├── CHANGELOG.md
 ├── LICENSE.md
 ├── Runtime/
@@ -572,12 +586,12 @@ cn.runestone.aesir.architecture/
 │       │   └── AesirGetStartedWindowOdin.cs  # Getting Started window (Odin-based UI)
 │       └── UpdateChecker/
 │           └── AesirUpdateWindowOdin.cs      # Updater window (Odin-based UI)
-├── Tests/
+├── Tests/ (moved to repo root Assets/Tests/AesirArchitecture/)
 │   ├── Runtime/
 │   │   └── Runestone.AesirArchitecture.Tests.asmdef
 │   └── Editor/
 │       └── Runestone.AesirArchitecture.Tests.Editor.asmdef
-├── Samples/                       # Samples (directly visible & runnable in this repo, kept in sync with Samples~)
+├── Samples/ (moved to repo root Assets/Samples/AesirArchitecture/; only Samples~ mirror remains in package)
 │   ├── Counter-Mvc-Quick/         # MVC-1 quick tier (MonoViewController writes writable ObservableValue directly, lesson 1)
 │   ├── Counter-Mvc-Standard/      # MVC-2 standard tier (read-only exposure + write methods, View/Controller separated sharing Model, lesson 2)
 │   ├── Counter-Mvc-Strict/        # MVC-3 strict tier (interface registration + Command writes + Query processed reads, lesson 3)
@@ -595,7 +609,8 @@ cn.runestone.aesir.architecture/
 > **Note**: the two `Modules/` folders in the tree mean different things — `Runtime/Core/Engine/Modules/`
 > holds the **architecture role modules** (role interfaces such as IModel / IView / IController plus their
 > abstract bases — "who you are" in the architecture), while `Runtime/Modules/` holds the **built-in feature
-> modules** (standalone tools such as MiniEvent and ObservableValue — "what you use"; not bound to the MVC core,
+> modules** (standalone tools such as MiniEvent and ObservableValue — "what you use"; not bound to the MVC
+> core,
 > usable on their own).
 
 ## Design Boundaries
@@ -663,7 +678,7 @@ cn.runestone.aesir.architecture/
 
 - [x] Core MVC / MVP layering (MVC-first)
 - [x] MVVM evaluated — intentionally not adopted for now (2026-11-16;
-  see [Mode Selection Decisions](https://cnb.cool/runestone-game/AesirFramework/-/blob/main/.codely-cli/extensions/AesirFrameworkGame/skills/aesir-decisions/references/mode-decisions.md)
+  see [Mode Selection Decisions](https://cnb.cool/runestone-game/AesirFramework/-/blob/main/.codely-cli/extensions/RunestoneGameStudio/skills/aesir-decisions/references/mode-decisions.md)
   for rationale and re-evaluation triggers)
 - [x] Native PlayerLoop lifecycle injection
 - [x] Command pattern (sync)

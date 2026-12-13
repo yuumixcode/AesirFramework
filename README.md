@@ -3,7 +3,7 @@
 > 面向团结引擎 / Unity 的渐进式 MVC 架构框架，以 Unity 原生特性为一等公民。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE.md)
-[![Version](https://img.shields.io/badge/version-0.38.1-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.39.0-blue.svg)](./CHANGELOG.md)
 [![Unity](https://img.shields.io/badge/Unity-2022.3%2B-black.svg)](https://unity.com/)
 [![Install via Git URL](https://img.shields.io/badge/UPM-Git%20URL-blueviolet.svg)](#安装)
 [![English](https://img.shields.io/badge/README-English-blue.svg)](./README_EN.md)
@@ -35,7 +35,8 @@ MVC / MVP 分层。框架以 **MVC 为主要模式**，`IController` 是推荐�
 - **查询模式** — `IQuery<TResult>` 负责读操作，返回结果，无副作用
 - **ObservableValue 响应式属性** — 快捷档 Model 直接暴露可写 `ObservableValue<T>`（表现层直改值）；标准档起收窄为
   `IReadOnlyObservableValue<out T>` 只读接口 + 写方法；严格档再做接口注册 + Command 写入
-- **事件模块（EventModule）** — Script 订阅 + 自动移除句柄、4 档优先级稳定分发、订阅者过滤器精确投递、取消传播、`AesirEventArgsSO` 资产化、公开诊断 API `AesirEventDiagnostics`。详见[事件模块](#事件模块eventmodule)
+- **事件模块（EventModule）** — Script 订阅 + 自动移除句柄、4 档优先级稳定分发、订阅者过滤器精确投递、取消传播、
+  `AesirEventArgsSO` 资产化、公开诊断 API `AesirEventDiagnostics`。详见[事件模块](#事件模块eventmodule)
 - **可观察集合（ObservableCollections 轻量内置子集）** — 三种高频集合（List / Dictionary / HashSet）+ 单轨变更通知
   `AddListener`（无变更不通知、批量逐项、Sort / Reverse / Clear 走 Reset、Move 单事件）+ 监听句柄可绑定 Unity
   生命周期自动移除 + Odin 内联调试面板。队列等其他集合形态与重度能力（同步视图 / R3 / 环形缓冲 / XAML
@@ -88,7 +89,7 @@ UPM 会自动通过 `package.json` 的 `name` 字段识别本包（`cn.runestone
 
 > 经 Git URL（UPM）安装的副本不在更新器管辖内——纯 UPM 安装形态下该菜单不显示；Package Manager 也不会对 Git URL
 > 包显示更新提示，升级 = 移除旧包后用同一 URL 重新添加（`latest` 分支名永久固定，无需随发版修改；需钉死旧版本时改用
-> Release tag，如 `?path=Assets/Runestone/AesirArchitecture#v0.38.1`）。
+> Release tag，如 `?path=Assets/Runestone/AesirArchitecture#v0.39.0`）。
 >
 > **Runestone 目录可整体移动到项目任意文件夹**：包根的 `AesirPathLookup.asset` 锚点资产负责带路（机制参照 Odin
 > Inspector 的同款资产——文件夹移动时 .meta GUID 保持不变，定位器按 GUID 找到新位置），更新器、Getting Started
@@ -254,7 +255,7 @@ this.ExecuteCommand<AddScoreCommand>();
 
 > **Aesir Getting Started 窗口**（菜单 `Tools → Aesir → Getting Started`，0.24.0 起）：集中浏览与直达 Aesir
 > 两包全部示例的导航入口——概览页展示已安装包卡片（含未安装包的下载引导），包页按教学分组列出示例；点击示例卡片即在
-> Project 窗口选中其文件夹，带场景的示例可经「打开场景」按钮一键直达（切换前自动保存当前场景一次），操作结果以窗口右下角
+> Project 窗口选中其文件夹；Assets 形态示例卡片提供「获取案例链接」按钮直达最新 Release 下载案例包，UPM 形态已导入示例显示「定位」、未导入显示「导入 Sample」，操作结果以窗口右下角
 > Toast 提示。UPM（Git URL）/ 嵌入式安装的未导入示例：点击卡片以 Toast 引导导入，「导入
 > Sample」按钮弹出确认框（含示例介绍与导入后位置，可取消），确认后经 Package Manager 的 Sample API 直接导入到
 > Assets/Samples/ 并自动刷新示例清单。未安装 Odin 时提供 IMGUI 兜底窗口，安装 Odin 后自动切换为带页面动效的 Odin
@@ -294,7 +295,7 @@ MVP 各三档逐课对照——每档 Model 暴露面一致，唯一差异是刷
 |-----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------|
 | `ObservableValue`           | 自定义 Drawer 演示：简单类型与复合可序列化类型在 Inspector 中的绘制效果                                                                                                                                                                                                                                                                                                                                                             | Odin Inspector |
 | `ObservableCollections`     | 可观察集合用法：单轨变更通知，经 ContextMenu 触发增删改查与集合运算                                                                                                                                                                                                                                                                                                                                                                 | 无             |
-| `Events`（5 个示例）        | 事件模块：KeyPress 基本订阅、Filters 精确投递、SOAsset 资产化 + UnityEvent 桥接、Cancellation 取消传播、Diagnostics 公开诊断 API 自建 HUD | 无             |
+| `Events`（5 个示例）        | 事件模块：KeyPress 基本订阅、Filters 精确投递、SOAsset 资产化 + UnityEvent 桥接、Cancellation 取消传播、Diagnostics 公开诊断 API 自建 HUD                                                                                                                                                                                                                                                                                           | 无             |
 | `MiniEvent`                 | 无参 / 单参事件用法；多参数推荐封装结构体形成单参事件                                                                                                                                                                                                                                                                                                                                                                               | 无             |
 | `AesirTimer`                | 计时器用法：六种形态 `Countdown` 延时与冷却、`NextFrame`、`Every` 有限 / 无限重复、`Stopwatch` 秒表、`Interval` 区间、`Frequency` 频率，以及 `Pause` / `Resume` / `Restart` / `Cancel`；面板只读 `Remaining` / `Progress` / `RemainingExecutions` 画进度条（无驱动代码），另含一个不继承 MonoBehaviour 的纯 C# 冷却模型；动作在自定义 Inspector 里点按钮触发（`ContextMenu` 走同一批方法），运行时面板与 Inspector 共用同一份行数据 | 无             |
 | `RuntimeInitializeLoadType` | 五个初始化时机（SubsystemRegistration / AfterAssembliesLoaded / BeforeSplashScreen / BeforeSceneLoad / AfterSceneLoad）的触发顺序演示；配置窗口不进菜单，从 `Tools → Aesir → Getting Started` 中该示例卡片右侧的「初始化时机设置」按钮打开                                                                                                                                                                                          | 无             |
@@ -446,7 +447,7 @@ cn.runestone.aesir.architecture/
 ├── Documentation~/                 # 使用文档（尾随 `~`：AssetDatabase 不可见、不进 unitypackage、无 .meta）
 │   └── observable-collections.md   # 可观察集合：语义定稿与上游差异清单
 ├── TuanjieCowork~/                 # AI 技能导流（AssetDatabase 不可见、不进 unitypackage、无 .meta）
-│   └── README.md                   # 技能已统一到仓库根扩展 .codely-cli/extensions/AesirFrameworkGame/：下载与安装说明
+│   └── README.md                   # 技能已统一到仓库根扩展 .codely-cli/extensions/RunestoneGameStudio/：下载与安装说明
 ├── CHANGELOG.md
 ├── LICENSE.md
 ├── Runtime/
@@ -505,12 +506,12 @@ cn.runestone.aesir.architecture/
 │       │   └── AesirGetStartedWindowOdin.cs  # Getting Started 窗口（Odin 版）
 │       └── UpdateChecker/
 │           └── AesirUpdateWindowOdin.cs      # 更新窗口（Odin 版）
-├── Tests/
+├── Tests/（已移至工程根 Assets/Tests/AesirArchitecture/）
 │   ├── Runtime/
 │   │   └── Runestone.AesirArchitecture.Tests.asmdef
 │   └── Editor/
 │       └── Runestone.AesirArchitecture.Tests.Editor.asmdef
-├── Samples/                       # 示例（仓库内直接可见可运行，与 Samples~ 内容同步）
+├── Samples/（已移至工程根 Assets/Samples/AesirArchitecture/；包内只留 Samples~ 镜像）
 │   ├── Counter-Mvc-Quick/         # MVC-1 快捷档（MonoViewController 直改可写 ObservableValue，第一课）
 │   ├── Counter-Mvc-Standard/      # MVC-2 标准档（只读暴露 + 写方法，View/Controller 分离共享 Model，第二课）
 │   ├── Counter-Mvc-Strict/        # MVC-3 严格档（接口注册 + Command 写 + Query 加工读，第三课）

@@ -2,20 +2,19 @@
 namespace Runestone.AesirArchitecture.Samples.MvpStandard
 {
     /// <summary>
-    /// MVP-2 标准档示例 —— 计数器 Presenter 实现（写方法直调 + Model 直读）。
+    /// MVP-2 标准档示例 —— 计数器 Presenter 实现（写方法直调 + 订阅只读可观察源刷新）。
     /// </summary>
     /// <remarks>
     ///     <para>
-    ///     <b>标准档读写</b>：写入直接调用 Model 写方法（不经 Command），
-    ///     读取直取只读属性 <c>Count.Value</c>——Model 封装修改入口，读写路径保持简单。
+    ///     <b>标准档读写</b>：写入调 Model 写方法（不经 Command）——Model 封装修改入口；
+    ///     刷新订阅只读接口 <see cref="IReadOnlyObservableValue{T}" />，订阅只读暴露不破坏封装。
     ///     </para>
     ///     <para>
     ///     对照：快捷档（Counter-Mvp-Quick）Presenter 直改可写 ObservableValue；
     ///     严格档（Counter-Mvp-Strict）写入改走 Command、读取改走 Query——
-    ///     与 MVC-2（Counter-Mvc-Standard）Controller 直调写方法分级一致，差异仅在刷新路径（Presenter 推送 vs View 订阅）。
+    ///     与 MVC-2（Counter-Mvc-Standard）Controller 直调写方法分级一致，差异在 View 边界（被动视图 vs 自订阅）。
     ///     </para>
-    ///     <para>刷新路径：Presenter 推送刷新（MVP 模式特征——View 被动，不订阅 Model）。</para>
-    ///     <para>数据流：View（用户输入）→ Presenter → Model 写方法 → Presenter 直读 → 推送 View（刷新显示）。</para>
+    ///     <para>数据流：View（用户输入）→ Presenter → Model 写方法 → 只读可观察源通知 → Presenter 调 View 机械赋值。</para>
     /// </remarks>
     /// <seealso cref="Runestone.AesirArchitecture.IPresenter{T}" />
     /// <seealso cref="SampleMvpStandardCounterMainPanel" />
@@ -33,12 +32,19 @@ namespace Runestone.AesirArchitecture.Samples.MvpStandard
         readonly ISampleMvpStandardCounterView _view;
 
         /// <summary>
-        /// 创建 Presenter：缓存 Model 并订阅 View 的用户输入事件。
+        /// 计数值订阅句柄；<see cref="Dispose" /> 中退订，避免 Presenter 销毁后仍收到通知。
+        /// </summary>
+        AutoRemoveListenerHandle _countHandle;
+
+        /// <summary>
+        /// 创建 Presenter：缓存 Model、订阅只读计数值与 View 的用户输入事件。
         /// </summary>
         public SampleMvpStandardCounterPresenter(ISampleMvpStandardCounterView view)
         {
             _view = view;
             _model = this.GetModel<SampleMvpStandardCounterModel>();
+
+            _countHandle = _model.Count.AddListener(OnCountChanged);
             _view.IncreaseClicked += OnIncreaseClicked;
             _view.DecreaseClicked += OnDecreaseClicked;
             _view.ResetClicked += OnResetClicked;
@@ -49,6 +55,7 @@ namespace Runestone.AesirArchitecture.Samples.MvpStandard
         /// </summary>
         public void Dispose()
         {
+            _countHandle.Dispose();
             _view.IncreaseClicked -= OnIncreaseClicked;
             _view.DecreaseClicked -= OnDecreaseClicked;
             _view.ResetClicked -= OnResetClicked;
@@ -57,31 +64,15 @@ namespace Runestone.AesirArchitecture.Samples.MvpStandard
         /// <summary>
         /// 同步初始值到 View，避免场景残留文本与 Model 初始值不一致。
         /// </summary>
-        public void SyncInitialValue()
-        {
-            _view.UpdateCount(_model.Count.Value);
-        }
+        public void SyncInitialValue() => OnCountChanged(_model.Count.Value);
 
-        void OnIncreaseClicked()
-        {
-            _model.Increase();
-            _view.UpdateCount(_model.Count.Value);
-            AesirArchitectureDebug.Log("Standard Mvp Increase Counter");
-        }
+        void OnCountChanged(int count) => _view.UpdateCount(count);
 
-        void OnDecreaseClicked()
-        {
-            _model.Decrease();
-            _view.UpdateCount(_model.Count.Value);
-            AesirArchitectureDebug.Log("Standard Mvp Decrease Counter");
-        }
+        void OnIncreaseClicked() => _model.Increase();
 
-        void OnResetClicked()
-        {
-            _model.Reset();
-            _view.UpdateCount(_model.Count.Value);
-            AesirArchitectureDebug.Log("Standard Mvp Reset Counter");
-        }
+        void OnDecreaseClicked() => _model.Decrease();
+
+        void OnResetClicked() => _model.Reset();
     }
 }
 #endif

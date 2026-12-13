@@ -166,7 +166,7 @@ namespace Runestone.AesirArchitecture
         /// <summary>
         /// 获取已注册的 Model。
         /// </summary>
-        /// <remarks>未注册时抛 <see cref="InvalidOperationException"/>。</remarks>
+        /// <remarks>未注册时抛 <see cref="InvalidOperationException" />。</remarks>
         public TModel GetModel<TModel>() where TModel : class, IModel
         {
             if (_modelLocator.TryGet<TModel>(out var model))
@@ -183,7 +183,7 @@ namespace Runestone.AesirArchitecture
         /// <summary>
         /// 获取已注册的 Service。
         /// </summary>
-        /// <remarks>未注册时抛 <see cref="InvalidOperationException"/>。</remarks>
+        /// <remarks>未注册时抛 <see cref="InvalidOperationException" />。</remarks>
         public TService GetService<TService>() where TService : class, IService
         {
             if (_serviceLocator.TryGet<TService>(out var service))

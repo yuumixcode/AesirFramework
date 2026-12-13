@@ -15,8 +15,12 @@ namespace Runestone.AesirArchitecture.Samples.MvpStrict
     ///     两者各司其职，与 MVC-3（Counter-Mvc-Strict）的双接口设计同构。
     ///     </para>
     ///     <para>
-    ///     对照：快捷档（Counter-Mvp-Quick）Presenter 直改可写 ObservableValue；
-    ///     标准档（Counter-Mvp-Standard）写方法直调 + Model 直读——与 MVC 三档分级一致，差异仅在刷新路径（Presenter 推送 vs View 订阅）。
+    ///     快捷/标准档推荐订阅可观察源完成刷新，本档刻意不跟随：订阅会让 Presenter 直接持有
+    ///     Model 的可观察对象，破坏"读取经 Query"的 CQRS 严格契约。
+    ///     </para>
+    ///     <para>
+    ///     对照：快捷档（Counter-Mvp-Quick）Presenter 直改可写 ObservableValue 并订阅刷新；
+    ///     标准档（Counter-Mvp-Standard）写方法直调 + 订阅只读可观察源——与 MVC 三档分级一致，差异在 View 边界。
     ///     </para>
     ///     <para>数据流：View → Presenter → Command → Model → Query 拉取 → Presenter → View 刷新。</para>
     /// </remarks>

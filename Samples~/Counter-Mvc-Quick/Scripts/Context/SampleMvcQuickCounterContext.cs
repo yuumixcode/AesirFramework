@@ -6,7 +6,7 @@ namespace Runestone.AesirArchitecture.Samples.MvcQuick
     /// </summary>
     /// <remarks>
     /// 快捷档（第一课）：最少概念跑通闭环。Context 按具体类注册 Model（不做接口抽象），
-    /// 表现层（MonoViewController）直写直读，不建 Command、不建独立 Controller。
+    /// 表现层（AesirViewController）直写直读，不建 Command、不建独立 Controller。
     /// <para>
     /// 对照：标准档（Counter-Mvc-Standard）只读暴露 + 写方法；
     /// 严格档（Counter-Mvc-Strict）接口注册 + Command 写入。

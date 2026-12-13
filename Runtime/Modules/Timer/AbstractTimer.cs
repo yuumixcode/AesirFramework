@@ -10,12 +10,14 @@ namespace Runestone.AesirArchitecture
     /// </summary>
     /// <remarks>
     /// 引擎固定"何时推进、何时到期"，子类只定义"怎么推进"，新增形态无需改动引擎。
-    /// 分层思路参考 <see href="https://github.com/adammyhre/Unity-Improved-Timers">adammyhre/Unity-Improved-Timers</see>，结算引擎与语义为本框架自有实现。
+    /// 分层思路参考 <see href="https://github.com/adammyhre/Unity-Improved-Timers">adammyhre/Unity-Improved-Timers</see>
+    /// ，结算引擎与语义为本框架自有实现。
     /// <para>
     /// 必须是引用类型：框架替你推进、你随时能查，可变结构体会让注册表推进副本、调用方读到旧值。
     /// </para>
     /// <para>
-    /// 暂停有两层：全局靠 <c>Time.timeScale = 0</c>（<c>unscaled</c> 实例不受影响），实例级靠 <see cref="Pause" /> / <see cref="Resume" />，两者可叠加。
+    /// 暂停有两层：全局靠 <c>Time.timeScale = 0</c>（<c>unscaled</c> 实例不受影响），实例级靠 <see cref="Pause" /> / <see cref="Resume" />
+    /// ，两者可叠加。
     /// </para>
     /// <para>
     /// 经 <see cref="AesirPlayerLoop" /> 的 <see cref="AesirLifecyclePhase.BeforeUpdate" /> 钩子推进，<c>order</c> 取
@@ -46,45 +48,21 @@ namespace Runestone.AesirArchitecture
         static AutoRemoveListenerHandle _hook;
 
         // 已开始的结算周期数，"下一帧"形态据此判定落在哪一次结算
-        static int _passId;
-
-        static int _createdCount;
-        static int _finishedCount;
-        static int _cancelledCount;
 
         #endregion
 
         #region 实例共有状态
 
-        readonly Action _onFinished;
-
         // true = Time.unscaledDeltaTime
-        readonly bool _unscaled;
-
-        readonly float _duration;
-
-        readonly int _totalTicks;
 
         // 重复形态为距下一次回调的剩余，区间形态为距总时长结束的剩余
-        float _remaining;
-
-        int _executedTicks;
 
         // 创建 / Restart / Resume 时所在的结算周期号，仅"下一帧"形态使用
-        int _createdPassId;
-
-        int _createdFrame;
-        float _createdTime;
 
         // 注册状态的单一真源，杜绝重复入队
         bool _registered;
 
-        bool _finished;
-
         // 与 _finished 互斥
-        bool _cancelled;
-
-        bool _paused;
 
         #endregion
 
@@ -98,19 +76,19 @@ namespace Runestone.AesirArchitecture
         /// <param name="unscaled">是否使用不受 <c>Time.timeScale</c> 影响的时间源。</param>
         protected AbstractTimer(float duration, int totalTicks, Action onFinished, bool unscaled)
         {
-            _duration = duration > 0f ? duration : 0f;
-            _remaining = _duration;
-            _totalTicks = totalTicks < 0 ? InfiniteTicks : totalTicks;
-            _onFinished = onFinished;
-            _unscaled = unscaled;
-            _createdPassId = _passId;
-            _createdFrame = Time.frameCount;
-            _createdTime = Time.realtimeSinceStartup;
-            _createdCount++;
+            DurationValue = duration > 0f ? duration : 0f;
+            RemainingValue = DurationValue;
+            TotalTicks = totalTicks < 0 ? InfiniteTicks : totalTicks;
+            Callback = onFinished;
+            UsesUnscaled = unscaled;
+            CreatedPassId = CurrentPassId;
+            CreatedFrame = Time.frameCount;
+            CreatedTime = Time.realtimeSinceStartup;
+            CreatedCount++;
 
-            if (_totalTicks == 0)
+            if (TotalTicks == 0)
             {
-                _finished = true;
+                IsFinished = true;
                 return;
             }
 
@@ -135,33 +113,25 @@ namespace Runestone.AesirArchitecture
 
         #region 子类辅助
 
-        protected float RemainingValue
-        {
-            get => _remaining;
-            set => _remaining = value;
-        }
+        protected float RemainingValue { get; set; }
 
-        protected float DurationValue => _duration;
+        protected float DurationValue { get; }
 
-        protected bool UsesUnscaled => _unscaled;
+        protected bool UsesUnscaled { get; }
 
-        protected static int CurrentPassId => _passId;
+        protected static int CurrentPassId { get; private set; }
 
-        protected int CreatedPassId
-        {
-            get => _createdPassId;
-            set => _createdPassId = value;
-        }
+        protected int CreatedPassId { get; set; }
 
         protected float SelectDelta(float deltaTime, float unscaledDeltaTime) =>
-            _unscaled ? unscaledDeltaTime : deltaTime;
+            UsesUnscaled ? unscaledDeltaTime : deltaTime;
 
         /// <summary>
         /// 有限次数用尽则标记完成并返回 false，否则返回 true（留在注册表）。
         /// </summary>
         protected bool RescheduleOrFinish()
         {
-            if (_totalTicks >= 0 && _executedTicks >= _totalTicks)
+            if (TotalTicks >= 0 && ExecutedTicks >= TotalTicks)
             {
                 Finish();
                 return false;
@@ -180,12 +150,12 @@ namespace Runestone.AesirArchitecture
         #region 状态查询
 
         /// <summary>"下一帧"与秒表恒为 0；重复形态为间隔，区间形态为总时长。</summary>
-        public float Duration => _duration;
+        public float Duration => DurationValue;
 
         /// <summary>
         /// 剩余秒数：重复形态为距下一次回调，区间形态为距总时长结束；到期或取消后保持当时值。秒表覆写为已走过的秒数。
         /// </summary>
-        public virtual float Remaining => _remaining;
+        public virtual float Remaining => RemainingValue;
 
         /// <summary>
         /// 已走完的比例 0 → 1：重复形态为当前间隔的进度，区间形态为总时长进度。秒表覆写为 0（无总时长概念）。
@@ -197,23 +167,23 @@ namespace Runestone.AesirArchitecture
         {
             get
             {
-                if (_duration <= 0f)
+                if (DurationValue <= 0f)
                 {
-                    return _finished ? 1f : 0f;
+                    return IsFinished ? 1f : 0f;
                 }
 
-                return Mathf.Clamp01(1f - _remaining / _duration);
+                return Mathf.Clamp01(1f - RemainingValue / DurationValue);
             }
         }
 
-        public bool IsFinished => _finished;
+        public bool IsFinished { get; private set; }
 
         /// <summary>
         /// 是否被 <see cref="Cancel" /> 或 <see cref="Dispose" /> 取消且尚未到期（已到期者再 Cancel 不改变状态）。
         /// </summary>
-        public bool IsCancelled => _cancelled;
+        public bool IsCancelled { get; private set; }
 
-        public bool IsPaused => _paused;
+        public bool IsPaused { get; private set; }
 
         /// <summary>
         /// 从此刻起还会回调几次：无限返回 -1，已到期或已取消返回 0（不含已执行次数）。
@@ -222,12 +192,12 @@ namespace Runestone.AesirArchitecture
         {
             get
             {
-                if (_finished || _cancelled)
+                if (IsFinished || IsCancelled)
                 {
                     return 0;
                 }
 
-                return _totalTicks < 0 ? InfiniteTicks : Mathf.Max(0, _totalTicks - _executedTicks);
+                return TotalTicks < 0 ? InfiniteTicks : Mathf.Max(0, TotalTicks - ExecutedTicks);
             }
         }
 
@@ -243,18 +213,18 @@ namespace Runestone.AesirArchitecture
         /// </remarks>
         public virtual void Restart()
         {
-            _remaining = _duration;
-            _finished = false;
-            _cancelled = false;
-            _paused = false;
-            _executedTicks = 0;
-            _createdPassId = _passId;
-            _createdFrame = Time.frameCount;
-            _createdTime = Time.realtimeSinceStartup;
+            RemainingValue = DurationValue;
+            IsFinished = false;
+            IsCancelled = false;
+            IsPaused = false;
+            ExecutedTicks = 0;
+            CreatedPassId = CurrentPassId;
+            CreatedFrame = Time.frameCount;
+            CreatedTime = Time.realtimeSinceStartup;
 
-            if (_totalTicks == 0)
+            if (TotalTicks == 0)
             {
-                _finished = true;
+                IsFinished = true;
                 return;
             }
 
@@ -266,12 +236,12 @@ namespace Runestone.AesirArchitecture
         /// </summary>
         public void Pause()
         {
-            if (_paused || _finished || _cancelled)
+            if (IsPaused || IsFinished || IsCancelled)
             {
                 return;
             }
 
-            _paused = true;
+            IsPaused = true;
         }
 
         /// <summary>
@@ -283,13 +253,13 @@ namespace Runestone.AesirArchitecture
         /// </remarks>
         public void Resume()
         {
-            if (!_paused)
+            if (!IsPaused)
             {
                 return;
             }
 
-            _paused = false;
-            _createdPassId = _passId;
+            IsPaused = false;
+            CreatedPassId = CurrentPassId;
         }
 
         /// <summary>
@@ -297,14 +267,14 @@ namespace Runestone.AesirArchitecture
         /// </summary>
         public void Cancel()
         {
-            if (_finished || _cancelled)
+            if (IsFinished || IsCancelled)
             {
                 return;
             }
 
-            _cancelled = true;
+            IsCancelled = true;
             _registered = false;
-            _cancelledCount++;
+            CancelledCount++;
             Running.Remove(this);
         }
 
@@ -328,8 +298,8 @@ namespace Runestone.AesirArchitecture
             for (var i = 0; i < Running.Count; i++)
             {
                 Running[i]._registered = false;
-                Running[i]._createdPassId = 0;
-                Running[i]._paused = false;
+                Running[i].CreatedPassId = 0;
+                Running[i].IsPaused = false;
             }
 
             Running.Clear();
@@ -337,10 +307,10 @@ namespace Runestone.AesirArchitecture
 
             _hook.Dispose();
             _scheduled = false;
-            _passId = 0;
-            _createdCount = 0;
-            _finishedCount = 0;
-            _cancelledCount = 0;
+            CurrentPassId = 0;
+            CreatedCount = 0;
+            FinishedCount = 0;
+            CancelledCount = 0;
         }
 
         // 必须在 SubsystemRegistration 之后注册，否则会被 Reset 一并清掉
@@ -366,7 +336,7 @@ namespace Runestone.AesirArchitecture
         // 回调异常按框架约定直接向上传播（fail-fast）；finally 保证缓冲被清空。
         internal static void TickOnce(float deltaTime, float unscaledDeltaTime)
         {
-            _passId++;
+            CurrentPassId++;
 
             if (Running.Count > 0)
             {
@@ -376,7 +346,7 @@ namespace Runestone.AesirArchitecture
                 {
                     var timer = Running[i];
 
-                    if (timer._paused)
+                    if (timer.IsPaused)
                     {
                         Running[write++] = timer;
                         continue;
@@ -385,7 +355,7 @@ namespace Runestone.AesirArchitecture
                     var due = timer.Advance(deltaTime, unscaledDeltaTime);
 
                     // 子类直接结束（如区间形态总时长耗尽）：出队且不触发回调
-                    if (timer._finished)
+                    if (timer.IsFinished)
                     {
                         continue;
                     }
@@ -396,7 +366,7 @@ namespace Runestone.AesirArchitecture
                         continue;
                     }
 
-                    timer._executedTicks++;
+                    timer.ExecutedTicks++;
                     DueBuffer.Add(timer);
 
                     if (timer.Rearm())
@@ -420,7 +390,7 @@ namespace Runestone.AesirArchitecture
             {
                 for (var i = 0; i < DueBuffer.Count; i++)
                 {
-                    DueBuffer[i]._onFinished?.Invoke();
+                    DueBuffer[i].Callback?.Invoke();
                 }
             }
             finally
@@ -431,9 +401,9 @@ namespace Runestone.AesirArchitecture
 
         void MarkFinished()
         {
-            _finished = true;
+            IsFinished = true;
             _registered = false;
-            _finishedCount++;
+            FinishedCount++;
         }
 
         void Register()
@@ -457,41 +427,41 @@ namespace Runestone.AesirArchitecture
         {
             get
             {
-                if (_finished)
+                if (IsFinished)
                 {
                     return AesirTimerState.Finished;
                 }
 
-                if (_cancelled)
+                if (IsCancelled)
                 {
                     return AesirTimerState.Cancelled;
                 }
 
-                return _paused ? AesirTimerState.Paused : AesirTimerState.Running;
+                return IsPaused ? AesirTimerState.Paused : AesirTimerState.Running;
             }
         }
 
         internal virtual bool IsNextFrameMode => false;
 
-        internal bool UsesUnscaledTime => _unscaled;
+        internal bool UsesUnscaledTime => UsesUnscaled;
 
-        internal int TotalTicks => _totalTicks;
+        internal int TotalTicks { get; }
 
-        internal int ExecutedTicks => _executedTicks;
+        internal int ExecutedTicks { get; private set; }
 
-        internal int CreatedFrame => _createdFrame;
+        internal int CreatedFrame { get; private set; }
 
-        internal float CreatedTime => _createdTime;
+        internal float CreatedTime { get; private set; }
 
-        internal Action Callback => _onFinished;
+        internal Action Callback { get; }
 
-        internal static int CreatedCount => _createdCount;
+        internal static int CreatedCount { get; private set; }
 
-        internal static int FinishedCount => _finishedCount;
+        internal static int FinishedCount { get; private set; }
 
-        internal static int CancelledCount => _cancelledCount;
+        internal static int CancelledCount { get; private set; }
 
-        internal static int PassCount => _passId;
+        internal static int PassCount => CurrentPassId;
 
         internal static void CopyRunning(List<AbstractTimer> buffer)
         {
