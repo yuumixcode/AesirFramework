@@ -3,7 +3,7 @@
   "displayName": "Aesir Architecture",
   "version": "0.38.1",
   "unity": "2022.3",
-  "description": "面向团结引擎 / Unity 的渐进式 MVC 架构框架，以 Unity 原生特性为一等公民。能力接口组合、命令/查询模式（CQRS）、轻量事件（MiniEvent）与响应式属性（ObservableValue）、PlayerLoop 原生生命周期、纯 C# 架构根与 MonoBehaviour 适配层分离，可选集成 Odin Inspector。",
+  "description": "面向团结引擎 / Unity 的渐进式 MVC 架构框架，以 Unity 原生特性为一等公民。能力接口组合、命令/查询模式（CQRS）、轻量事件（MiniEvent）与响应式属性（ObservableValue）、事件模块（Script 订阅 + 句柄退订、订阅者过滤器精确投递、取消传播、公开诊断 API、死引用清理、SO 资产化）、PlayerLoop 原生生命周期、纯 C# 架构根与 MonoBehaviour 适配层分离，可选集成 Odin Inspector。",
   "documentationUrl": "https://yuumixcode.github.io/AesirFramework/architecture/",
   "changelogUrl": "https://yuumixcode.github.io/AesirFramework/changelog/",
   "keywords": [
@@ -74,6 +74,31 @@
       "displayName": "AesirTimer（计时器）",
       "description": "AesirTimer 用法演示：Countdown 一次性延时与冷却、NextFrame 下一帧、Every 按间隔重复（有限次 / 无限），以及 Pause / Resume / Restart / Cancel 与「每帧只读查询画进度条」。面板只读 Remaining / Progress / RemainingExecutions，没有任何驱动代码；配套 Tools → Aesir → Architecture → Timer Debugger 可看同一批实例的运行时快照，另含一个不继承 MonoBehaviour 的纯 C# 冷却模型。",
       "path": "Samples~/AesirTimer"
+    },
+    {
+      "displayName": "Event Module - Key Press",
+      "description": "事件模块 V1 基本发布-订阅示例：按键发布事件、Script 订阅 + 句柄退订。",
+      "path": "Samples~/Events/01_KeyPress"
+    },
+    {
+      "displayName": "Event Module - Filters",
+      "description": "订阅者过滤器示例：Space 发布 WithTag+InsideCollider2D 双重过滤的警报、R 发布 OnlySelf 家族命令，场景内置对照组直观呈现精确投递。",
+      "path": "Samples~/Events/02_Filters"
+    },
+    {
+      "displayName": "Event Module - SO Asset",
+      "description": "SO 资产化示例：AesirEventArgsSO 资产配置事件（SubclassSelector 下拉）、UnityEventOnAesirEvent 桥接组件零代码串联 UnityEvent 回调。",
+      "path": "Samples~/Events/03_SOAsset"
+    },
+    {
+      "displayName": "Event Module - Cancellation",
+      "description": "取消传播示例：Space 发布伤害事件，观察 First/High(取消)/Medium(被跳过)/Last 四档的实际执行链；Shift+Space 发布不可取消事件作对照。",
+      "path": "Samples~/Events/04_Cancellation"
+    },
+    {
+      "displayName": "Event Module - Diagnostics",
+      "description": "诊断 API 示例：只消费公开门面 AesirEventDiagnostics（零 Odin 依赖）展示订阅树与链路快照，演示无句柄时的精确/批量退订；可对照 Event Monitor / Event Log 窗口。",
+      "path": "Samples~/Events/05_Diagnostics"
     }
   ]
 }

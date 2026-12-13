@@ -100,10 +100,10 @@ AesirFramework 由两个同号发布的包组成。先用 **Aesir Architecture**
 
 ### Aesir Modules
 
-建立在 Architecture 之上的功能模块集合:UI 框架、事件模块、音频模块、场景模块与脚本文档生成工具(需 Odin)。
+建立在 Architecture 之上的功能模块集合:UI 框架、音频模块、场景模块、保存模块与脚本文档生成工具(需 Odin)。事件模块已并入 Aesir Architecture。
 
 - UI:预设与自定义整数 Canvas 层、面板生命周期与 Binder
-- Events:Script 订阅事件系统(过滤器、取消传播、SO 资产化、诊断)
+- Events(已并入 Architecture):Script 订阅事件系统(过滤器、取消传播、SO 资产化、诊断)
 - Audio:SFX 轮询、BGM 淡入淡出与音量持久化
 - Scene:场景加载、卸载与 `SceneAssetWrapper`
 - 可选集成:Odin Inspector、Addressables、Input System
@@ -250,7 +250,7 @@ public class CounterPanel : MonoViewController<CounterContext>
 
 ### 功能模块
 
-UI 框架、事件模块、音频模块、场景模块。
+UI 框架、音频模块、场景模块、保存模块;事件模块并入 Architecture。
 
 [进入模块文档 →](modules/index.md){ .md-button }
 

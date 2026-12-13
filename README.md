@@ -19,8 +19,8 @@
 
 | 子包 | 用途 | 包名 | 版本 |
 |---|---|---|---|
-| **Aesir Architecture** | 渐进式 MVC 架构（能力接口组合、Command/Query、PlayerLoop 生命周期、响应式属性） | `cn.runestone.aesir.architecture` | `0.38.1` |
-| **Aesir Modules** | UI 框架（单门面多注册表、预设与自定义整数 Canvas 层、面板生命周期、Canvas 根窗口与蒙版）+ 事件模块 + 音频管理 + 场景管理工具 + 脚本文档生成工具（需 Odin） | `cn.runestone.aesir.modules` | `0.38.1` |
+| **Aesir Architecture** | 渐进式 MVC 架构（能力接口组合、Command/Query、PlayerLoop 生命周期、响应式属性、事件模块） | `cn.runestone.aesir.architecture` | `0.38.1` |
+| **Aesir Modules** | UI 框架（单门面多注册表、预设与自定义整数 Canvas 层、面板生命周期、Canvas 根窗口与蒙版）+ 音频管理 + 场景管理工具 + 脚本文档生成工具（需 Odin） | `cn.runestone.aesir.modules` | `0.38.1` |
 
 > 📝 **命名空间**：所有子包统一使用 `Runestone.*` 命名空间（品牌名"符文石"）。
 
@@ -76,9 +76,13 @@ RAA 最鲜明的特征是**按档位渐进**——从最少概念跑通闭环，
 
 ---
 
+### 事件模块（EventModule）
+
+Script 订阅事件系统：`AddListener<T>(subscriber, callback)` 注册委托、返回 `AutoRemoveListenerHandle` 精确退订，按 4 档优先级稳定排序、委托直调零反射；支持取消传播、订阅者过滤器、死引用清理、SO 资产化与公开诊断 API（`AesirEventDiagnostics`）。事件日志 / 订阅监视 / 手动触发三个编辑器窗口已移除；完整文档见 [`AesirArchitecture/Documentation~/event-module.md`](./Assets/Runestone/AesirArchitecture/Documentation~/event-module.md)。
+
 ## 🧱 Aesir Modules（RAM）——功能模块包
 
-**RAM 是 Architecture 之上的功能模块集合**，当前提供 UI 框架、事件模块、音频模块、场景模块与脚本文档生成工具（需 Odin）。
+**RAM 是 Architecture 之上的功能模块集合**，当前提供 UI 框架、音频模块、场景模块、保存模块与脚本文档生成工具（需 Odin）。事件模块已并入 Aesir Architecture。
 
 ### UI 框架
 
@@ -91,10 +95,6 @@ RAA 最鲜明的特征是**按档位渐进**——从最少概念跑通闭环，
 - **预热** — `Prewarm<T>()` 逐帧预实例化，`PrewarmAll()` 分摊首次打开的实例化卡顿
 - **Binder 组件绑定（Odin 可选）** — `BinderAssistant` / `BinderTag` 将 UI 元素自动绑定到面板脚本
 - **Input System 适配** — 独立程序集在启用 Input System 时自动以 `InputSystemUIInputModule` 替换默认输入模块
-
-### 事件模块
-
-Script 订阅事件系统：`AddListener<T>(subscriber, callback)` 注册委托、返回 `AutoRemoveListenerHandle` 精确退订，按 4 档优先级稳定排序、委托直调零反射；支持取消传播、订阅者过滤器、死引用清理、SO 资产化、公开诊断 API（`AesirEventDiagnostics`）与三个调试窗口。`[AesirListener]` 特性反射订阅已移除（理由见 RAM `Documentation~/event-module.md`）。
 
 ### 场景模块与编辑器工具
 
@@ -250,7 +250,7 @@ UI 框架提供单门面 + 多注册表单例、四个预设层与任意整数�
 |---|---|
 | 架构教学（中文/英文） | 各包 `README.md` / `README_EN.md` |
 | AI 技能包（团结 Cowork / Codely CLI 直接安装：13 个技能——路由 / 5 篇架构 / 项目结构 / 启动场景 / UI·事件·音频·场景·保存 + 2 篇实战模板） | [`.codely-cli/extensions/AesirFrameworkGame/`](./.codely-cli/extensions/AesirFrameworkGame/)（下载与安装见 [`TuanjieCowork~/README.md`](./Assets/Runestone/AesirArchitecture/TuanjieCowork~/README.md)） |
-| 事件模块详细手册 | [`AesirModules/Documentation~/event-module.md`](./Assets/Runestone/AesirModules/Documentation~/event-module.md) |
+| 事件模块详细手册 | [`AesirArchitecture/Documentation~/event-module.md`](./Assets/Runestone/AesirArchitecture/Documentation~/event-module.md) |
 | 变更日志（仓库级聚合 / 各包子包） | 根 [`CHANGELOG.md`](./CHANGELOG.md) 及各包 `CHANGELOG.md` |
 
 > 使用文档只在 `Documentation~/`（`~` 结尾的目录对 AssetDatabase 不可见、不进 unitypackage、不进玩家构建）——unitypackage 用户请读文档站或克隆仓库；英文说明在包根 `README_EN.md`。

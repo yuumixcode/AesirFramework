@@ -19,6 +19,12 @@
 
 ## [Unreleased]
 
+**Aesir Architecture / Aesir Modules(破坏性,Issue #7)**
+
+- 事件模块完整迁入 Aesir Architecture:命名空间改为 `Runestone.AesirArchitecture`;`InvokeEvent` 在模块缺席时每种事件类型于一个「模块缺失期」内记录一条错误日志,退出与场景卸载阶段静默、不抛异常。
+- 事件日志 / 订阅监视 / 手动触发三个编辑器窗口及 Odin 变体移除;`AesirEventDiagnostics` 诊断 API 保留。
+- 迁移:事件代码补 `using Runestone.AesirArchitecture;`;既有 `AesirEventArgsSO` 资产需重建或人工迁移。
+
 ## [0.38.1] - 2026-12-08
 
 **Aesir Modules**

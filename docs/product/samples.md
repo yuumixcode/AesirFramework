@@ -1,10 +1,10 @@
 ---
-description: "AesirFramework 两包共 11 个可导入示例:计数器六档对照、工具类用法与模块演示(另有仓库级完整游戏案例 PlaneWar,不随包分发)。"
+description: "AesirFramework 两包共 19 个可导入示例:计数器六档对照、工具类用法与模块演示(另有仓库级完整游戏案例 PlaneWar,不随包分发)。"
 ---
 
 # 示例总览
 
-两个包合计 **16 个可导入示例**(RAA 11 个 + RAM 5 个),全部经 Package Manager → 对应包 → **Samples** 标签页按需导入。所有示例:
+两个包合计 **19 个可导入示例**(RAA 16 个 + RAM 3 个),全部经 Package Manager → 对应包 → **Samples** 标签页按需导入。所有示例:
 
 - 位于包内 `Samples/` 目录(仓库浏览时直接可见、场景可直接打开运行)
 - 程序集为**运行时程序集 + 整文件 `#if UNITY_EDITOR`**:编辑器内可编译、可挂载、可 Play;玩家构建整体剔除,示例类型 0 入包
@@ -12,7 +12,7 @@ description: "AesirFramework 两包共 11 个可导入示例:计数器六档对�
 
 > 菜单 `Tools → Aesir → Getting Started` 提供一个示例导航窗口:集中浏览两包全部示例,点击卡片定位示例文件夹,带场景的示例经「打开场景」按钮直达。UPM / 嵌入式安装的未导入示例,卡片会引导你经「导入 Sample」按钮确认后导入到 `Assets/Samples/`。
 
-## Aesir Architecture(11 个)
+## Aesir Architecture(16 个)
 
 ### 计数器六档(MVC / MVP 各三课)
 
@@ -49,6 +49,11 @@ description: "AesirFramework 两包共 11 个可导入示例:计数器六档对�
 
 | 示例 | 内容 |
 | --- | --- |
+| **Event · Key Press** | 事件模块最小闭环:按键发布事件 + Script 订阅、句柄退订 |
+| **Event · Filters** | 订阅者过滤器对照:`WithTag("Player")` + `InsideCollider2D` 双重过滤、`OnlySelf` 家族命令;场景内置圈内 / 圈外 / 无标签多组对照组与 HUD 日志 |
+| **Event · SO Asset** | SO 资产化:`ScoreEventAsset` 发布 + `UnityEventOnAesirEvent` 桥接组件零代码串联 UnityEvent 回调 |
+| **Event · Cancellation** | 取消传播:四档优先级订阅同一伤害事件,Space 观察执行链,Shift 对照不可取消事件 |
+| **Event · Diagnostics** | 诊断 API:订阅 `TraceProduced` 实时展示事件链路快照(无内置窗口,纯公开 API 自建 HUD) |
 | **MiniEvent** | 无参 / 单参事件的订阅、触发与自动退订(多参数载荷建议用 struct 包裹成单参事件) |
 | **ObservableValue**(需 Odin) | `ObservableValue<T>` 自定义 Drawer:int / float / string / bool / Vector2 基础类型与 struct / class 复合类型在 Inspector 中的编辑与通知 |
 | **ObservableCollections** | `ObservableList<T>` / `ObservableDictionary<TKey, TValue>` / `ObservableHashSet<T>` 变更通知:单轨 `AddListener` 按 Action 分流 Add / Remove / Replace / Move / Reset,经 ContextMenu 触发增删改查 |
@@ -64,15 +69,10 @@ description: "AesirFramework 两包共 11 个可导入示例:计数器六档对�
 - RAA 版(`Scripts/Raa/`)规划中,用于对照"同一款游戏在架构版下的写法"
 - 素材自包含:精灵来自 [Vertical 2D Shooting BE4](https://www.goldmetal.co.kr)(Copyright ⓒ 2021 Goldmetal;标注 Goldmetal 出处即可自由使用,含商用),案例内为自包含拷贝
 
-## Aesir Modules(7 个)
+## Aesir Modules(3 个)
 
 | 示例 | 场景 | 演示内容 |
 | --- | --- | --- |
-| **Event · Key Press** | — | 事件模块最小闭环:按键发布事件 + Script 订阅、句柄退订 |
-| **Event · Filters** | `SampleForEventFilters` | 订阅者过滤器对照:`WithTag("Player")` + `InsideCollider2D` 双重过滤,`OnlySelf` 家族命令;场景内置圈内 / 圈外 / 无标签多组对照组与 HUD 日志 |
-| **Event · SO Asset** | `SampleForEventSOAsset` | SO 资产化:`ScoreEventAsset` 发布 + `UnityEventOnAesirEvent` 桥接组件零代码串联 UnityEvent 回调,同时演示代码订阅的双消费方式 |
-| **Event · Cancellation** | `SampleForCancellation` | 取消传播:四档优先级订阅同一伤害事件,Space 观察执行链,Shift 对照不可取消事件 |
-| **Event · Diagnostics** | `SampleForDiagnostics` | 诊断 API:订阅 `TraceProduced` 实时展示事件链路快照 |
 | **Audio · Basic Usage** | `SampleForAudioBasic` | SFX 轮询播放、BGM 淡入淡出切换、三通道音量 / 静音持久化(OnGUI 面板驱动) |
 | **Save · Basic Usage** | `SampleForSaveBasicUsage` | 保存/加载/删除存档槽、自动保存开关、加载状态与来源展示、破坏主存档演示备份回退(OnGUI 面板驱动) |
 | **UI · Basic Usage** | `SampleForUIBasic` | 面板与 Canvas 根窗口两种形态协作:Normal 层控制面板 + Top 层日志 HUD、设置 / 叠加窗口的蒙版单遮与叠遮对照、全屏加载窗口、批量关闭白名单与只读注册表 |
@@ -81,4 +81,4 @@ description: "AesirFramework 两包共 11 个可导入示例:计数器六档对�
 
 - [Architecture 快速开始](../architecture/getting-started.md) —— 手写第一个 MVC 计数器
 - [架构概念](../architecture/concepts.md) —— 示例背后的能力接口与 Context 机制
-- [UI 框架](../modules/ui.md) · [事件模块](../modules/events.md) · [音频模块](../modules/audio.md) · [场景模块](../modules/scene.md) · [保存模块](../modules/save.md)
+- [UI 框架](../modules/ui.md) · [事件模块](../architecture/events.md) · [音频模块](../modules/audio.md) · [场景模块](../modules/scene.md) · [保存模块](../modules/save.md)

@@ -1,6 +1,6 @@
 # Aesir Modules
 
-Aesir Architecture (RAA) 的功能模块包。当前提供 UI 框架（单门面 + 多注册表）、事件模块、音频管理、场景管理、保存模块与脚本文档生成工具。
+Aesir Architecture (RAA) 的功能模块包。当前提供 UI 框架（单门面 + 多注册表）、音频管理、场景管理、保存模块与脚本文档生成工具。事件模块已迁入 Aesir Architecture。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE.md)
 [![Version](https://img.shields.io/badge/version-0.38.1-blue.svg)](./CHANGELOG.md)
@@ -16,7 +16,6 @@ Aesir Architecture (RAA) 的功能模块包。当前提供 UI 框架（单门面
 | 模块               | 状态              | 说明                                                                                                                                                                                                                                                                                                         |
 |--------------------|-------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | UI                 | 已实现            | `UIModule` 单例（Panel/Window partial 门面 + 多注册表）+ `UIRoot` 预设与自定义整数 Canvas 层 + 面板/窗口生命周期 + 批量关闭白名单 + 完整只读状态快照 + 蒙版单遮/叠遮 + 可插拔资源加载 |
-| Event              | 已实现            | `EventModule` Script 订阅（句柄精确退订）+ 4 档优先级稳定排序 + 快照与重入安全分发 + 委托直调无反射 + 订阅者过滤器（精确投递）+ 死引用清理 + SO 资产化 + 取消传播 + 公开诊断 API（`AesirEventDiagnostics`）+ Monitor/Log/Tester 三个调试窗口（UI Toolkit / Odin 双轨）                                       |
 | Audio              | 已实现            | `AudioModule` 单例（2D 音频极简门面）+ SFX 独占音源轮询 + BGM 淡入淡出 + 三通道音量/静音持久化                                                                                                                                                                                                               |
 | Scene              | 已实现            | `SceneModule` 静态门面（加载/叠加/卸载/激活场景切换 + 场景事件广播，直接 `SceneModule.xxx` 调用）+ UniTask 适配程序集（可选，宏自动维护，含 UniTask 时协程实现自动替换为 UniTask 驱动并提供可 await API）+ `SceneAssetWrapper` 可序列化场景引用 + 编辑器工具（BootstrapSceneHelper / Scene Module Settings） |
 | Save               | 已实现            | `SaveModule` 静态门面（存档槽 Save/Load + 事务式写入崩溃不丢档 + CRC32 校验与备份回退）+ 批量原子会话（一组条目一次事务提交）+ 默认值加载 + 存档时间戳 + 三轨序列化（JsonUtility 默认 / Odin / Newtonsoft 可选）+ 四扩展点（序列化器 / 存储 / 保存管理器 / 变换链，实现 `ISaveManager` 可整体接入云存档等自定义方案）+ 版本迁移 + 自动保存（周期 + 切后台/退出钩子） |
@@ -312,153 +311,14 @@ Editor/UI/                         # 汇入核心编辑器程序集（层根锚�
 
 详细文档见 [Documentation~/ui-module.md](./Documentation~/ui-module.md)。
 
-## 事件模块
+## 事件模块（已迁入 Aesir Architecture）
 
-基于 Script 订阅的事件系统：通过 `AddListener<T>(subscriber, callback)` 注册委托、返回
-`AutoRemoveListenerHandle` 精确退订，按 4 档优先级稳定排序执行（同档按注册顺序）。曾提供的 `[AesirListener]`
-特性反射订阅已移除（理由见 `Documentation~/event-module.md`）。
+事件模块的运行时、编辑器、示例与文档已整体迁入 **Aesir Architecture**（命名空间 `Runestone.AesirArchitecture`），
+RAM 不再声明任何事件类型。完整用法见 RAA 包的 [Documentation~/event-module.md](../AesirArchitecture/Documentation~/event-module.md)。
 
-分发基于注册表快照迭代——回调内退订/注册只影响后续分发；回调内同步发布**其他参数实例**（重入）使用按深度复用的独立缓冲区；
-**同一参数实例的重入发布被拒绝**（fail-fast），事件链请用新实例或经 `AesirTimer.NextFrame`
-延后。内置订阅者过滤器（精确投递：Tag / 优先级 / 同场景 / Collider2D 范围 / 同家族）、死引用自动清理与可选的耗时告警；支持
-SO 资产化（`AesirEventArgsSO`）与 UnityEvent 桥接组件，非程序员可在 Inspector 配置事件。
-
-事件支持**取消传播**（`Cancel`）——`First`/`Last` 档始终收到（前置校验/收尾清理），`High`/`Medium` 档遇取消跳过，
-`NonCancellable()` 可免疫取消。可观测性由公开门面 `AesirEventDiagnostics` 提供：订阅树查询 + 链路快照（环形缓冲 +
-`TraceProduced` 推送），零 Odin 依赖，未装 Odin 也能据此自建监视面板。编辑器带三个调试窗口（Event Monitor / Event
-Log / Event Tester），UI Toolkit 与 Odin 双轨、菜单自动路由。
-
-### 核心类型
-
-| 类型                     | 说明                                                                                                                                                                 |
-|--------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `AesirEventArgs`         | 事件参数抽象基类。所有自定义事件参数继承此类，作为数据载体在 EventModule 中传递；支持 `WithFilter` 链式声明投递过滤器、`Cancel` 取消传播与 `NonCancellable` 免疫取消 |
-| `EventModule`            | MonoBehaviour 单例，管理订阅注册表与事件分发；分发期自动清理已销毁订阅者，可选 `executionMsLimit` 耗时告警                                                           |
-| `ISubscriberFilter`      | 订阅者过滤器策略接口；内建 `WithTag` / `WithPriority` / `SameSceneAsEmitter` / `OnlySelf` / `InsideCollider2D`                                                       |
-| `SubscriberPriority`     | 订阅优先级枚举（4 档：First/High/Medium/Last）                                                                                                                       |
-| `AesirEventArgsSO`       | 事件参数的 ScriptableObject 包装，事件可保存为 .asset 资源并在 Inspector 配置/触发                                                                                   |
-| `UnityEventOnAesirEvent` | UnityEvent 桥接组件，非程序员在 Inspector 串联事件回调                                                                                                               |
-| `SubclassSelector`       | `[SerializeReference]` 字段的子类下拉 PropertyDrawer（UI Toolkit）                                                                                                   |
-| `AesirEventUtility`      | Unity null 检测与 GameObject 解析（供自定义过滤器使用）                                                                                                              |
-| `AesirEventDiagnostics`  | 诊断公开门面：订阅树查询 + 链路快照（`TraceProduced` 推送 / 环形缓冲 / 容量与开关控制），零 Odin 依赖，供自建监视面板                                                |
-
-### 快速开始
-
-1. 定义事件参数：
-
-```csharp
-using Runestone.AesirModules;
-
-public class OnPlayerScored : AesirEventArgs
-{
-    public int points;
-    public string playerName;
-}
-```
-
-2. Script 订阅（唯一订阅形态）：
-
-```csharp
-using UnityEngine;
-using Runestone.AesirArchitecture;
-using Runestone.AesirModules;
-
-public class ScoreController : MonoBehaviour
-{
-    AutoRemoveListenerHandle _handle;
-
-    void OnEnable() =>
-        _handle = EventModule.AddListener<OnPlayerScored>(this, e =>
-            Debug.Log($"Score: {e.points}"));
-
-    void OnDisable() => _handle.Dispose();
-}
-```
-
-3. 发布事件：
-
-```csharp
-new OnPlayerScored { points = 10, playerName = "Player1" }.Invoke(this);
-```
-
-4. 订阅者过滤器（精确投递，发布时链式声明）：
-
-```csharp
-// 只有 Tag 为 "Enemy" 的订阅者收到
-new OnExplosion().WithFilter(new WithTag("Enemy")).Invoke(this);
-
-// 组合过滤：爆炸半径内的敌人
-new OnExplosion()
-    .WithFilter(new InsideCollider2D())
-    .WithFilter(new WithTag("Enemy"))
-    .Invoke(this);
-```
-
-内建过滤器：`WithTag` / `WithPriority` / `SameSceneAsEmitter`（多场景叠加加载）/ `OnlySelf`（自身/子树/父级链）/
-`InsideCollider2D`（空间局域广播）。实现 `ISubscriberFilter` 即可自定义。
-
-5. SO 资产化（非程序员在 Inspector 配置事件）：
-
-- Project 右键 `Create → Aesir → Event Module → AesirEventArgsSO` 创建事件资产，经 `SubclassSelector`
-  下拉选择参数子类并配置载荷；运行时在 Inspector 点击「触发事件（Raise）」或代码调用 `asset.Raise()`
-- 挂载 `UnityEventOnAesirEvent` 组件选择监听的事件类型，在 On Raised 中绑定 UnityEvent 回调
-
-### API 速查
-
-```csharp
-// Script 订阅（返回 AutoRemoveListenerHandle）
-var handle = EventModule.AddListener<MyEventArgs>(this, e => { ... });
-handle.Dispose();  // 退订（首选，精确 O(1)）
-
-// 无句柄退订（外部解绑）：精确退某事件 / 批量退全部
-EventModule.RemoveListener<MyEventArgs>(subscriber);
-EventModule.RemoveListener(subscriber);
-
-// 指定优先级
-EventModule.AddListener<MyEventArgs>(this, e => { ... }, SubscriberPriority.First);
-
-// 发布
-new MyEventArgs().Invoke(this);              // 链式调用
-EventModule.InvokeEvent(sender, eventArgs);   // 直接调用
-
-// 取消传播：First/Last 档不受影响，High/Medium 遇取消跳过
-new MyEventArgs().Invoke(this);  // 订阅者内 e.Cancel(this)
-
-// 订阅者过滤器（链式叠加，全部通过才投递）
-new MyEventArgs().WithFilter(new WithTag("Enemy")).Invoke(this);
-
-// SO 资产触发（发布者 = SO 资产本身）
-myEventArgsSO.Raise();
-
-// 诊断：订阅状态查询 + 链路快照（公开 API，可自建监视面板）
-AesirEventSubscriptionSnapshot[] subs = AesirEventDiagnostics.GetSubscriptions();
-AesirEventDiagnostics.TraceProduced += snap => { ... };
-```
-
-> **设计边界**
-> ：分发基于注册表快照迭代，支持跨实例重入（回调内同步发布其他参数实例）；同一参数实例的重入发布被拒绝（fail-fast），事件链用新实例或延后一帧。遗漏退订的已销毁订阅者由分发期死引用清理自动兜底；诊断数据全部经公开门面
-> `AesirEventDiagnostics` 提供，零 Odin 依赖。`[AesirListener]`
-> 特性反射订阅已移除，详见 [Documentation~/event-module.md](./Documentation~/event-module.md)。
-
-### 目录结构
-
-```
-Runtime/Events/                    # 汇入核心运行时程序集（层根锚点）
-├── AesirEventArgs.cs              # 事件参数基类（Sender + WithFilter 链式 API）
-├── AesirEventArgsSO.cs            # SO 资产包装（CreateAssetMenu + Raise）
-├── AesirEventDiagnostics.cs       # 诊断公开门面（订阅查询 + 链路快照 + 环形缓冲）
-├── AesirEventUtility.cs           # 静态工具
-├── BindingInfo.cs                 # 绑定信息（internal）：基类 + ScriptBindingInfo<T>
-├── ISubscriberFilter.cs           # 过滤器策略接口
-├── SubscriberFilters.cs          # 内建过滤器（WithTag/WithPriority/SameSceneAsEmitter/OnlySelf/InsideCollider2D）
-├── SubclassSelectorAttribute.cs   # [SerializeReference] 子类下拉特性
-├── Component/
-│   ├── EventModule.cs             # 事件模块单例（死引用清理 + 过滤器检查 + 性能监控）
-│   └── UnityEventOnAesirEvent.cs  # UnityEvent 桥接组件
-└── SubscriberPriority.cs          # 优先级枚举（4 档）
-```
-
-详细文档见 [Documentation~/event-module.md](./Documentation~/event-module.md)。
+- 迁移后需补一行 `using Runestone.AesirArchitecture;`（RAM 其余模块仍在原命名空间，两个 using 都要保留）。
+- 既有 `AesirEventArgsSO` 资产因 `[SerializeReference]` 按「程序集 + 命名空间 + 类名」解析，需重建或人工迁移。
+- 事件日志 / 订阅监视 / 手动触发三个编辑器窗口已移除；诊断 API `AesirEventDiagnostics` 保留。
 
 ## 音频模块
 
@@ -712,9 +572,6 @@ Aesir 的 AI 技能统一放在仓库根的整包扩展 [
 
 | 示例                  | 说明                                                                                                                                                              |
 |-----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `Events/01_KeyPress`  | 事件模块基本发布-订阅示例：按键发布事件、Script 订阅 + 句柄退订                                                                                                   |
-| `Events/02_Filters`   | 订阅者过滤器示例：Space 发布 `WithTag`+`InsideCollider2D` 双重过滤警报、R 发布 `OnlySelf` 家族命令，场景内置圈内/圈外/无标签、家族/无关多组对照，直观呈现精确投递 |
-| `Events/03_SOAsset`   | SO 资产化示例：`ScoreEventAsset.asset` 配置事件载荷（SubclassSelector 下拉选型），`UnityEventOnAesirEvent` 桥接组件在 Inspector 零代码串联 UnityEvent 回调        |
 | `Audio/01_BasicUsage` | 音频模块基础用法示例：SFX 播放（含音调抖动）、BGM 淡入淡出切歌、三通道音量与静音持久化                                                                            |
 | `UI/01_BasicUsage`    | UI 模块基础用法示例：面板与 Canvas 根窗口两种形态协作、蒙版单遮/叠遮运行时切换对照、点击蒙版关闭、全屏加载窗口 payload 自动关闭                                   |
 

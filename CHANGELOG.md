@@ -34,6 +34,24 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### [architecture] Aesir Architecture
+
+**Added（Issue #7，破坏性）**
+
+- 事件模块完整迁入 RAA：事件总线 / 参数 / 过滤器 / 取消传播 / 诊断 API / SO 资产化 / `UnityEventOnAesirEvent`，命名空间改为 `Runestone.AesirArchitecture`；编辑器保留 `SubclassSelectorDrawer` / `AesirEventArgsSOEditor`；5 个示例、测试与 `Documentation~/event-module.md` 一并迁入。
+- `AesirArchitecture.GetOrAddChild<T>` 同构实现，事件模块宿主改挂 RAA。
+
+**Changed / Removed（破坏性）**
+
+- `EventModule.InvokeEvent` 在模块缺席时不再静默丢弃，改为每种事件类型在一个「模块缺失期」内记录一条错误日志；应用退出与场景卸载阶段静默、不抛异常，卸载完成后重新记录。
+- 事件日志 / 订阅监视 / 手动触发三个编辑器窗口及其 Odin 变体（7 文件）整体删除；`AesirEventDiagnostics` 诊断 API 保留。
+
+### [modules] Aesir Modules
+
+**Removed（破坏性）**
+
+- 事件模块迁出 RAM，RAM 主程序集不再声明事件类型；5 个事件示例条目移出 `package.json.samples[]`。迁移需补 `using Runestone.AesirArchitecture;` 并重建既有 `AesirEventArgsSO` 资产。
+
 ## [0.38.1] - 2026-12-08
 
 ### [modules] Aesir Modules

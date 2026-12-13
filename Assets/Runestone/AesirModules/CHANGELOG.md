@@ -19,6 +19,7 @@
 
 ### Removed
 
+- **事件模块整体迁出 RAM（Issue #7，破坏性）** — 事件总线、事件参数、订阅者过滤器、取消传播、诊断 API、SO 资产化与 `UnityEventOnAesirEvent` 全部迁入 Aesir Architecture（命名空间 `Runestone.AesirArchitecture`），RAM 主程序集不再声明任何事件类型。编辑器侧事件日志 / 订阅监视 / 手动触发三个窗口及 Odin 变体（7 文件）一并删除。**迁移要求**：补 `using Runestone.AesirArchitecture;`；既有 `AesirEventArgsSO` 资产按新程序集 / 命名空间重建或人工迁移；`EventModule.InvokeEvent` 在模块缺席时改为按缺失期记录一条错误日志（退出 / 卸载阶段静默）。示例与 `Documentation~/event-module.md` 已迁入 RAA，RAM 的 5 个事件示例条目从 `package.json.samples[]` 移除。
 - `AesirBasePanelAttributeProcessor` 不再给 `layer` 注入 `ValueDropdownAttribute`（含 `AppendNextDrawer`）；配套 EditMode 用例 `AesirBasePanelAttributeProcessorTests` 改断言 `layer` 上的 `PresetLayerAttribute` / `DisableIfAttribute` 与 `customLayer` 上的 `ShowIfAttribute`。`AesirBasePanel.GetPresetLayers()` 保留供既有断言取值。
 - `UICanvasConfigSO` / `UICanvasConfigSOAttributeProcessor` 随 Canvas 配置合并移除，职责并入 `UIModuleConfigSO` / `UIModuleConfigSOAttributeProcessor`。
 

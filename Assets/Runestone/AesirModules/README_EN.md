@@ -350,161 +350,16 @@ Editor/UI/                         # joins the core editor assembly (layer-root 
 
 See [Documentation~/ui-module.md](./Documentation~/ui-module.md) for the detailed module documentation.
 
-## Event Module
+## Event Module (now in Aesir Architecture)
 
-An event system based on Script subscription: `AddListener<T>(subscriber, callback)` registers a delegate and
-returns an `AutoRemoveListenerHandle` for precise unsubscription, with stable sorting across 4 priority levels
-(registration order within the same level). The former `[AesirListener]` attribute reflection subscription has
-been removed (see `Documentation~/event-module.md` for why).
+The event module's runtime, editor tooling, samples and documentation have moved into **Aesir Architecture**
+(namespace `Runestone.AesirArchitecture`); RAM no longer declares any event types. See the RAA package's
+[Documentation~/event-module.md](../AesirArchitecture/Documentation~/event-module.md) for full usage.
 
-Dispatch iterates over a registry snapshot — unsubscribing/subscribing inside a callback only affects later
-dispatches; re-entrant publishing of **a different args instance** inside a callback uses isolated buffers
-reused per nesting depth; re-entrant publishing of **the same args instance** is rejected (fail-fast) — use a
-fresh instance for event chains, or defer via `AesirTimer.NextFrame`. Built-in subscriber filters (precise
-delivery: tag / priority tier / same scene / Collider2D bounds / same hierarchy family), automatic
-dead-reference cleanup, and an optional execution-time warning. SO assetization (`AesirEventArgsSO`) plus a
-UnityEvent bridge component let non-programmers configure events in the Inspector.
-
-### Core Types
-
-| Type                     | Description                                                                                                                                                                                                                              |
-|--------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `AesirEventArgs`         | Abstract base class for event args. All custom event args inherit from it and flow through EventModule as data carriers; supports chained `WithFilter` delivery filters, `Cancel` propagation cancellation and `NonCancellable` immunity |
-| `EventModule`            | MonoBehaviour singleton managing the subscription registry and event dispatch; auto-cleans destroyed subscribers during dispatch, optional `executionMsLimit` warning                                                                    |
-| `ISubscriberFilter`      | Subscriber-filter strategy interface; built-ins: `WithTag` / `WithPriority` / `SameSceneAsEmitter` / `OnlySelf` / `InsideCollider2D`                                                                                                     |
-| `SubscriberPriority`     | Subscription priority enum (4 levels: First/High/Medium/Last)                                                                                                                                                                            |
-| `AesirEventArgsSO`       | ScriptableObject wrapper for event args — save events as .asset resources, configure and raise them in the Inspector                                                                                                                     |
-| `UnityEventOnAesirEvent` | UnityEvent bridge component letting non-programmers chain event callbacks in the Inspector                                                                                                                                               |
-| `SubclassSelector`       | UI Toolkit PropertyDrawer providing a subclass dropdown for `[SerializeReference]` fields                                                                                                                                                |
-| `AesirEventUtility`      | Unity null detection and GameObject resolution (for custom filters)                                                                                                                                                                      |
-| `AesirEventDiagnostics`  | Public diagnostics facade: subscription-tree queries + trace snapshots (`TraceProduced` push / ring buffer / capacity & toggle), zero Odin dependency, for building custom monitor panels                                                |
-
-### Quick Start
-
-1. Define event args:
-
-```csharp
-using Runestone.AesirModules;
-
-public class OnPlayerScored : AesirEventArgs
-{
-    public int points;
-    public string playerName;
-}
-```
-
-2. Script subscription (the only subscription form):
-
-```csharp
-using UnityEngine;
-using Runestone.AesirArchitecture;
-using Runestone.AesirModules;
-
-public class ScoreController : MonoBehaviour
-{
-    AutoRemoveListenerHandle _handle;
-
-    void OnEnable() =>
-        _handle = EventModule.AddListener<OnPlayerScored>(this, e =>
-            Debug.Log($"Score: {e.points}"));
-
-    void OnDisable() => _handle.Dispose();
-}
-```
-
-3. Publish an event:
-
-```csharp
-new OnPlayerScored { points = 10, playerName = "Player1" }.Invoke(this);
-```
-
-4. Subscriber filters (precise delivery, chained at publish time):
-
-```csharp
-// Only subscribers tagged "Enemy" receive it
-new OnExplosion().WithFilter(new WithTag("Enemy")).Invoke(this);
-
-// Combined filters: enemies inside the explosion radius
-new OnExplosion()
-    .WithFilter(new InsideCollider2D())
-    .WithFilter(new WithTag("Enemy"))
-    .Invoke(this);
-```
-
-Built-in filters: `WithTag` / `WithPriority` / `SameSceneAsEmitter` (multi-scene additive workflows) /
-`OnlySelf` (self, subtree or parent chain) / `InsideCollider2D` (spatial broadcast). Implement
-`ISubscriberFilter` for custom filters.
-
-5. SO assetization (non-programmers configure events in the Inspector):
-
-- Right-click in Project `Create → Aesir → Event Module → AesirEventArgsSO` to create an event asset; pick the
-  args subclass via the `SubclassSelector` dropdown and configure its payload; click "触发事件（Raise）" in the
-  Inspector at runtime or call `asset.Raise()` from code
-- Add the `UnityEventOnAesirEvent` component, pick the event type, and bind UnityEvent callbacks in On Raised
-
-### API Cheat Sheet
-
-```csharp
-// Script subscription (returns AutoRemoveListenerHandle)
-var handle = EventModule.AddListener<MyEventArgs>(this, e => { ... });
-handle.Dispose();  // unsubscribe (preferred, precise O(1))
-
-// Unsubscribe without a handle (external unbinding): one event / all events
-EventModule.RemoveListener<MyEventArgs>(subscriber);
-EventModule.RemoveListener(subscriber);
-
-// With priority
-EventModule.AddListener<MyEventArgs>(this, e => { ... }, SubscriberPriority.First);
-
-// Publish
-new MyEventArgs().Invoke(this);              // chained call
-EventModule.InvokeEvent(sender, eventArgs);   // direct call
-
-// Cancellation: First/Last tiers unaffected, High/Medium skipped after cancel
-new MyEventArgs().Invoke(this);  // a subscriber calls e.Cancel(this)
-
-// Subscriber filters (chained, all must pass for delivery)
-new MyEventArgs().WithFilter(new WithTag("Enemy")).Invoke(this);
-
-// Raise an SO asset (sender = the SO asset itself)
-myEventArgsSO.Raise();
-
-// Diagnostics: subscription queries + trace snapshots (public API, build custom panels)
-AesirEventSubscriptionSnapshot[] subs = AesirEventDiagnostics.GetSubscriptions();
-AesirEventDiagnostics.TraceProduced += snap => { ... };
-```
-
-> **Design boundaries**: dispatch iterates over a registry snapshot and supports cross-instance re-entrancy
-> (publishing a different args instance synchronously inside a callback); re-entrant publishing of the same args
-> instance is rejected (fail-fast) — use a fresh instance or defer by one frame. Destroyed subscribers left
-> unsubscribed are auto-cleaned during dispatch (dead-reference cleanup); all diagnostic data is exposed through
-> the public `AesirEventDiagnostics` facade with zero Odin dependency. The `[AesirListener]` attribute
-> reflection subscription has been removed —
-> see [Documentation~/event-module.md](./Documentation~/event-module.md).
-
-### Directory Structure
-
-```
-Runtime/Events/                    # joins the core runtime assembly (layer-root anchor)
-├── AesirEventArgs.cs              # Event args base class (Sender + WithFilter chain API)
-├── AesirEventArgsSO.cs            # ScriptableObject wrapper (CreateAssetMenu + Raise)
-├── AesirEventDiagnostics.cs       # Diagnostics facade (subscription queries + trace snapshots + ring buffer)
-├── AesirEventUtility.cs           # Static utility
-├── BindingInfo.cs                 # Binding info (internal): base + ScriptBindingInfo<T>
-├── ISubscriberFilter.cs           # Filter strategy interface
-├── SubscriberFilters.cs          # Built-in filters (WithTag/WithPriority/SameSceneAsEmitter/OnlySelf/InsideCollider2D)
-├── SubclassSelectorAttribute.cs   # Subclass-dropdown attribute for [SerializeReference] fields
-├── Component/
-│   ├── EventModule.cs             # Event module singleton (dead-ref cleanup + filters + perf monitoring)
-│   └── UnityEventOnAesirEvent.cs  # UnityEvent bridge component
-└── SubscriberPriority.cs          # Priority enum (4 levels)
-
-Editor/Events/                     # joins the core editor assembly
-├── SubclassSelectorDrawer.cs      # Subclass dropdown PropertyDrawer (UI Toolkit)
-└── AesirEventArgsSOEditor.cs      # SO custom inspector (runtime-only Raise button)
-```
-
-Detailed docs: [Documentation~/event-module.md](./Documentation~/event-module.md).
+- Add `using Runestone.AesirArchitecture;` after upgrading (the rest of RAM keeps its namespace; keep both usings).
+- Existing `AesirEventArgsSO` assets store `[SerializeReference]` by assembly + namespace + type name and must be
+  rebuilt or migrated manually.
+- The Event Log / Monitor / Tester editor windows were removed; the `AesirEventDiagnostics` API remains.
 
 ## Audio Module
 
@@ -805,9 +660,6 @@ Currently provided:
 
 | Sample                | Description                                                                                                                                                                                                                                     |
 |-----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `Events/01_KeyPress`  | Basic event-module publish-subscribe sample: a key press publishes an event, Script subscription + handle unbinding                                                                                                                             |
-| `Events/02_Filters`   | Subscriber-filter sample: Space publishes an alarm with chained `WithTag` + `InsideCollider2D` filters, R publishes an `OnlySelf` family order; in-scene contrast groups (inside/outside/untagged, family/unrelated) visualize precise delivery |
-| `Events/03_SOAsset`   | SO assetization sample: `ScoreEventAsset.asset` configures the event payload (SubclassSelector dropdown); the `UnityEventOnAesirEvent` bridge component chains UnityEvent callbacks in the Inspector with zero code                             |
 | `Audio/01_BasicUsage` | Audio module basic-usage sample: SFX playback (with pitch jitter), BGM crossfade switching, 3-channel volume and mute persistence                                                                                                               |
 | `UI/01_BasicUsage`    | UI module basic-usage sample: panels and Canvas-root windows cooperating, runtime single/stacked mask switching comparison, close-on-mask-click, fullscreen loading window with payload auto-close                                              |
 
