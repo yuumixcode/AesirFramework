@@ -451,7 +451,7 @@ A Script-subscription event system under `Runtime/Modules/Event/`, namespace `Ru
 - `AesirEventArgs.WithFilter` declares subscriber filters; `Cancel` stops High/Medium propagation while `First` / `Last` still run.
 - `AesirEventArgsSO` + `UnityEventOnAesirEvent` enable Inspector assetization and zero-code bridging.
 - Public diagnostics `AesirEventDiagnostics` exposes subscription and trace snapshots; there are no built-in windows — build your own HUD on the API.
-- Facade interface `IEventBus`: `EventModule.Service` returns the current implementation and `EventModule.SetService` may only replace it before first use; `InvokeEvent` throws when the module is absent instead of silently dropping.
+- `InvokeEvent` no longer drops events silently when the module is absent: it logs one error per event type per "missing-module period". Application shutdown and scene unload are silent (no log, no exception); logging resumes after the unload completes.
 
 See [Documentation~/event-module.md](./Documentation~/event-module.md) for details.
 

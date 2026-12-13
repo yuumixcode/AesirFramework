@@ -78,7 +78,7 @@ Direct writes are legal at the Quick tier (great for prototypes); the Standard t
 
 ### Event Module (EventModule)
 
-A Script-subscription event system: `AddListener<T>(subscriber, callback)` registers a delegate returning an `AutoRemoveListenerHandle` for precise unbinding, with stable sorting across 4 priority levels and reflection-free direct delegate calls; supports cancellation propagation, subscriber filters, dead-reference cleanup, SO-asset publishing, a public diagnostics API (`AesirEventDiagnostics`), and the facade interface `IEventBus` for replacing the default implementation before first use. The Event Log / Monitor / Tester editor windows were removed; see [`AesirArchitecture/Documentation~/event-module.md`](./Assets/Runestone/AesirArchitecture/Documentation~/event-module.md) for details.
+A Script-subscription event system: `AddListener<T>(subscriber, callback)` registers a delegate returning an `AutoRemoveListenerHandle` for precise unbinding, with stable sorting across 4 priority levels and reflection-free direct delegate calls; supports cancellation propagation, subscriber filters, dead-reference cleanup, SO-asset publishing, a public diagnostics API (`AesirEventDiagnostics`). The Event Log / Monitor / Tester editor windows were removed; see [`AesirArchitecture/Documentation~/event-module.md`](./Assets/Runestone/AesirArchitecture/Documentation~/event-module.md) for details.
 
 ## 🧱 Aesir Modules (RAM) — Functional Module Package
 

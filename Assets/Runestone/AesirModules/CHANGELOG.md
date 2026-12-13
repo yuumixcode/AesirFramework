@@ -9,9 +9,6 @@
 
 ### Added
 
-- **功能模块门面级服务接口（Issue #7）** — 新增 `IAudioService` / `ISaveService` / `ISceneService` / `IUIService`，与 `AudioModule` / `SaveModule` / `SceneModule` / `UIModule` 的公开静态 API 一一对应。每个模块经 `Service` 暴露当前实现（默认即模块自身）、经 `SetService` 暴露单一替换入口；**替换只允许在首次使用之前**，之后调用 `SetService` 抛 `InvalidOperationException`。既有静态 API 全部保留为薄壳，用户源码零改动；Save 既有 6 个细粒度接口语义不变。
-- **配置资产「Resources → 内存默认」回退显式标记** — `SaveConfigSO` / `SceneModuleConfigSO` / `UIModuleConfigSO` 新增 `IsRuntimeDefault`：回退到代码默认内存实例时为 `true`，调用方可显式区分"配置资产缺失"而非静默使用默认值。
-
 - **`DestroyOnHide` 支持运行时修改（破坏性）** — `IUIPanel.DestroyOnHide` / `IUIWindow.DestroyOnHide` 契约由只读改为可读写，`AesirBasePanel` / `AesirBaseWindow` 以公开属性暴露序列化字段 `destroyOnHide`。可在运行时按性能需要切换销毁/隐藏复用策略，下一次 `HidePanel` / `CloseWindow` 按当时取值决定分叉；赋值只作用于当前实例，不写回预制体资产。**迁移要求**：自定义 `IUIPanel` / `IUIWindow` 实现者需补 `set` 访问器；仅继承 `AesirBasePanel` / `AesirBaseWindow` 的业务代码无需改动。
 
 ### Changed
@@ -22,7 +19,7 @@
 
 ### Removed
 
-- **事件模块整体迁出 RAM（Issue #7，破坏性）** — 事件总线、事件参数、订阅者过滤器、取消传播、诊断 API、SO 资产化与 `UnityEventOnAesirEvent` 全部迁入 Aesir Architecture（命名空间 `Runestone.AesirArchitecture`），RAM 主程序集不再声明任何事件类型。编辑器侧事件日志 / 订阅监视 / 手动触发三个窗口及 Odin 变体（7 文件）一并删除。**迁移要求**：补 `using Runestone.AesirArchitecture;`；既有 `AesirEventArgsSO` 资产按新程序集 / 命名空间重建或人工迁移；`EventModule.InvokeEvent` 在模块缺席时改为抛异常。示例与 `Documentation~/event-module.md` 已迁入 RAA，RAM 的 5 个事件示例条目从 `package.json.samples[]` 移除。
+- **事件模块整体迁出 RAM（Issue #7，破坏性）** — 事件总线、事件参数、订阅者过滤器、取消传播、诊断 API、SO 资产化与 `UnityEventOnAesirEvent` 全部迁入 Aesir Architecture（命名空间 `Runestone.AesirArchitecture`），RAM 主程序集不再声明任何事件类型。编辑器侧事件日志 / 订阅监视 / 手动触发三个窗口及 Odin 变体（7 文件）一并删除。**迁移要求**：补 `using Runestone.AesirArchitecture;`；既有 `AesirEventArgsSO` 资产按新程序集 / 命名空间重建或人工迁移；`EventModule.InvokeEvent` 在模块缺席时改为按缺失期记录一条错误日志（退出 / 卸载阶段静默）。示例与 `Documentation~/event-module.md` 已迁入 RAA，RAM 的 5 个事件示例条目从 `package.json.samples[]` 移除。
 - `AesirBasePanelAttributeProcessor` 不再给 `layer` 注入 `ValueDropdownAttribute`（含 `AppendNextDrawer`）；配套 EditMode 用例 `AesirBasePanelAttributeProcessorTests` 改断言 `layer` 上的 `PresetLayerAttribute` / `DisableIfAttribute` 与 `customLayer` 上的 `ShowIfAttribute`。`AesirBasePanel.GetPresetLayers()` 保留供既有断言取值。
 - `UICanvasConfigSO` / `UICanvasConfigSOAttributeProcessor` 随 Canvas 配置合并移除，职责并入 `UIModuleConfigSO` / `UIModuleConfigSOAttributeProcessor`。
 

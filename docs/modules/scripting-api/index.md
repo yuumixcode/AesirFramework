@@ -9,7 +9,7 @@ description: "Runestone.AesirModules 系列命名空间的 Scripting API 参考"
 
 ## Runestone.AesirModules
 
-命名空间 `Runestone.AesirModules` · 程序集 `Runestone.AesirModules`、`Runestone.AesirModules.Editor.OdinInspector`、`Runestone.AesirModules.OdinInspector`、`Runestone.AesirModules.UniTask` · 共 60 个类型。
+命名空间 `Runestone.AesirModules` · 程序集 `Runestone.AesirModules`、`Runestone.AesirModules.Editor.OdinInspector`、`Runestone.AesirModules.OdinInspector`、`Runestone.AesirModules.UniTask` · 共 56 个类型。
 
 ### 类
 
@@ -81,13 +81,9 @@ description: "Runestone.AesirModules 系列命名空间的 Scripting API 参考"
 
 | 名称 | 描述 |
 | :--- | :--- |
-| [`IAudioService`](<Runestone/AesirModules/IAudioService.md>) | 音频模块门面级服务接口。默认实现由 AudioModule 承载，首次使用前可经 SetService 替换。 |
 | [`IComponentBinder`](<Runestone/AesirModules/IComponentBinder.md>) | 绑定引用接口。由 BinderAssistant 生成的脚本实现，用于自动绑定场景中的组件引用。 生成脚本在「绑定字段（自动生成）」region 之后实现 BindCompon… |
-| [`ISaveService`](<Runestone/AesirModules/ISaveService.md>) | 保存模块门面级服务接口。默认实现由 SaveModule 承载，细粒度扩展接口语义不变。 |
-| [`ISceneService`](<Runestone/AesirModules/ISceneService.md>) | 场景模块门面级服务接口。默认实现由 SceneModule 承载，保留只读查询不创建实例的语义。 |
 | [`IUIAssetLoader`](<Runestone/AesirModules/IUIAssetLoader.md>) | 面板加载器契约。加载语义为同步：适用于 Resources、同步缓存等管线； Addressables 等异步管线需自行预加载后同步返回，无法在接口内表达等待。 |
 | [`IUIPanel`](<Runestone/AesirModules/IUIPanel.md>) | UI 面板契约。生命周期：Initialize → Show → Hide → DestroyPanel。 |
-| [`IUIService`](<Runestone/AesirModules/IUIService.md>) | UI 模块门面级服务接口。默认实现由 UIModule 承载。 |
 | [`IUIWindow`](<Runestone/AesirModules/IUIWindow.md>) | Canvas 根 UI 窗口契约。生命周期：Initialize → Show → Hide → DestroyWindow，与 IUIPanel 平行。 窗口预制体根节点自带… |
 
 </div>

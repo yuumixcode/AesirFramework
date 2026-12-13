@@ -58,7 +58,6 @@ public EventModule()
 | 名称 | 描述 |
 | :--- | :--- |
 | [`Instance`](#property-instance) | 全局单例入口。 优先在已加载场景中查找预放置的实例；未找到时在 AesirArchitecture（DDOL）下创建子物体。 |
-| [`Service`](#property-service) | 当前事件总线服务实例。未替换时为 Aesir 默认实现（本模块）。 访问本属性即视为首次使用，此后 SetService 抛异常。 |
 
 </div>
 
@@ -102,14 +101,6 @@ public EventModule()
 public static EventModule Instance { get; }
 ```
 
-### Service {#property-service}
-
-当前事件总线服务实例。未替换时为 Aesir 默认实现（本模块）。 访问本属性即视为首次使用，此后 SetService 抛异常。
-
-``` csharp
-public static IEventBus Service { get; }
-```
-
 ## 方法
 
 **声明的方法**
@@ -122,10 +113,9 @@ public static IEventBus Service { get; }
 | [`AddListener(object, AesirEventArgs, SubscriberPriority, Action<AesirEventArgs>)`](#method-addlistener-object-aesireventargs-subscriberpriority-action-aesireventargs) | 添加 Script 订阅（非泛型版），指定优先级。 |
 | [`AddListener(object, Action<TEventArgs>)`](#method-addlistener-object-action-teventargs) | 添加 Script 订阅。通过 Lambda 委托监听指定事件类型，返回自动移除句柄。 Dispose 或 using 块结束时自动注销。 默认优先级 Medium。 |
 | [`AddListener(object, Action<TEventArgs>, SubscriberPriority)`](#method-addlistener-object-action-teventargs-subscriberpriority) | 添加 Script 订阅，指定优先级。返回自动移除句柄。 |
-| [`InvokeEvent(object, TEventArgs)`](#method-invokeevent-object-teventargs) | 触发事件。取注册表订阅者，按注册期维护的优先级顺序依次调用。 走非创建式获取：订阅表是实例字段，因此"不存在实例"等价于"不存在任何订阅者"， 分发无事可做——若走 Instance 会在场景卸载等时机重建 DDOL 宿主 （详见 TryGetExisting 的说明）。 |
+| [`InvokeEvent(object, TEventArgs)`](#method-invokeevent-object-teventargs) | 触发事件。取注册表订阅者，按注册期维护的优先级顺序依次调用。 走非创建式获取：订阅表是实例字段，因此"不存在实例"等价于"不存在任何订阅者"， 分发无事可做——若走 Instance 会在场景卸载等时机重建 DDOL 宿主 （详见 TryGetExisting 的说明）。 模块缺席属于配置问题，记录一条错误日志（同一种事件类型在一个"模块缺失期"内只记录一次，避免逐帧刷屏）；应用退出与场景卸载属于正常生命周期收尾，全程静默、不抛异常。 |
 | [`RemoveListener(object)`](#method-removelistener-object) | 移除指定对象的全部 Script 订阅（O(n) 冷路径，批量逃生舱）。 用于退订方无句柄、且需要一次性清空某对象全部订阅的场景。 持有句柄时请逐个 Dispose；只需退订单个事件时用 RemoveListener{TEventArgs}(object)。 |
 | [`RemoveListener(object)`](#method-removelistener-object) | 移除指定对象的全部 Script 订阅（O(n) 冷路径，批量逃生舱）。 用于退订方无句柄、且需要一次性清空某对象全部订阅的场景。 持有句柄时请逐个 Dispose；只需退订单个事件时用 RemoveListener{TEventArgs}(object)。 |
-| [`SetService(IEventBus)`](#method-setservice-ieventbus) | 替换事件总线实现。只允许在首次使用之前调用，否则抛 InvalidOperationException。 替换后 EventModule 的全部公开静态 API 转发到新实现。 |
 
 </div>
 
@@ -327,6 +317,7 @@ public static AutoRemoveListenerHandle AddListener<TEventArgs>(object subscriber
 
 触发事件。取注册表订阅者，按注册期维护的优先级顺序依次调用。
 走非创建式获取：订阅表是实例字段，因此"不存在实例"等价于"不存在任何订阅者"， 分发无事可做——若走 Instance 会在场景卸载等时机重建 DDOL 宿主 （详见 TryGetExisting 的说明）。
+模块缺席属于配置问题，记录一条错误日志（同一种事件类型在一个"模块缺失期"内只记录一次，避免逐帧刷屏）；应用退出与场景卸载属于正常生命周期收尾，全程静默、不抛异常。
 
 ``` csharp
 public static void InvokeEvent<TEventArgs>(object sender, TEventArgs eventArgs)
@@ -378,24 +369,6 @@ public static void RemoveListener<TEventArgs>(object subscriber)
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
 | `subscriber` | `object` | — |
-
-</div>
-
-### SetService(IEventBus) {#method-setservice-ieventbus}
-
-替换事件总线实现。只允许在首次使用之前调用，否则抛 InvalidOperationException。 替换后 EventModule 的全部公开静态 API 转发到新实现。
-
-``` csharp
-public static void SetService(IEventBus service)
-```
-
-**参数**
-
-<div class="api-params-table" markdown="1">
-
-| 名称 | 类型 | 说明 |
-| :--- | :--- | :--- |
-| `service` | `IEventBus` | 自定义事件总线实现（非 null）。 |
 
 </div>
 

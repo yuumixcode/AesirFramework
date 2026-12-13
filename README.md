@@ -78,7 +78,7 @@ RAA 最鲜明的特征是**按档位渐进**——从最少概念跑通闭环，
 
 ### 事件模块（EventModule）
 
-Script 订阅事件系统：`AddListener<T>(subscriber, callback)` 注册委托、返回 `AutoRemoveListenerHandle` 精确退订，按 4 档优先级稳定排序、委托直调零反射；支持取消传播、订阅者过滤器、死引用清理、SO 资产化与公开诊断 API（`AesirEventDiagnostics`）。门面级接口 `IEventBus` 支持在首次使用前替换默认实现。事件日志 / 订阅监视 / 手动触发三个编辑器窗口已移除；完整文档见 [`AesirArchitecture/Documentation~/event-module.md`](./Assets/Runestone/AesirArchitecture/Documentation~/event-module.md)。
+Script 订阅事件系统：`AddListener<T>(subscriber, callback)` 注册委托、返回 `AutoRemoveListenerHandle` 精确退订，按 4 档优先级稳定排序、委托直调零反射；支持取消传播、订阅者过滤器、死引用清理、SO 资产化与公开诊断 API（`AesirEventDiagnostics`）。事件日志 / 订阅监视 / 手动触发三个编辑器窗口已移除；完整文档见 [`AesirArchitecture/Documentation~/event-module.md`](./Assets/Runestone/AesirArchitecture/Documentation~/event-module.md)。
 
 ## 🧱 Aesir Modules（RAM）——功能模块包
 

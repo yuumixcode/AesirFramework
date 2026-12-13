@@ -26,7 +26,6 @@ namespace Runestone.AesirModules
     ///     </item>
     ///     <item>内存默认实例——前两级均未命中时以代码默认值创建，仅存在于内存、不持久化。</item>
     /// </list>
-    /// 回退到内存默认时 <see cref="IsRuntimeDefault" /> 为 <c>true</c>，调用方可据此显式区分"配置资产缺失"。
     /// 运行时经 <see cref="UIModule.MaskMode" /> 的切换只覆盖 UIModule 的内存值，不改写本资产。
     /// </remarks>
     public class UIModuleConfigSO : AesirScriptableObject
@@ -39,12 +38,6 @@ namespace Runestone.AesirModules
 
         static UIModuleConfigSO _instance;
         static Func<UIModuleConfigSO> _configLoader;
-
-        /// <summary>
-        /// 当前实例是否为「加载器 / Resources 未命中 → 内存默认」回退产物。
-        /// <c>true</c> 表示配置来自代码默认值（未落盘资产），便于调用方显式区分并提示用户创建配置资产。
-        /// </summary>
-        public bool IsRuntimeDefault { get; private set; }
 
         [Tooltip("窗口蒙版调度模式：单遮 = 仅最高层可见窗口的蒙版生效；叠遮 = 各窗口蒙版独立生效。运行时可经 UIModule.MaskMode 临时切换")]
         [SerializeField]
@@ -170,7 +163,6 @@ namespace Runestone.AesirModules
                 if (_instance == null)
                 {
                     _instance = CreateInstance<UIModuleConfigSO>();
-                    _instance.IsRuntimeDefault = true;
                 }
 
                 return _instance;
@@ -204,12 +196,7 @@ namespace Runestone.AesirModules
         }
 
         /// <summary>创建一份运行时默认配置实例（不持久化为资产）。</summary>
-        public static UIModuleConfigSO CreateDefault()
-        {
-            var config = CreateInstance<UIModuleConfigSO>();
-            config.IsRuntimeDefault = true;
-            return config;
-        }
+        public static UIModuleConfigSO CreateDefault() => CreateInstance<UIModuleConfigSO>();
 
         /// <summary>
         /// 创建一份用于世界空间 UI 的内存预设（不持久化为资产）：渲染模式为 <see cref="RenderMode.WorldSpace" />，
@@ -219,7 +206,6 @@ namespace Runestone.AesirModules
         public static UIModuleConfigSO CreateWorldSpaceDefault()
         {
             var config = CreateInstance<UIModuleConfigSO>();
-            config.IsRuntimeDefault = true;
             config.renderMode = RenderMode.WorldSpace;
             config.scaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
             return config;

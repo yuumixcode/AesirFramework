@@ -35,7 +35,7 @@ MVC / MVP 分层。框架以 **MVC 为主要模式**，`IController` 是推荐�
 - **查询模式** — `IQuery<TResult>` 负责读操作，返回结果，无副作用
 - **ObservableValue 响应式属性** — 快捷档 Model 直接暴露可写 `ObservableValue<T>`（表现层直改值）；标准档起收窄为
   `IReadOnlyObservableValue<out T>` 只读接口 + 写方法；严格档再做接口注册 + Command 写入
-- **事件模块（EventModule）** — Script 订阅 + 自动移除句柄、4 档优先级稳定分发、订阅者过滤器精确投递、取消传播、`AesirEventArgsSO` 资产化、公开诊断 API `AesirEventDiagnostics`；门面级接口 `IEventBus` 可在首次使用前替换默认实现。详见[事件模块](#事件模块eventmodule)
+- **事件模块（EventModule）** — Script 订阅 + 自动移除句柄、4 档优先级稳定分发、订阅者过滤器精确投递、取消传播、`AesirEventArgsSO` 资产化、公开诊断 API `AesirEventDiagnostics`。详见[事件模块](#事件模块eventmodule)
 - **可观察集合（ObservableCollections 轻量内置子集）** — 三种高频集合（List / Dictionary / HashSet）+ 单轨变更通知
   `AddListener`（无变更不通知、批量逐项、Sort / Reverse / Clear 走 Reset、Move 单事件）+ 监听句柄可绑定 Unity
   生命周期自动移除 + Odin 内联调试面板。队列等其他集合形态与重度能力（同步视图 / R3 / 环形缓冲 / XAML
@@ -383,8 +383,7 @@ CS0104，用命名空间别名或完全限定名解决。详见 `Documentation~/
 - `AesirEventArgs.WithFilter` 链式声明订阅者过滤器；`Cancel` 中止 High/Medium 档传播，`First` / `Last` 档不受影响。
 - `AesirEventArgsSO` + `UnityEventOnAesirEvent` 支持 Inspector 资产化与零代码桥接。
 - 公开诊断门面 `AesirEventDiagnostics` 提供订阅树与链路快照；无内置调试窗口，可据此自建 HUD。
-- 门面级接口 `IEventBus`：`EventModule.Service` 返回当前实现，`EventModule.SetService` 仅允许在首次使用前替换；
-  `InvokeEvent` 在模块缺席时抛异常，不再静默丢弃。
+- `InvokeEvent` 在模块缺席时不再静默丢弃：每种事件类型在一个「模块缺失期」内记录一条错误日志；应用退出与场景卸载阶段静默、不抛异常，卸载完成后重新记录。
 
 完整文档见 [Documentation~/event-module.md](./Documentation~/event-module.md)。
 

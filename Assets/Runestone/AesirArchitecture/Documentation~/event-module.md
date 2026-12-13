@@ -65,30 +65,22 @@ public static AutoRemoveListenerHandle AddListener(object subscriber, AesirEvent
 public static void RemoveListener<TEventArgs>(object subscriber);  // 精确退订该对象的某事件类型（O(1) 查表）
 public static void RemoveListener(object subscriber);              // 批量退订该对象全部订阅（O(n) 冷路径）
 
-// 事件触发（模块缺席时抛 InvalidOperationException，不再静默丢弃）
+// 事件触发（模块缺席时按缺失期记录一条错误日志，不抛异常）
 public static void InvokeEvent<TEventArgs>(object sender, TEventArgs eventArgs);
 
 // 单例
 public static EventModule Instance { get; }
 
-// 服务替换（门面级接口，首次使用前可替换默认实现）
-public static IEventBus Service { get; }
-public static void SetService(IEventBus service);
-
 // 可靠性配置（预放置实例可在 Inspector 调整）
 // [SerializeField] float executionMsLimit = 0f;  — 分发耗时告警阈值（ms），0 = 关闭
 ```
 
-### 服务替换（IEventBus）
+### 模块缺席时的行为与升级迁移
 
-`EventModule` 实现 `IEventBus`，并通过 `EventModule.Service` / `EventModule.SetService` 暴露单一替换入口：
-
-- 默认实现即 `EventModule` 自身；访问 `Service` 或任意公开静态 API 视为**首次使用**。
-- `SetService(IEventBus)` **只允许在首次使用之前**调用，之后抛 `InvalidOperationException`。
-- 替换后 `EventModule.AddListener` / `InvokeEvent` / `RemoveListener` 全部转发到替换实例。
+- `InvokeEvent` 在事件模块不存在时不再静默 `return`：每种事件类型在一个「模块缺失期」内记录一条错误日志，避免逐帧刷屏。
+- 应用退出与场景卸载属于正常生命周期收尾，全程不记录日志、不抛异常；卸载完成后若新场景仍无模块，再发事件会重新记录一次。
 - 事件参数类型与命名空间随模块迁入 `Runestone.AesirArchitecture`；既有 `AesirEventArgsSO` 资产因 `[SerializeReference]`
   按「程序集 + 命名空间 + 类名」解析，升级后需重建或人工迁移（本批最重的数据侧破坏）。
-- `InvokeEvent` 在事件模块不存在时抛异常，不再静默 `return`——依赖"发出去没人收也不报错"的存量用法会开始报错。
 
 ### 绑定信息（internal 实现细节）
 
@@ -447,7 +439,6 @@ Runtime/Modules/Event/
 ├── AesirEventUtility.cs           # 静态工具（Unity null 检测、GameObject 解析）
 ├── AesirEventDiagnostics.cs       # 诊断公开门面（订阅查询 + 链路快照 + 环形缓冲）
 ├── BindingInfo.cs                 # 绑定信息（internal）：基类 + ScriptBindingInfo<T>
-├── IEventBus.cs                   # 门面级事件总线服务接口
 ├── ISubscriberFilter.cs           # 过滤器策略接口
 ├── SubscriberFilters.cs           # 内建过滤器（WithTag/WithPriority/SameSceneAsEmitter/InsideCollider2D/OnlySelf）
 ├── SubclassSelectorAttribute.cs   # [SerializeReference] 子类下拉特性 + 排除特性

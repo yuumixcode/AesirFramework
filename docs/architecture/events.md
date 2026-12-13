@@ -62,17 +62,9 @@ EventModule.AddListener<OnPlayerScored>(this, e => { ... }, SubscriberPriority.F
 EventModule.AddListener<OnPlayerScored>(this, e => { ... }, SubscriberPriority.Last);
 ```
 
-### 4.1 替换事件总线(IEventBus)
+### 4.1 模块缺席时的行为
 
-`EventModule` 实现门面级接口 `IEventBus`。默认实现即模块自身;自定义实现须在**首次使用之前**注入:
-
-```csharp
-EventModule.SetService(new MyEventBus());   // 首次使用前;之后调用会抛 InvalidOperationException
-IEventBus bus = EventModule.Service;         // 当前实现(默认 EventModule)
-```
-
-替换后 `EventModule.AddListener` / `InvokeEvent` / `RemoveListener` 全部转发到新实现。`InvokeEvent` 在事件模块
-不存在时抛 `InvalidOperationException`,不再静默丢弃。
+`InvokeEvent` 在事件模块不存在时不再静默丢弃:同一种事件类型在一个「模块缺失期」内记录一条错误日志,避免逐帧刷屏;不会抛异常。应用退出与场景卸载属于正常生命周期收尾,全程静默;卸载完成后若新场景仍无模块,再发事件会重新记录一次。
 
 ### 5. 订阅者过滤器(精确投递)
 

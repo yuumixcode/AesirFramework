@@ -9,7 +9,7 @@ description: "Runestone.AesirArchitecture 系列命名空间的 Scripting API �
 
 ## Runestone.AesirArchitecture
 
-命名空间 `Runestone.AesirArchitecture` · 程序集 `Runestone.AesirArchitecture` · 共 107 个类型。
+命名空间 `Runestone.AesirArchitecture` · 程序集 `Runestone.AesirArchitecture` · 共 106 个类型。
 
 ### 类
 
@@ -118,7 +118,6 @@ description: "Runestone.AesirArchitecture 系列命名空间的 Scripting API �
 | [`ICustomOnApplicationPause`](<Runestone/AesirArchitecture/ICustomOnApplicationPause.md>) | 自定义 OnApplicationPause 生命周期。对应 OnApplicationPause。 |
 | [`ICustomOnApplicationQuit`](<Runestone/AesirArchitecture/ICustomOnApplicationQuit.md>) | 自定义 OnApplicationQuit 生命周期。对应 OnApplicationQuit。 |
 | [`ICustomUpdate`](<Runestone/AesirArchitecture/ICustomUpdate.md>) | 自定义 Update 生命周期。对应 Update。 |
-| [`IEventBus`](<Runestone/AesirArchitecture/IEventBus.md>) | 事件模块门面级服务接口。默认实现由 EventModule 承载，首次使用前可经 SetService 替换。 |
 | [`IGenericLocator<T>`](<Runestone/AesirArchitecture/IGenericLocator-of-T.md>) | 泛型定位器接口。提供按类型注册、查询与获取对象实例的契约。 |
 | [`IModel`](<Runestone/AesirArchitecture/IModel.md>) | 数据层接口。持有状态（通常使用 ObservableValue{T}）。 能力：GetModel, Initialize, Dispose |
 | [`IObservableCollection<T>`](<Runestone/AesirArchitecture/IObservableCollection-of-T.md>) | 可观察集合契约：单一变更事件的订阅与退订。 |

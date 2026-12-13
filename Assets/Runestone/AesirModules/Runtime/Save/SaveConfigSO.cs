@@ -11,7 +11,6 @@ namespace Runestone.AesirModules
     /// <remarks>
     /// 单例 <see cref="Instance" /> 解析顺序：Resources 兜底（<see cref="ResourcePath" />）→ 内存默认实例
     /// （仅存在于内存、不持久化）。包导入时<b>不</b>自动创建资产——落盘是开发者的显式选择。
-    /// 回退到内存默认时 <see cref="IsRuntimeDefault" /> 为 <c>true</c>，调用方可据此显式区分"配置资产缺失"。
     /// 压缩 / 加密不在本资产配置：变换链与密钥是代码侧组合（密钥入资产即泄密），
     /// 见 <see cref="SaveModule.SetTransformChain" />。
     /// </remarks>
@@ -44,12 +43,6 @@ namespace Runestone.AesirModules
         static SaveConfigSO _instance;
 
         /// <summary>
-        /// 当前实例是否为「Resources 未命中 → 内存默认」回退产物。
-        /// <c>true</c> 表示配置来自代码默认值（未落盘资产），便于调用方显式区分并提示用户创建配置资产。
-        /// </summary>
-        public bool IsRuntimeDefault { get; private set; }
-
-        /// <summary>
         /// 全局单例：Resources 兜底命中则用资产，否则以代码默认值创建内存实例（不落盘）。
         /// 缓存失效（资产被销毁的 Unity 假 null）时自动重新解析。
         /// </summary>
@@ -66,7 +59,6 @@ namespace Runestone.AesirModules
                 if (_instance == null)
                 {
                     _instance = CreateInstance<SaveConfigSO>();
-                    _instance.IsRuntimeDefault = true;
                 }
 
                 return _instance;
@@ -74,12 +66,7 @@ namespace Runestone.AesirModules
         }
 
         /// <summary>创建一份运行时默认配置实例（不持久化为资产）。</summary>
-        public static SaveConfigSO CreateDefault()
-        {
-            var config = CreateInstance<SaveConfigSO>();
-            config.IsRuntimeDefault = true;
-            return config;
-        }
+        public static SaveConfigSO CreateDefault() => CreateInstance<SaveConfigSO>();
 
         /// <summary>兼容 Enter Play Mode（跳过域重载）的静态状态重置。</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
