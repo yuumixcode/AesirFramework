@@ -36,6 +36,115 @@ namespace Runestone.AesirModules
 
         static AudioModule _instance;
 
+        #region 服务替换
+
+        static IAudioService _service;
+        static bool _serviceUsed;
+
+        /// <summary>
+        /// 当前音频服务实例。未替换时为 Aesir 默认实现（本模块）。
+        /// 访问本属性即视为首次使用，此后 <see cref="SetService" /> 抛异常。
+        /// </summary>
+        public static IAudioService Service
+        {
+            get
+            {
+                _serviceUsed = true;
+                return _service ?? DefaultService;
+            }
+        }
+
+        /// <summary>
+        /// 替换音频服务实现。<b>只允许在首次使用之前调用</b>，否则抛 <see cref="InvalidOperationException" />。
+        /// 替换后 <see cref="AudioModule" /> 的全部公开静态 API 转发到新实现。
+        /// </summary>
+        /// <param name="service">自定义音频服务实现（非 null）。</param>
+        public static void SetService(IAudioService service)
+        {
+            if (service == null)
+            {
+                throw new ArgumentNullException(nameof(service));
+            }
+
+            if (_serviceUsed || _service != null)
+            {
+                throw new InvalidOperationException(
+                    "音频服务已使用或已替换，不允许再替换；请改为实现 IAudioService 并在首次使用前调用 SetService。");
+            }
+
+            _service = service;
+        }
+
+        static readonly IAudioService DefaultService = new DefaultAudioService();
+
+        /// <summary>返回自定义服务；读取即标记"已使用"。未替换时为 null。</summary>
+        static IAudioService CustomService
+        {
+            get
+            {
+                _serviceUsed = true;
+                return _service;
+            }
+        }
+
+        sealed class DefaultAudioService : IAudioService
+        {
+            public void PlaySfx(AudioClip clip, float volume = 1f, float pitch = 1f, float pitchJitter = 0f) =>
+                AudioModule.PlaySfx(clip, volume, pitch, pitchJitter);
+
+            public void ApplyConfig(AudioConfigSO config) => AudioModule.ApplyConfig(config);
+
+            public void PlayBgm(AudioClip clip, float fadeSeconds = 0f) => AudioModule.PlayBgm(clip, fadeSeconds);
+
+            public void StopBgm(float fadeSeconds = 0f) => AudioModule.StopBgm(fadeSeconds);
+
+            public AudioClip CurrentBgm => AudioModule.CurrentBgm;
+
+            public bool IsBgmPlaying => AudioModule.IsBgmPlaying;
+
+            public void PauseAll() => AudioModule.PauseAll();
+
+            public void ResumeAll() => AudioModule.ResumeAll();
+
+            public float MasterVolume
+            {
+                get => AudioModule.MasterVolume;
+                set => AudioModule.MasterVolume = value;
+            }
+
+            public float BgmVolume
+            {
+                get => AudioModule.BgmVolume;
+                set => AudioModule.BgmVolume = value;
+            }
+
+            public float SfxVolume
+            {
+                get => AudioModule.SfxVolume;
+                set => AudioModule.SfxVolume = value;
+            }
+
+            public bool MasterMute
+            {
+                get => AudioModule.MasterMute;
+                set => AudioModule.MasterMute = value;
+            }
+
+            public bool BgmMute
+            {
+                get => AudioModule.BgmMute;
+                set => AudioModule.BgmMute = value;
+            }
+
+            public bool SfxMute
+            {
+                get => AudioModule.SfxMute;
+                set => AudioModule.SfxMute = value;
+            }
+        }
+
+        #endregion
+
         /// <summary>
         /// 是否将本物体加入 DontDestroyOnLoad 场景。仅在本物体为根物体（场景预放置）时生效。
         /// </summary>
@@ -70,6 +179,12 @@ namespace Runestone.AesirModules
             float pitch = 1f,
             float pitchJitter = 0f)
         {
+            if (CustomService is { } service)
+            {
+                service.PlaySfx(clip, volume, pitch, pitchJitter);
+                return;
+            }
+
             if (clip == null)
             {
                 AesirModulesDebug.LogError(AesirModulesDebug.AudioModuleTag, "播放音效失败：clip 为空");
@@ -108,6 +223,12 @@ namespace Runestone.AesirModules
         /// <param name="config">新配置资产（可为 null）。</param>
         public static void ApplyConfig(AudioConfigSO config)
         {
+            if (CustomService is { } service)
+            {
+                service.ApplyConfig(config);
+                return;
+            }
+
             var m = Ready();
             m.config = config;
             m.LoadVolumesFromConfig();
@@ -206,6 +327,7 @@ namespace Runestone.AesirModules
         {
             get
             {
+                _serviceUsed = true;
                 if (_instance != null)
                 {
                     return _instance;
@@ -289,6 +411,8 @@ namespace Runestone.AesirModules
         static void ResetStatics()
         {
             _instance = null;
+            _service = null;
+            _serviceUsed = false;
         }
 
         #endregion
@@ -308,6 +432,12 @@ namespace Runestone.AesirModules
         /// </param>
         public static void PlayBgm(AudioClip clip, float fadeSeconds = 0f)
         {
+            if (CustomService is { } service)
+            {
+                service.PlayBgm(clip, fadeSeconds);
+                return;
+            }
+
             if (clip == null)
             {
                 AesirModulesDebug.LogError(AesirModulesDebug.AudioModuleTag, "播放背景音乐失败：clip 为空");
@@ -371,6 +501,12 @@ namespace Runestone.AesirModules
         /// <param name="fadeSeconds">淡出时长（秒）。0 表示立即停止。</param>
         public static void StopBgm(float fadeSeconds = 0f)
         {
+            if (CustomService is { } service)
+            {
+                service.StopBgm(fadeSeconds);
+                return;
+            }
+
             var m = Ready();
 
             if (fadeSeconds <= 0f)
@@ -400,6 +536,11 @@ namespace Runestone.AesirModules
         {
             get
             {
+                if (CustomService is { } service)
+                {
+                    return service.CurrentBgm;
+                }
+
                 TryGetExisting(out var m);
                 return m != null && m._initialized ? m._bgmSource.clip : null;
             }
@@ -416,6 +557,11 @@ namespace Runestone.AesirModules
         {
             get
             {
+                if (CustomService is { } service)
+                {
+                    return service.IsBgmPlaying;
+                }
+
                 TryGetExisting(out var m);
                 return m != null && m._initialized && m._bgmSource.isPlaying;
             }
@@ -430,6 +576,12 @@ namespace Runestone.AesirModules
         /// </summary>
         public static void PauseAll()
         {
+            if (CustomService is { } service)
+            {
+                service.PauseAll();
+                return;
+            }
+
             var m = Ready();
             m._bgmSource.Pause();
             for (var i = 0; i < m._sfxSources.Length; i++)
@@ -443,6 +595,12 @@ namespace Runestone.AesirModules
         /// </summary>
         public static void ResumeAll()
         {
+            if (CustomService is { } service)
+            {
+                service.ResumeAll();
+                return;
+            }
+
             var m = Ready();
             m._bgmSource.UnPause();
             for (var i = 0; i < m._sfxSources.Length; i++)
@@ -466,9 +624,23 @@ namespace Runestone.AesirModules
         /// </remarks>
         public static float MasterVolume
         {
-            get => Ready()._masterVolume;
+            get
+            {
+                if (CustomService is { } service)
+                {
+                    return service.MasterVolume;
+                }
+
+                return Ready()._masterVolume;
+            }
             set
             {
+                if (CustomService is { } service)
+                {
+                    service.MasterVolume = value;
+                    return;
+                }
+
                 var m = Ready();
                 m._masterVolume = Mathf.Clamp01(value);
                 if (m._persistVolumes)
@@ -486,8 +658,25 @@ namespace Runestone.AesirModules
         /// <remarks>读取会确保模块实例存在（取值语义见 <see cref="MasterVolume" />）。</remarks>
         public static float BgmVolume
         {
-            get => Ready()._channelVolumes[Bgm.Index];
-            set => Ready().SetChannelVolume(Bgm, value);
+            get
+            {
+                if (CustomService is { } service)
+                {
+                    return service.BgmVolume;
+                }
+
+                return Ready()._channelVolumes[Bgm.Index];
+            }
+            set
+            {
+                if (CustomService is { } service)
+                {
+                    service.BgmVolume = value;
+                    return;
+                }
+
+                Ready().SetChannelVolume(Bgm, value);
+            }
         }
 
         /// <summary>
@@ -496,8 +685,25 @@ namespace Runestone.AesirModules
         /// <remarks>读取会确保模块实例存在（取值语义见 <see cref="MasterVolume" />）。</remarks>
         public static float SfxVolume
         {
-            get => Ready()._channelVolumes[Sfx.Index];
-            set => Ready().SetChannelVolume(Sfx, value);
+            get
+            {
+                if (CustomService is { } service)
+                {
+                    return service.SfxVolume;
+                }
+
+                return Ready()._channelVolumes[Sfx.Index];
+            }
+            set
+            {
+                if (CustomService is { } service)
+                {
+                    service.SfxVolume = value;
+                    return;
+                }
+
+                Ready().SetChannelVolume(Sfx, value);
+            }
         }
 
         /// <summary>
@@ -506,9 +712,23 @@ namespace Runestone.AesirModules
         /// <remarks>读取会确保模块实例存在（取值语义见 <see cref="MasterVolume" />）。</remarks>
         public static bool MasterMute
         {
-            get => Ready()._masterMute;
+            get
+            {
+                if (CustomService is { } service)
+                {
+                    return service.MasterMute;
+                }
+
+                return Ready()._masterMute;
+            }
             set
             {
+                if (CustomService is { } service)
+                {
+                    service.MasterMute = value;
+                    return;
+                }
+
                 var m = Ready();
                 m._masterMute = value;
                 if (m._persistVolumes)
@@ -526,8 +746,25 @@ namespace Runestone.AesirModules
         /// <remarks>读取会确保模块实例存在（取值语义见 <see cref="MasterVolume" />）。</remarks>
         public static bool BgmMute
         {
-            get => Ready()._channelMutes[Bgm.Index];
-            set => Ready().SetChannelMute(Bgm, value);
+            get
+            {
+                if (CustomService is { } service)
+                {
+                    return service.BgmMute;
+                }
+
+                return Ready()._channelMutes[Bgm.Index];
+            }
+            set
+            {
+                if (CustomService is { } service)
+                {
+                    service.BgmMute = value;
+                    return;
+                }
+
+                Ready().SetChannelMute(Bgm, value);
+            }
         }
 
         /// <summary>
@@ -536,8 +773,25 @@ namespace Runestone.AesirModules
         /// <remarks>读取会确保模块实例存在（取值语义见 <see cref="MasterVolume" />）。</remarks>
         public static bool SfxMute
         {
-            get => Ready()._channelMutes[Sfx.Index];
-            set => Ready().SetChannelMute(Sfx, value);
+            get
+            {
+                if (CustomService is { } service)
+                {
+                    return service.SfxMute;
+                }
+
+                return Ready()._channelMutes[Sfx.Index];
+            }
+            set
+            {
+                if (CustomService is { } service)
+                {
+                    service.SfxMute = value;
+                    return;
+                }
+
+                Ready().SetChannelMute(Sfx, value);
+            }
         }
 
         #endregion

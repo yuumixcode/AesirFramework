@@ -35,6 +35,104 @@ namespace Runestone.AesirModules
     /// </summary>
     public class SceneModule : AesirMonoBehaviour
     {
+        #region 服务替换
+
+        static ISceneService _service;
+        static bool _serviceUsed;
+
+        /// <summary>
+        /// 当前场景服务实例。未替换时为 Aesir 默认实现（本模块）。
+        /// 访问本属性即视为首次使用，此后 <see cref="SetService" /> 抛异常。
+        /// </summary>
+        public static ISceneService Service
+        {
+            get
+            {
+                _serviceUsed = true;
+                return _service ?? DefaultService;
+            }
+        }
+
+        /// <summary>
+        /// 替换场景服务实现。<b>只允许在首次使用之前调用</b>，否则抛 <see cref="InvalidOperationException" />。
+        /// 替换后 <see cref="SceneModule" /> 的全部公开静态 API 转发到新实现。
+        /// </summary>
+        /// <param name="service">自定义场景服务实现（非 null）。</param>
+        public static void SetService(ISceneService service)
+        {
+            if (service == null)
+            {
+                throw new ArgumentNullException(nameof(service));
+            }
+
+            if (_serviceUsed || _service != null)
+            {
+                throw new InvalidOperationException(
+                    "场景服务已使用或已替换，不允许再替换；请改为实现 ISceneService 并在首次使用前调用 SetService。");
+            }
+
+            _service = service;
+        }
+
+        static readonly ISceneService DefaultService = new DefaultSceneService();
+
+        /// <summary>返回自定义服务；读取即标记"已使用"。未替换时为 null。</summary>
+        static ISceneService CustomService
+        {
+            get
+            {
+                _serviceUsed = true;
+                return _service;
+            }
+        }
+
+        sealed class DefaultSceneService : ISceneService
+        {
+            public void LoadSceneSingle(string scenePath, Action onCompleted = null,
+                Action onFailed = null, Action<float> onProgress = null) =>
+                SceneModule.LoadSceneSingle(scenePath, onCompleted, onFailed, onProgress);
+
+            public void LoadSceneSingle(SceneAssetWrapper sceneRef, Action onCompleted = null,
+                Action onFailed = null, Action<float> onProgress = null) =>
+                SceneModule.LoadSceneSingle(sceneRef, onCompleted, onFailed, onProgress);
+
+            public void LoadSceneAdditive(string scenePath, Action onCompleted = null,
+                Action onFailed = null, Action<float> onProgress = null) =>
+                SceneModule.LoadSceneAdditive(scenePath, onCompleted, onFailed, onProgress);
+
+            public void LoadSceneAdditive(SceneAssetWrapper sceneRef, Action onCompleted = null,
+                Action onFailed = null, Action<float> onProgress = null) =>
+                SceneModule.LoadSceneAdditive(sceneRef, onCompleted, onFailed, onProgress);
+
+            public void UnloadScene(string scenePath, Action onUnloaded = null, Action onFailed = null) =>
+                SceneModule.UnloadScene(scenePath, onUnloaded, onFailed);
+
+            public void UnloadScene(SceneAssetWrapper sceneRef, Action onUnloaded = null,
+                Action onFailed = null) => SceneModule.UnloadScene(sceneRef, onUnloaded, onFailed);
+
+            public bool SetActiveScene(string scenePath) => SceneModule.SetActiveScene(scenePath);
+
+            public bool SetActiveScene(SceneAssetWrapper sceneRef) => SceneModule.SetActiveScene(sceneRef);
+
+            public void ReloadScene(Action onCompleted = null, Action onFailed = null) =>
+                SceneModule.ReloadScene(onCompleted, onFailed);
+
+            public void UnloadAllAddedScenes(Action onAllUnloaded = null) =>
+                SceneModule.UnloadAllAddedScenes(onAllUnloaded);
+
+            public Scene LastLoadedScene => SceneModule.LastLoadedScene;
+
+            public IReadOnlyList<string> AddedScenePaths => SceneModule.AddedScenePaths;
+
+            public MiniEvent<string> SceneLoadedEvent => SceneModule.SceneLoadedEvent;
+
+            public MiniEvent<string> SceneUnloadedEvent => SceneModule.SceneUnloadedEvent;
+
+            public SceneAssetWrapper BootstrapSceneAssetWrapper => SceneModule.BootstrapSceneAssetWrapper;
+        }
+
+        #endregion
+
         /// <summary>
         /// 预设的启动场景名称（运行时 BootstrapSceneHelper 共用的单一事实来源）。
         /// 仅供编辑器 BootstrapSceneHelper 按名称搜集启动场景使用，本模块运行时不做自动搜索。
@@ -117,6 +215,12 @@ namespace Runestone.AesirModules
             Action onFailed = null,
             Action<float> onProgress = null)
         {
+            if (CustomService is { } service)
+            {
+                service.LoadSceneSingle(scenePath, onCompleted, onFailed, onProgress);
+                return;
+            }
+
             Instance.LoadScene(scenePath, onCompleted, onFailed, onProgress, LoadSceneMode.Single);
         }
 
@@ -129,6 +233,12 @@ namespace Runestone.AesirModules
             Action onFailed = null,
             Action<float> onProgress = null)
         {
+            if (CustomService is { } service)
+            {
+                service.LoadSceneSingle(sceneRef, onCompleted, onFailed, onProgress);
+                return;
+            }
+
             if (!TryGetLoadablePath(sceneRef, onFailed, out var path))
             {
                 return;
@@ -150,6 +260,12 @@ namespace Runestone.AesirModules
             Action onFailed = null,
             Action<float> onProgress = null)
         {
+            if (CustomService is { } service)
+            {
+                service.LoadSceneAdditive(scenePath, onCompleted, onFailed, onProgress);
+                return;
+            }
+
             Instance.LoadScene(scenePath, onCompleted, onFailed, onProgress, LoadSceneMode.Additive);
         }
 
@@ -162,6 +278,12 @@ namespace Runestone.AesirModules
             Action onFailed = null,
             Action<float> onProgress = null)
         {
+            if (CustomService is { } service)
+            {
+                service.LoadSceneAdditive(sceneRef, onCompleted, onFailed, onProgress);
+                return;
+            }
+
             if (!TryGetLoadablePath(sceneRef, onFailed, out var path))
             {
                 return;
@@ -175,6 +297,12 @@ namespace Runestone.AesirModules
         /// </summary>
         public static void UnloadScene(string scenePath, Action onUnloaded = null, Action onFailed = null)
         {
+            if (CustomService is { } service)
+            {
+                service.UnloadScene(scenePath, onUnloaded, onFailed);
+                return;
+            }
+
             Instance.UnloadSceneCore(scenePath, onUnloaded, onFailed);
         }
 
@@ -185,6 +313,12 @@ namespace Runestone.AesirModules
             Action onUnloaded = null,
             Action onFailed = null)
         {
+            if (CustomService is { } service)
+            {
+                service.UnloadScene(sceneRef, onUnloaded, onFailed);
+                return;
+            }
+
             if (sceneRef == null || !sceneRef.TryGetScenePath(out var path))
             {
                 AesirModulesDebug.LogError(AesirModulesDebug.SceneModuleTag, "场景引用为空，无法卸载。");
@@ -202,6 +336,11 @@ namespace Runestone.AesirModules
         /// </summary>
         public static bool SetActiveScene(string scenePath)
         {
+            if (CustomService is { } service)
+            {
+                return service.SetActiveScene(scenePath);
+            }
+
             var scene = SceneManager.GetSceneByPath(scenePath);
             if (!scene.IsValid())
             {
@@ -218,6 +357,11 @@ namespace Runestone.AesirModules
         /// </summary>
         public static bool SetActiveScene(SceneAssetWrapper sceneRef)
         {
+            if (CustomService is { } service)
+            {
+                return service.SetActiveScene(sceneRef);
+            }
+
             if (sceneRef == null || !sceneRef.TryGetLoadedScene(out var scene))
             {
                 AesirModulesDebug.LogError(AesirModulesDebug.SceneModuleTag,
@@ -235,6 +379,12 @@ namespace Runestone.AesirModules
         /// </summary>
         public static void ReloadScene(Action onCompleted = null, Action onFailed = null)
         {
+            if (CustomService is { } service)
+            {
+                service.ReloadScene(onCompleted, onFailed);
+                return;
+            }
+
             var path = SceneManager.GetActiveScene().path;
             if (string.IsNullOrEmpty(path))
             {
@@ -252,6 +402,12 @@ namespace Runestone.AesirModules
         /// </summary>
         public static void UnloadAllAddedScenes(Action onAllUnloaded = null)
         {
+            if (CustomService is { } service)
+            {
+                service.UnloadAllAddedScenes(onAllUnloaded);
+                return;
+            }
+
             Instance.UnloadAllAddedScenesCore(onAllUnloaded);
         }
 
@@ -269,6 +425,11 @@ namespace Runestone.AesirModules
         {
             get
             {
+                if (CustomService is { } service)
+                {
+                    return service.LastLoadedScene;
+                }
+
                 TryGetExisting(out var module);
                 return module != null ? module._lastLoadedScene : default;
             }
@@ -289,6 +450,11 @@ namespace Runestone.AesirModules
         {
             get
             {
+                if (CustomService is { } service)
+                {
+                    return service.AddedScenePaths;
+                }
+
                 TryGetExisting(out var module);
                 return module != null
                     ? (IReadOnlyList<string>)module._addedScenePaths.ToArray()
@@ -300,13 +466,35 @@ namespace Runestone.AesirModules
         /// 场景加载完成事件（静态门面）。Single 与 Additive 均触发；参数为场景路径。
         /// 在 onCompleted 回调之前广播。事件对象为静态共享，访问不创建模块实例。
         /// </summary>
-        public static MiniEvent<string> SceneLoadedEvent => _sceneLoadedEvent;
+        public static MiniEvent<string> SceneLoadedEvent
+        {
+            get
+            {
+                if (CustomService is { } service)
+                {
+                    return service.SceneLoadedEvent;
+                }
+
+                return _sceneLoadedEvent;
+            }
+        }
 
         /// <summary>
         /// 场景卸载完成事件（静态门面）。参数为场景路径。在 onUnloaded / onAllUnloaded 回调之前广播。
         /// 事件对象为静态共享，访问不创建模块实例。
         /// </summary>
-        public static MiniEvent<string> SceneUnloadedEvent => _sceneUnloadedEvent;
+        public static MiniEvent<string> SceneUnloadedEvent
+        {
+            get
+            {
+                if (CustomService is { } service)
+                {
+                    return service.SceneUnloadedEvent;
+                }
+
+                return _sceneUnloadedEvent;
+            }
+        }
 
         /// <summary>
         /// 启动场景引用（静态门面，经单例转发）。编辑器 BootstrapSceneHelper 的工作流之外，
@@ -318,6 +506,11 @@ namespace Runestone.AesirModules
         {
             get
             {
+                if (CustomService is { } service)
+                {
+                    return service.BootstrapSceneAssetWrapper;
+                }
+
                 // 只读查询，不创建模块实例：无实例时直接回退配置资产的全局启动场景
                 TryGetExisting(out var module);
                 var instanceScene = module != null ? module.bootstrapScene : null;
@@ -339,6 +532,7 @@ namespace Runestone.AesirModules
         {
             get
             {
+                _serviceUsed = true;
                 if (_instance != null)
                 {
                     return _instance;
@@ -422,6 +616,8 @@ namespace Runestone.AesirModules
         static void ResetStatics()
         {
             _instance = null;
+            _service = null;
+            _serviceUsed = false;
             _sceneLoadedEvent.Dispose();
             _sceneUnloadedEvent.Dispose();
         }

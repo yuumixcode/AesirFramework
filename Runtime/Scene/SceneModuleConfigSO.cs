@@ -21,6 +21,7 @@ namespace Runestone.AesirModules
     ///     </item>
     ///     <item>内存默认实例——前两级均未命中时以代码默认值创建，仅存在于内存、不持久化。</item>
     /// </list>
+    /// 回退到内存默认时 <see cref="IsRuntimeDefault" /> 为 <c>true</c>，调用方可据此显式区分"配置资产缺失"。
     /// 加载进度上限（<see cref="progressCap" />）在每次加载时读取，运行时修改本资产对后续加载立即生效。
     /// </remarks>
     public class SceneModuleConfigSO : AesirScriptableObject
@@ -33,6 +34,12 @@ namespace Runestone.AesirModules
 
         static SceneModuleConfigSO _instance;
         static Func<SceneModuleConfigSO> _configLoader;
+
+        /// <summary>
+        /// 当前实例是否为「加载器 / Resources 未命中 → 内存默认」回退产物。
+        /// <c>true</c> 表示配置来自代码默认值（未落盘资产），便于调用方显式区分并提示用户创建配置资产。
+        /// </summary>
+        public bool IsRuntimeDefault { get; private set; }
 
         /// <summary>
         /// 自定义启动场景（全局兜底）。预放置 <see cref="SceneModule" /> 的序列化字段未赋值（null）时，
@@ -75,6 +82,7 @@ namespace Runestone.AesirModules
                 if (_instance == null)
                 {
                     _instance = CreateInstance<SceneModuleConfigSO>();
+                    _instance.IsRuntimeDefault = true;
                 }
 
                 return _instance;
@@ -116,7 +124,12 @@ namespace Runestone.AesirModules
         /// 创建一份运行时默认配置实例（不持久化为资产）。
         /// </summary>
         /// <returns>默认配置的 <see cref="SceneModuleConfigSO" /> 实例。</returns>
-        public static SceneModuleConfigSO CreateDefault() => CreateInstance<SceneModuleConfigSO>();
+        public static SceneModuleConfigSO CreateDefault()
+        {
+            var config = CreateInstance<SceneModuleConfigSO>();
+            config.IsRuntimeDefault = true;
+            return config;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
