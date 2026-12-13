@@ -19,8 +19,8 @@
 
 | Sub-Package | Purpose | Package ID | Version |
 |---|---|---|---|
-| **Aesir Architecture** | Progressive MVC architecture (capability composition, Command/Query, PlayerLoop lifecycle, reactive properties) | `cn.runestone.aesir.architecture` | `0.38.1` |
-| **Aesir Modules** | UI framework (single facade + multiple registries, preset and custom integer Canvas layers, panel lifecycle, Canvas-root windows with masks) + event module + audio management + scene management tools + script documentation generator (requires Odin) | `cn.runestone.aesir.modules` | `0.38.1` |
+| **Aesir Architecture** | Progressive MVC architecture (capability composition, Command/Query, PlayerLoop lifecycle, reactive properties, event module) | `cn.runestone.aesir.architecture` | `0.38.1` |
+| **Aesir Modules** | UI framework (single facade + multiple registries, preset and custom integer Canvas layers, panel lifecycle, Canvas-root windows with masks) + audio management + scene management tools + script documentation generator (requires Odin) | `cn.runestone.aesir.modules` | `0.38.1` |
 
 > 📝 **Namespaces**: All sub-packages use `Runestone.*` namespaces (brand: "Runestone" / 符文石).
 
@@ -76,9 +76,13 @@ Direct writes are legal at the Quick tier (great for prototypes); the Standard t
 
 ---
 
+### Event Module (EventModule)
+
+A Script-subscription event system: `AddListener<T>(subscriber, callback)` registers a delegate returning an `AutoRemoveListenerHandle` for precise unbinding, with stable sorting across 4 priority levels and reflection-free direct delegate calls; supports cancellation propagation, subscriber filters, dead-reference cleanup, SO-asset publishing, a public diagnostics API (`AesirEventDiagnostics`), and the facade interface `IEventBus` for replacing the default implementation before first use. The Event Log / Monitor / Tester editor windows were removed; see [`AesirArchitecture/Documentation~/event-module.md`](./Assets/Runestone/AesirArchitecture/Documentation~/event-module.md) for details.
+
 ## 🧱 Aesir Modules (RAM) — Functional Module Package
 
-**RAM is the functional module collection built on top of Architecture**, currently providing a UI framework, an event module, an audio module, a scene module, and a script documentation generator (requires Odin).
+**RAM is the functional module collection built on top of Architecture**, currently providing a UI framework, an audio module, a scene module, a save module, and a script documentation generator (requires Odin).
 
 ### UI Framework
 
@@ -90,10 +94,6 @@ Direct writes are legal at the Quick tier (great for prototypes); the Standard t
 - **Prewarming** — `Prewarm<T>()` pre-instantiates frame by frame; `PrewarmAll()` spreads out first-open instantiation cost
 - **Binder component binding (Odin optional)** — `BinderAssistant` / `BinderTag` auto-bind UI elements to panel scripts
 - **Input System adaptation** — A separate assembly automatically swaps in `InputSystemUIInputModule` when the Input System is enabled
-
-### Event Module
-
-A Script-subscription event system: `AddListener<T>(subscriber, callback)` registers a delegate returning an `AutoRemoveListenerHandle` for precise unbinding, with stable sorting across 4 priority levels and reflection-free direct delegate calls; supports cancellation propagation, subscriber filters, dead-reference cleanup, SO-asset publishing, a public diagnostics API (`AesirEventDiagnostics`) and three debug windows. The `[AesirListener]` attribute reflection subscription has been removed (see RAM `Documentation~/event-module.md` for why).
 
 ### Scene Module & Editor Tools
 
@@ -247,7 +247,7 @@ Full guide: [`Assets/Runestone/AesirModules/README_EN.md`](./Assets/Runestone/Ae
 |---|---|
 | Architecture tutorial (中文 / English) | Each package's `README.md` / `README_EN.md` |
 | AI skill pack (installable into Tuanjie Cowork / Codely CLI: 11 skills — router / 5 architecture / boot-scene / UI·Events·Audio·Scene — plus 2 hands-on templates) | [`.codely-cli/extensions/AesirFrameworkGame/`](./.codely-cli/extensions/AesirFrameworkGame/) (download & install: [`TuanjieCowork~/README.md`](./Assets/Runestone/AesirArchitecture/TuanjieCowork~/README.md)) |
-| Event module detailed manual | [`AesirModules/Documentation~/event-module.md`](./Assets/Runestone/AesirModules/Documentation~/event-module.md) |
+| Event module detailed manual | [`AesirArchitecture/Documentation~/event-module.md`](./Assets/Runestone/AesirArchitecture/Documentation~/event-module.md) |
 | Changelogs (repo-level aggregate / per-package) | Root [`CHANGELOG.md`](./CHANGELOG.md) and each package's `CHANGELOG.md` |
 
 > Usage docs live only under `Documentation~/` (`~`-suffixed folders are invisible to the AssetDatabase, never ship in the unitypackage and never enter player builds) — unitypackage users should read the documentation site or clone the repository; the English guide sits at the package root as `README_EN.md`.

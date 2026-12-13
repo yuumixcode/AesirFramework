@@ -10,7 +10,6 @@ namespace Runestone.AesirModules
         public const string SceneModuleTag = "[SceneModule]";
         public const string ObjectBinderTag = "[ObjectBinder]";
         public const string AesirModulesTag = "[AesirModules]";
-        public const string EventModuleTag = "[EventModule]";
         public const string AudioModuleTag = "[AudioModule]";
         public const string SaveModuleTag = "[SaveModule]";
 

@@ -35,6 +35,7 @@ MVC / MVP 分层。框架以 **MVC 为主要模式**，`IController` 是推荐�
 - **查询模式** — `IQuery<TResult>` 负责读操作，返回结果，无副作用
 - **ObservableValue 响应式属性** — 快捷档 Model 直接暴露可写 `ObservableValue<T>`（表现层直改值）；标准档起收窄为
   `IReadOnlyObservableValue<out T>` 只读接口 + 写方法；严格档再做接口注册 + Command 写入
+- **事件模块（EventModule）** — Script 订阅 + 自动移除句柄、4 档优先级稳定分发、订阅者过滤器精确投递、取消传播、`AesirEventArgsSO` 资产化、公开诊断 API `AesirEventDiagnostics`；门面级接口 `IEventBus` 可在首次使用前替换默认实现。详见[事件模块](#事件模块eventmodule)
 - **可观察集合（ObservableCollections 轻量内置子集）** — 三种高频集合（List / Dictionary / HashSet）+ 单轨变更通知
   `AddListener`（无变更不通知、批量逐项、Sort / Reverse / Clear 走 Reset、Move 单事件）+ 监听句柄可绑定 Unity
   生命周期自动移除 + Odin 内联调试面板。队列等其他集合形态与重度能力（同步视图 / R3 / 环形缓冲 / XAML
@@ -263,7 +264,7 @@ this.ExecuteCommand<AddScoreCommand>();
 > 微交互）参考开源项目 [HinataYoki/YokiFrame](https://github.com/HinataYoki/YokiFrame)（MIT，学习致谢）。仅借鉴组织方式，配色保持
 > Unity 编辑器原生主题（未采用其深蓝品牌色），UI 与实现均为本框架自有，非移植或复刻。
 
-包内提供 11 个可导入示例（Package Manager → Aesir Architecture → Samples）。计数器系列按**三档渐进**组织，MVC 与
+包内提供 16 个可导入示例（Package Manager → Aesir Architecture → Samples）。计数器系列按**三档渐进**组织，MVC 与
 MVP 各三档逐课对照——每档 Model 暴露面一致，唯一差异是刷新路径（MVC：View 自订阅 Model；MVP：View 被动、Presenter
 推送）。
 
@@ -293,6 +294,7 @@ MVP 各三档逐课对照——每档 Model 暴露面一致，唯一差异是刷
 |-----------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------|
 | `ObservableValue`           | 自定义 Drawer 演示：简单类型与复合可序列化类型在 Inspector 中的绘制效果                                                                                                                                                                                                                                                                                                                                                             | Odin Inspector |
 | `ObservableCollections`     | 可观察集合用法：单轨变更通知，经 ContextMenu 触发增删改查与集合运算                                                                                                                                                                                                                                                                                                                                                                 | 无             |
+| `Events`（5 个示例）        | 事件模块：KeyPress 基本订阅、Filters 精确投递、SOAsset 资产化 + UnityEvent 桥接、Cancellation 取消传播、Diagnostics 公开诊断 API 自建 HUD | 无             |
 | `MiniEvent`                 | 无参 / 单参事件用法；多参数推荐封装结构体形成单参事件                                                                                                                                                                                                                                                                                                                                                                               | 无             |
 | `AesirTimer`                | 计时器用法：六种形态 `Countdown` 延时与冷却、`NextFrame`、`Every` 有限 / 无限重复、`Stopwatch` 秒表、`Interval` 区间、`Frequency` 频率，以及 `Pause` / `Resume` / `Restart` / `Cancel`；面板只读 `Remaining` / `Progress` / `RemainingExecutions` 画进度条（无驱动代码），另含一个不继承 MonoBehaviour 的纯 C# 冷却模型；动作在自定义 Inspector 里点按钮触发（`ContextMenu` 走同一批方法），运行时面板与 Inspector 共用同一份行数据 | 无             |
 | `RuntimeInitializeLoadType` | 五个初始化时机（SubsystemRegistration / AfterAssembliesLoaded / BeforeSplashScreen / BeforeSceneLoad / AfterSceneLoad）的触发顺序演示；配置窗口不进菜单，从 `Tools → Aesir → Getting Started` 中该示例卡片右侧的「初始化时机设置」按钮打开                                                                                                                                                                                          | 无             |
@@ -371,6 +373,20 @@ Replace 表达（旧值在 OldItem）；`Move` 为单次 Move 事件。
 **可与上游共存**：程序集、UPM 包名与命名空间三层完全隔离，同一项目可同时安装两库（程序集 `ObservableCollections`
 vs `Runestone.AesirArchitecture`）；同一源文件同时 `using` 两个命名空间并裸引用同名类型（三种集合与相关接口）时会产生
 CS0104，用命名空间别名或完全限定名解决。详见 `Documentation~/observable-collections.md` 的「与上游共存」。
+
+## 事件模块（EventModule） {#事件模块eventmodule}
+
+基于 Script 订阅的事件系统，位于 `Runtime/Modules/Event/`，命名空间 `Runestone.AesirArchitecture`：
+
+- `AddListener<T>` 注册委托并返回 `AutoRemoveListenerHandle`，`Dispose` / using 精确退订；支持 4 档优先级稳定排序。
+- 分发基于注册表快照迭代，支持跨实例重入；同一参数实例的重入发布被拒绝（fail-fast）。
+- `AesirEventArgs.WithFilter` 链式声明订阅者过滤器；`Cancel` 中止 High/Medium 档传播，`First` / `Last` 档不受影响。
+- `AesirEventArgsSO` + `UnityEventOnAesirEvent` 支持 Inspector 资产化与零代码桥接。
+- 公开诊断门面 `AesirEventDiagnostics` 提供订阅树与链路快照；无内置调试窗口，可据此自建 HUD。
+- 门面级接口 `IEventBus`：`EventModule.Service` 返回当前实现，`EventModule.SetService` 仅允许在首次使用前替换；
+  `InvokeEvent` 在模块缺席时抛异常，不再静默丢弃。
+
+完整文档见 [Documentation~/event-module.md](./Documentation~/event-module.md)。
 
 ## 架构总览
 

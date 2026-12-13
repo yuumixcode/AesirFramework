@@ -34,6 +34,30 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### [architecture] Aesir Architecture
+
+**Added（Issue #7，破坏性）**
+
+- 事件模块完整迁入 RAA：事件总线 / 参数 / 过滤器 / 取消传播 / 诊断 API / SO 资产化 / `UnityEventOnAesirEvent`，命名空间改为 `Runestone.AesirArchitecture`；编辑器保留 `SubclassSelectorDrawer` / `AesirEventArgsSOEditor`；5 个示例、测试与 `Documentation~/event-module.md` 一并迁入。
+- 新增门面级事件总线接口 `IEventBus` + `EventModule.Service` / `SetService`（替换仅限首次使用前）。
+- `AesirArchitecture.GetOrAddChild<T>` 同构实现，事件模块宿主改挂 RAA。
+
+**Changed / Removed（破坏性）**
+
+- `EventModule.InvokeEvent` 在模块缺席时由静默 `return` 改为抛 `InvalidOperationException`。
+- 事件日志 / 订阅监视 / 手动触发三个编辑器窗口及其 Odin 变体（7 文件）整体删除；`AesirEventDiagnostics` 诊断 API 保留。
+
+### [modules] Aesir Modules
+
+**Added**
+
+- 新增 `IAudioService` / `ISaveService` / `ISceneService` / `IUIService` 门面级服务接口，每模块 `Service` / `SetService` 单一替换入口（替换仅限首次使用前，之后抛异常）；既有静态 API 保留为薄壳。
+- `SaveConfigSO` / `SceneModuleConfigSO` / `UIModuleConfigSO` 新增 `IsRuntimeDefault`，显式标记「Resources → 内存默认」回退。
+
+**Removed（破坏性）**
+
+- 事件模块迁出 RAM，RAM 主程序集不再声明事件类型；5 个事件示例条目移出 `package.json.samples[]`。迁移需补 `using Runestone.AesirArchitecture;` 并重建既有 `AesirEventArgsSO` 资产。
+
 ## [0.38.1] - 2026-12-08
 
 ### [modules] Aesir Modules

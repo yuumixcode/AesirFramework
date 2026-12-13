@@ -9,7 +9,7 @@ description: "Runestone.AesirArchitecture 系列命名空间的 Scripting API �
 
 ## Runestone.AesirArchitecture
 
-命名空间 `Runestone.AesirArchitecture` · 程序集 `Runestone.AesirArchitecture` · 共 90 个类型。
+命名空间 `Runestone.AesirArchitecture` · 程序集 `Runestone.AesirArchitecture` · 共 107 个类型。
 
 ### 类
 
@@ -26,14 +26,21 @@ description: "Runestone.AesirArchitecture 系列命名空间的 Scripting API �
 | [`AbstractTimer`](<Runestone/AesirArchitecture/AbstractTimer.md>) | 计时器抽象基类：承载框架级调度引擎（注册表、PlayerLoop 注入、两阶段结算与累计统计） 与所有计时器共有的状态、查询、生命周期控制；具体计时形态由子类经 Advance… |
 | [`AesirArchitecture`](<Runestone/AesirArchitecture/AesirArchitecture.md>) | Aesir Architecture 接入 MonoBehaviour 生命周期的持久化物体对象。 |
 | [`AesirArchitectureDebug`](<Runestone/AesirArchitecture/AesirArchitectureDebug.md>) | AesirArchitecture 内部日志工具。 所有架构模块的日志输出应走此工具，以醒目的颜色和 [AesirArchitecture] 标识区分来源。 Log/Warni… |
+| [`AesirEventArgs`](<Runestone/AesirArchitecture/AesirEventArgs.md>) | 事件参数基类。所有自定义事件参数继承此类，作为事件数据载体在 EventModule 中传递。 注意：AesirEventArgs 本身不持有监听者，仅作为参数实例。 订阅管理… |
+| [`AesirEventArgsSO`](<Runestone/AesirArchitecture/AesirEventArgsSO.md>) | AesirEventArgs 的 ScriptableObject 包装，让事件可保存为 .asset 资源， 在 Inspector 中配置载荷并由非程序员触发。 通过 Pr… |
+| [`AesirEventDiagnostics`](<Runestone/AesirArchitecture/AesirEventDiagnostics.md>) | 事件模块诊断门面：对外暴露运行时订阅状态查询与事件链路推送，全部为公开 API。 设计定位：数据层与视图层解耦的唯一契约。本类只依赖运行时类型，不引用任何编辑器或 Odin 代… |
+| [`AesirEventUtility`](<Runestone/AesirArchitecture/AesirEventUtility.md>) | 事件模块静态工具方法：Unity null 检测与 GameObject 解析， 供订阅者过滤器与诊断门面解析发布者/订阅者。 |
 | [`AesirMonoBehaviour`](<Runestone/AesirArchitecture/AesirMonoBehaviour.md>) | RAA 架构标准 MonoBehaviour 基类，根据运行环境自动选择序列化方式。 |
 | [`AesirPlayerLoop`](<Runestone/AesirArchitecture/AesirPlayerLoop.md>) | 基于 PlayerLoop 的生命周期钩子系统，无需 MonoBehaviour 即可接入游戏级帧回调。 通过 Register 注册回调，order 越小越先执行；系统自动在… |
 | [`AesirScriptableObject`](<Runestone/AesirArchitecture/AesirScriptableObject.md>) | RAA 架构标准 ScriptableObject 基类，根据运行环境自动选择序列化方式。 |
 | [`AesirTimer`](<Runestone/AesirArchitecture/AesirTimer.md>) | 计时器门面：以静态工厂方法创建各类计时器，并把调度引擎的测试 / 调试入口委托给 AbstractTimer。具体形态由 AbstractTimer 的子类实现，本类只负责"选… |
 | [`AesirView<T>`](<Runestone/AesirArchitecture/AesirView-of-T.md>) | View 基类。通过泛型上下文获取模块访问能力，仅具备只读权限，AesirView 自动支持 Odin Inspector 序列化。 |
 | [`AesirViewController<T>`](<Runestone/AesirArchitecture/AesirViewController-of-T.md>) | View + Controller 双角色基类。通过泛型上下文获取模块访问能力，自动支持 Odin Inspector 序列化。 |
+| [`BindingInfo`](<Runestone/AesirArchitecture/BindingInfo.md>) | 绑定信息基类：Script 订阅的公共部分（订阅者、优先级、事件类型与诊断成员名）。 internal 实现细节：订阅/退订必须经 EventModule 公开 API 走同一… |
 | [`CapabilityExtensions`](<Runestone/AesirArchitecture/CapabilityExtensions.md>) | 能力扩展方法集合 |
 | [`CountdownTimer`](<Runestone/AesirArchitecture/CountdownTimer.md>) | 倒计时：从给定时长倒数到零，到期回调一次后结束。对应工厂 Countdown。 |
+| [`EventModule`](<Runestone/AesirArchitecture/EventModule.md>) | 事件模块（MonoBehaviour 单例）。 通过 AddListener{TEventArgs}(object, Action{TEventArgs}) 建立 Script… |
+| [`ExcludeSubclassSelectorAttribute`](<Runestone/AesirArchitecture/ExcludeSubclassSelectorAttribute.md>) | 排除特性。标记不想出现在 SubclassSelectorAttribute 下拉中的类型 （如抽象中间层、仅供程序内部使用的事件参数）。 |
 | [`FrequencyTimer`](<Runestone/AesirArchitecture/FrequencyTimer.md>) | 频率计时器：每秒触发固定次数（如每秒 5 次），用于以"频率"而非"间隔秒数"表达的节奏。 |
 | [`GenericLocator<T>`](<Runestone/AesirArchitecture/GenericLocator-of-T.md>) | 泛型对象定位器。按类型注册、查询与获取以 T 为基类的对象实例。 |
 | [`InternalContextAttribute`](<Runestone/AesirArchitecture/InternalContextAttribute.md>) | 标记一个 AbstractContext{T} 派生类为框架内部 Context（示例 / 测试等非用户工作流用途）。 被标记的 Context 不会出现在用户工作流的 Con… |
@@ -57,7 +64,10 @@ description: "Runestone.AesirArchitecture 系列命名空间的 Scripting API �
 | [`RemoveListenerTrigger`](<Runestone/AesirArchitecture/RemoveListenerTrigger.md>) | 自动移除监听调用器基类。维护监听句柄列表，子类在特定生命周期事件中调用 RemoveAllListeners 批量移除。 |
 | [`RepeatingTimer`](<Runestone/AesirArchitecture/RepeatingTimer.md>) | 按固定间隔重复触发的计时器：每走满一个间隔回调一次，可限次或无限。对应工厂 Every。 |
 | [`ResetStaticsAssistant`](<Runestone/AesirArchitecture/ResetStaticsAssistant.md>) | 静态变量重置助手（仅泛型类使用）。用于运行时阶段自动重置泛型类中的静态变量，兼容 Disable Domain Reload。 关闭 Domain Reload 时静态回调列表… |
+| [`ScriptBindingInfo<TEventArgs>`](<Runestone/AesirArchitecture/ScriptBindingInfo-of-TEventArgs.md>) | Script 订阅绑定。持有 Action{T} 委托，注册后直接调用—— 无反射、无表达式树、无参数数组，分发热路径只是一次虚调用加一次委托调用。 |
 | [`StopwatchTimer`](<Runestone/AesirArchitecture/StopwatchTimer.md>) | 秒表：从零开始正计时，用于测量一段时长；不会自动结束，需持有引用读 Elapsed 或自行取消。 |
+| [`SubclassSelectorAttribute`](<Runestone/AesirArchitecture/SubclassSelectorAttribute.md>) | 标记 [SerializeReference] 字段在 Inspector 中使用子类下拉选择器。 点击下拉按钮弹出字段声明类型的全部可选子类（按命名空间分组）， 选择后自动创… |
+| [`UnityEventOnAesirEvent`](<Runestone/AesirArchitecture/UnityEventOnAesirEvent.md>) | UnityEvent 桥接组件。监听指定类型的 AesirEventArgs， 事件触发时调用 Inspector 中配置的 UnityEvent 回调， 供非程序员在 Ins… |
 
 </div>
 
@@ -67,9 +77,12 @@ description: "Runestone.AesirArchitecture 系列命名空间的 Scripting API �
 
 | 名称 | 描述 |
 | :--- | :--- |
+| [`AesirEventSubscriptionSnapshot`](<Runestone/AesirArchitecture/AesirEventSubscriptionSnapshot.md>) | 单个事件类型的订阅汇总快照（供监视面板展示"某事件有多少订阅者"）。 |
+| [`AesirEventTraceSnapshot`](<Runestone/AesirArchitecture/AesirEventTraceSnapshot.md>) | 事件链路快照。诊断门面 AesirEventDiagnostics 推送与查询的最小不可变数据单元。 用 struct 存于固定容量环形缓冲，记录路径无托管分配；字段刻意保持精… |
 | [`AesirPlayerLoop.AesirScriptRunAfterUpdate`](<Runestone/AesirArchitecture/AesirPlayerLoop.AesirScriptRunAfterUpdate.md>) | PlayerLoop 子系统 type 标识，在 PostLateUpdate 之后执行 |
 | [`AesirPlayerLoop.AesirScriptRunBeforeUpdate`](<Runestone/AesirArchitecture/AesirPlayerLoop.AesirScriptRunBeforeUpdate.md>) | PlayerLoop 子系统 type 标识，在 Update 之前执行 |
 | [`AesirPlayerLoop.HookEntry`](<Runestone/AesirArchitecture/AesirPlayerLoop.HookEntry.md>) | 回调条目，记录单个生命周期回调及其排序信息 |
+| [`AesirSubscriberSnapshot`](<Runestone/AesirArchitecture/AesirSubscriberSnapshot.md>) | 单条订阅绑定快照（供监视面板展开订阅者列表）。 |
 | [`AutoRemoveListenerHandle`](<Runestone/AesirArchitecture/AutoRemoveListenerHandle.md>) | 自动移除监听句柄。包装注销回调。 |
 | [`CollectionChangedEventArgs<T>`](<Runestone/AesirArchitecture/CollectionChangedEventArgs-of-T.md>) | 集合变更事件参数。每次变更携带单个变更项；批量操作（AddRange / RemoveRange 等）由集合逐项触发事件。 |
 | [`MonoLifecycleProxy.ListenerEntry`](<Runestone/AesirArchitecture/MonoLifecycleProxy.ListenerEntry.md>) | 监听条目，记录单个回调及其排序信息 |
@@ -105,6 +118,7 @@ description: "Runestone.AesirArchitecture 系列命名空间的 Scripting API �
 | [`ICustomOnApplicationPause`](<Runestone/AesirArchitecture/ICustomOnApplicationPause.md>) | 自定义 OnApplicationPause 生命周期。对应 OnApplicationPause。 |
 | [`ICustomOnApplicationQuit`](<Runestone/AesirArchitecture/ICustomOnApplicationQuit.md>) | 自定义 OnApplicationQuit 生命周期。对应 OnApplicationQuit。 |
 | [`ICustomUpdate`](<Runestone/AesirArchitecture/ICustomUpdate.md>) | 自定义 Update 生命周期。对应 Update。 |
+| [`IEventBus`](<Runestone/AesirArchitecture/IEventBus.md>) | 事件模块门面级服务接口。默认实现由 EventModule 承载，首次使用前可经 SetService 替换。 |
 | [`IGenericLocator<T>`](<Runestone/AesirArchitecture/IGenericLocator-of-T.md>) | 泛型定位器接口。提供按类型注册、查询与获取对象实例的契约。 |
 | [`IModel`](<Runestone/AesirArchitecture/IModel.md>) | 数据层接口。持有状态（通常使用 ObservableValue{T}）。 能力：GetModel, Initialize, Dispose |
 | [`IObservableCollection<T>`](<Runestone/AesirArchitecture/IObservableCollection-of-T.md>) | 可观察集合契约：单一变更事件的订阅与退订。 |
@@ -120,6 +134,7 @@ description: "Runestone.AesirArchitecture 系列命名空间的 Scripting API �
 | [`IReadOnlyObservableList<T>`](<Runestone/AesirArchitecture/IReadOnlyObservableList-of-T.md>) | 只读可观察列表接口。 View 层通过此接口枚举元素并订阅变更，不能修改集合。 |
 | [`IReadOnlyObservableValue<T>`](<Runestone/AesirArchitecture/IReadOnlyObservableValue-of-T.md>) | 只读可观察属性接口。 View 层通过此接口添加监听，不能修改值。 |
 | [`IService`](<Runestone/AesirArchitecture/IService.md>) | 服务层接口。万能协调层，封装跨模块业务逻辑，协调模块间交互与通信。 Service 能读写 Model、调用其他 Service，完成跨模块协调。 不包含 ICanExecut… |
+| [`ISubscriberFilter`](<Runestone/AesirArchitecture/ISubscriberFilter.md>) | 订阅者过滤器策略接口。发布者通过 WithFilter 声明过滤器， EventModule 分发时对每个订阅者逐个检查，全部过滤器通过才投递。 约定：过滤器无法解析对象（如发… |
 | [`IView`](<Runestone/AesirArchitecture/IView.md>) | 泛型表现层接口。绑定指定上下文类型，实现者自动获得 Context 绑定。 |
 | [`IView<T>`](<Runestone/AesirArchitecture/IView-of-T.md>) | 泛型表现层接口。绑定指定上下文类型，实现者自动获得 Context 绑定。 |
 
@@ -131,15 +146,17 @@ description: "Runestone.AesirArchitecture 系列命名空间的 Scripting API �
 
 | 名称 | 描述 |
 | :--- | :--- |
+| [`AesirEventTraceKind`](<Runestone/AesirArchitecture/AesirEventTraceKind.md>) | 事件链路快照的种类。 |
 | [`AesirLifecyclePhase`](<Runestone/AesirArchitecture/AesirLifecyclePhase.md>) | 游戏级生命周期阶段，对应 PlayerLoop 子系统插入点 |
 | [`AesirTimerState`](<Runestone/AesirArchitecture/AesirTimerState.md>) | 计时器的可观察状态，供编辑器调试窗口与检视面板分类展示。 |
 | [`MonoLifecycleEvent`](<Runestone/AesirArchitecture/MonoLifecycleEvent.md>) | Mono 生命周期事件类型，涵盖 Unity 原生生命周期回调和自定义 PlayerLoop 阶段。 |
+| [`SubscriberPriority`](<Runestone/AesirArchitecture/SubscriberPriority.md>) | 事件订阅者优先级。4 档排序：First → High → Medium → Last。 Medium 为 Script 订阅（AddListener<T>）默认值；High … |
 
 </div>
 
 ## Runestone.AesirArchitecture.Editor
 
-命名空间 `Runestone.AesirArchitecture.Editor` · 程序集 `Runestone.AesirArchitecture.Editor`、`Runestone.AesirArchitecture.Editor.OdinInspector` · 共 66 个类型。
+命名空间 `Runestone.AesirArchitecture.Editor` · 程序集 `Runestone.AesirArchitecture.Editor`、`Runestone.AesirArchitecture.Editor.OdinInspector` · 共 68 个类型。
 
 ### 类
 
@@ -148,6 +165,7 @@ description: "Runestone.AesirArchitecture 系列命名空间的 Scripting API �
 | 名称 | 描述 |
 | :--- | :--- |
 | [`AesirAssetPaths`](<Runestone/AesirArchitecture/Editor/AesirAssetPaths.md>) | Aesir 本地安装路径定位器 — 解析 Assets 形态安装（复制 / unitypackage 导入）的 Runestone 安装根目录，确保 Runestone 可移动… |
+| [`AesirEventArgsSOEditor`](<Runestone/AesirArchitecture/Editor/AesirEventArgsSOEditor.md>) | AesirEventArgsSO 自定义 Inspector： 运行模式（Play Mode）限定的事件触发按钮 + 事件参数配置字段。 |
 | [`AesirGetStartedService`](<Runestone/AesirArchitecture/Editor/AesirGetStartedService.md>) | Aesir Getting Started 服务 — 两版 Getting Started 窗口（IMGUI 兜底 / Odin 版）共用的无状态数据层： 扫描本机安装的 Ae… |
 | [`AesirGetStartedService.AesirKnownPackage`](<Runestone/AesirArchitecture/Editor/AesirGetStartedService.AesirKnownPackage.md>) | 框架已知包（概览页按此补全「未安装」占位卡片；新增公开包时在此登记）。 |
 | [`AesirGetStartedService.AesirPackageInfo`](<Runestone/AesirArchitecture/Editor/AesirGetStartedService.AesirPackageInfo.md>) | 已安装的 Aesir 包信息（扫描产物）。 |
@@ -206,6 +224,7 @@ description: "Runestone.AesirArchitecture 系列命名空间的 Scripting API �
 | [`ObservableValueDrawer`](<Runestone/AesirArchitecture/Editor/ObservableValueDrawer.md>) | ObservableValue{T} 的 UI Toolkit 属性绘制器（无 Odin 依赖）。 |
 | [`QuickCreateSOMenuItem`](<Runestone/AesirArchitecture/Editor/QuickCreateSOMenuItem.md>) | 右键快捷生成 ScriptableObject 资源文件。 项目同时安装 Aesir Inspector（独立包，写入 AESIR_INSPECTOR 宏）时本类整体不参与编译… |
 | [`ScriptingSymbolEditorUtility`](<Runestone/AesirArchitecture/Editor/ScriptingSymbolEditorUtility.md>) | 脚本宏定义工具，用于管理 PlayerSettings 中的 Scripting Define Symbols。 遍历所有构建目标（排除 Unknown 和 Dedicated… |
+| [`SubclassSelectorDrawer`](<Runestone/AesirArchitecture/Editor/SubclassSelectorDrawer.md>) | SubclassSelectorAttribute 的 UI Toolkit 属性绘制器。 为 [SerializeReference] 字段提供子类下拉选择： 点击按钮弹出字… |
 
 </div>
 

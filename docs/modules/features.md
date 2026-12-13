@@ -42,9 +42,11 @@
 
 独立程序集;启用 Input System 包时自动以 `InputSystemUIInputModule` 替换 UIRoot 的默认输入模块。
 
-## 事件模块
+## 事件模块（已迁入 Aesir Architecture）
 
-Script 订阅事件系统:`AddListener<T>` 注册委托、返回 `AutoRemoveListenerHandle` 精确退订(唯一订阅形态),按 4 档优先级(First / High / Medium / Last)稳定执行(同档按注册顺序;注册期有序插入,分发零排序);分发基于注册表快照迭代,跨实例重入安全(同一参数实例的重入发布被拒绝)。**热路径零反射、零排序、零字符串分配、零装箱**。内置**订阅者过滤器**(精确投递)、**取消传播**、**死引用自动清理**与可选**分发耗时告警**;支持 **SO 资产化**(`AesirEventArgsSO` + `UnityEventOnAesirEvent` 桥接),非程序员可在 Inspector 配置事件;可观测性由公开门面 `AesirEventDiagnostics` + 三个调试窗口提供。详见[事件模块](events.md)。
+> 事件模块的命名空间与程序集已迁入 `Runestone.AesirArchitecture`，本节仅保留特性速览；完整文档见[事件模块](../architecture/events.md)。
+
+Script 订阅事件系统:`AddListener<T>` 注册委托、返回 `AutoRemoveListenerHandle` 精确退订(唯一订阅形态),按 4 档优先级(First / High / Medium / Last)稳定执行(同档按注册顺序;注册期有序插入,分发零排序);分发基于注册表快照迭代,跨实例重入安全(同一参数实例的重入发布被拒绝)。**热路径零反射、零排序、零字符串分配、零装箱**。内置**订阅者过滤器**(精确投递)、**取消传播**、**死引用自动清理**与可选**分发耗时告警**;支持 **SO 资产化**(`AesirEventArgsSO` + `UnityEventOnAesirEvent` 桥接),非程序员可在 Inspector 配置事件;可观测性由公开门面 `AesirEventDiagnostics` 提供（内置调试窗口已移除）。详见[事件模块](../architecture/events.md)。
 
 ```csharp
 // 1. 定义事件参数(数据载体)

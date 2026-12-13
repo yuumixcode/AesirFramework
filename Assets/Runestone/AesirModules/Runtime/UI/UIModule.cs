@@ -39,6 +39,109 @@ namespace Runestone.AesirModules
         internal const string DontDestroyOnLoadFieldName = nameof(dontDestroyOnLoad);
         static UIModule _instance;
 
+        #region 服务替换
+
+        static IUIService _service;
+        static bool _serviceUsed;
+
+        /// <summary>
+        /// 当前 UI 服务实例。未替换时为 Aesir 默认实现（本模块）。
+        /// 访问本属性即视为首次使用，此后 <see cref="SetService" /> 抛异常。
+        /// </summary>
+        public static IUIService Service
+        {
+            get
+            {
+                _serviceUsed = true;
+                return _service ?? DefaultService;
+            }
+        }
+
+        /// <summary>
+        /// 替换 UI 服务实现。<b>只允许在首次使用之前调用</b>，否则抛 <see cref="InvalidOperationException" />。
+        /// 替换后 <see cref="UIModule" /> 的全部公开静态快捷 API 转发到新实现。
+        /// </summary>
+        /// <param name="service">自定义 UI 服务实现（非 null）。</param>
+        public static void SetService(IUIService service)
+        {
+            if (service == null)
+            {
+                throw new ArgumentNullException(nameof(service));
+            }
+
+            if (_serviceUsed || _service != null)
+            {
+                throw new InvalidOperationException(
+                    "UI 服务已使用或已替换，不允许再替换；请改为实现 IUIService 并在首次使用前调用 SetService。");
+            }
+
+            _service = service;
+        }
+
+        static readonly IUIService DefaultService = new DefaultUIService();
+
+        /// <summary>返回自定义服务；读取即标记"已使用"。未替换时为 null。</summary>
+        static IUIService CustomService
+        {
+            get
+            {
+                _serviceUsed = true;
+                return _service;
+            }
+        }
+
+        sealed class DefaultUIService : IUIService
+        {
+            public bool HasInstance => UIModule.HasInstance;
+
+            public int HideAll(params Type[] exceptTypes) => UIModule.HideAll(exceptTypes);
+
+            public void RegisterPrefab<T>(GameObject prefab) where T : MonoBehaviour, IUIPanel =>
+                UIModule.RegisterPrefab<T>(prefab);
+
+            public void RegisterPrefab<T>(T prefab) where T : MonoBehaviour, IUIPanel =>
+                UIModule.RegisterPrefab<T>(prefab);
+
+            public T Show<T>(object payload = null, string path = null) where T : MonoBehaviour, IUIPanel =>
+                UIModule.Show<T>(payload, path);
+
+            public T Show<T>(string path) where T : MonoBehaviour, IUIPanel => UIModule.Show<T>(path);
+
+            public TPanel Show<TPanel, TPayload>(TPayload payload, string path = null)
+                where TPanel : MonoBehaviour, IUIPanel => UIModule.Show<TPanel, TPayload>(payload, path);
+
+            public void Hide<T>() where T : MonoBehaviour, IUIPanel => UIModule.Hide<T>();
+
+            public T Get<T>() where T : MonoBehaviour, IUIPanel => UIModule.Get<T>();
+
+            public bool ContainPrefab<T>() where T : MonoBehaviour, IUIPanel => UIModule.ContainPrefab<T>();
+
+            public bool Prewarm<T>(string path = null) where T : MonoBehaviour, IUIPanel =>
+                UIModule.Prewarm<T>(path);
+
+            public int CloseAll(params Type[] exceptTypes) => UIModule.CloseAll(exceptTypes);
+
+            public T Open<T>(object payload = null, string path = null) where T : MonoBehaviour, IUIWindow =>
+                UIModule.Open<T>(payload, path);
+
+            public T Open<T>(string path) where T : MonoBehaviour, IUIWindow => UIModule.Open<T>(path);
+
+            public void Close<T>() where T : MonoBehaviour, IUIWindow => UIModule.Close<T>();
+
+            public T GetWindow<T>() where T : MonoBehaviour, IUIWindow => UIModule.GetWindow<T>();
+
+            public bool PrewarmWindow<T>(string path = null) where T : MonoBehaviour, IUIWindow =>
+                UIModule.PrewarmWindow<T>(path);
+
+            public void RegisterWindowPrefab<T>(GameObject prefab) where T : MonoBehaviour, IUIWindow =>
+                UIModule.RegisterWindowPrefab<T>(prefab);
+
+            public bool ContainWindowPrefab<T>() where T : MonoBehaviour, IUIWindow =>
+                UIModule.ContainWindowPrefab<T>();
+        }
+
+        #endregion
+
         /// <summary>面板与窗口共用的预制体注册表，键 = 注册时声明的类型。</summary>
         readonly Dictionary<Type, GameObject> _prefabDict = new Dictionary<Type, GameObject>();
 
@@ -83,7 +186,18 @@ namespace Runestone.AesirModules
         public IReadOnlyDictionary<Type, string> PrefabSourcePaths => SnapshotRegistry(_prefabSourcePaths);
 
         /// <summary>是否已存在可用的 UIModule；本查询不会创建模块或宿主。</summary>
-        public static bool HasInstance => TryGetExisting(out _);
+        public static bool HasInstance
+        {
+            get
+            {
+                if (CustomService != null)
+                {
+                    return true;
+                }
+
+                return TryGetExisting(out _);
+            }
+        }
 
         /// <summary>
         /// 全局单例入口。
@@ -93,6 +207,7 @@ namespace Runestone.AesirModules
         {
             get
             {
+                _serviceUsed = true;
                 if (_instance != null)
                 {
                     return _instance;
@@ -146,7 +261,12 @@ namespace Runestone.AesirModules
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        static void ResetStatics() => _instance = null;
+        static void ResetStatics()
+        {
+            _instance = null;
+            _service = null;
+            _serviceUsed = false;
+        }
 
         /// <summary>
         /// 非创建式单例获取：实例不存在时返回 <c>false</c>，<b>不触发懒创建</b>。

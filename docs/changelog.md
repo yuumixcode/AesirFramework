@@ -19,6 +19,13 @@
 
 ## [Unreleased]
 
+**Aesir Architecture / Aesir Modules(破坏性,Issue #7)**
+
+- 事件模块完整迁入 Aesir Architecture:命名空间改为 `Runestone.AesirArchitecture`,新增门面级 `IEventBus` + `Service` / `SetService`(替换仅限首次使用前);`InvokeEvent` 在模块缺席时改为抛异常。
+- 事件日志 / 订阅监视 / 手动触发三个编辑器窗口及 Odin 变体移除;`AesirEventDiagnostics` 诊断 API 保留。
+- RAM 新增 `IAudioService` / `ISaveService` / `ISceneService` / `IUIService` 门面级服务接口,静态 API 保留为薄壳;配置资产新增 `IsRuntimeDefault` 显式标记内存默认回退。
+- 迁移:事件代码补 `using Runestone.AesirArchitecture;`;既有 `AesirEventArgsSO` 资产需重建或人工迁移。
+
 ## [0.38.1] - 2026-12-08
 
 **Aesir Modules**

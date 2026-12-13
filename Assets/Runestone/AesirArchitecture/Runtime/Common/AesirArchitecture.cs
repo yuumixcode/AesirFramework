@@ -101,6 +101,33 @@ namespace Runestone.AesirArchitecture
             return component;
         }
 
+        /// <summary>
+        /// 获取或为宿主物体创建指定名字的子物体并添加组件。
+        /// </summary>
+        /// <remarks>
+        /// 已存在同名子物体但缺少目标组件时就地补齐组件，而不是另建一个同名子物体——
+        /// <see cref="Transform.Find" /> 始终命中<b>最先</b>的同名子物体，若空壳不被认领，
+        /// 每次调用都会再堆一个，使"获取或创建"失去幂等性。
+        /// <para>
+        /// 与 <c>AesirModules.GetOrAddChild&lt;T&gt;</c> 同构：子物体跟随宿主
+        /// （<c>[Aesir Architecture]</c>）的 DDOL 决策，不单独加入 DontDestroyOnLoad。
+        /// </para>
+        /// </remarks>
+        public static T GetOrAddChild<T>() where T : MonoBehaviour
+        {
+            var childName = typeof(T).Name;
+            var child = Instance.transform.Find(childName);
+            if (child != null)
+            {
+                var existing = child.GetComponent<T>();
+                return existing != null ? existing : child.gameObject.AddComponent<T>();
+            }
+
+            var childGo = new GameObject(childName);
+            childGo.transform.SetParent(Instance.transform, false);
+            return childGo.AddComponent<T>();
+        }
+
         // 非泛型类按框架铁律在类内声明 RIOLM 自重置；泛型类须经 ResetStaticsAssistant（泛型类中的 RIOLM 会被 Unity 静默跳过）。
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()

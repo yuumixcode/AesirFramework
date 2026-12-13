@@ -1,0 +1,16 @@
+{
+  "name": "Runestone.AesirArchitecture.Samples.Events.KeyPress",
+  "rootNamespace": "Runestone.AesirArchitecture.Samples.Events.KeyPress",
+  "references": [
+    "Runestone.AesirArchitecture"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

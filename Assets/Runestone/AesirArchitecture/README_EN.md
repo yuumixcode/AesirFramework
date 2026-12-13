@@ -317,7 +317,7 @@ this.ExecuteCommand<AddScoreCommand>();
 > editor theme (its dark-blue branding is not used), and the UI and implementation are this framework's own, not
 > a port or copy.
 
-The package provides 11 importable samples (Package Manager → Aesir Architecture → Samples). The counter
+The package provides 16 importable samples (Package Manager → Aesir Architecture → Samples). The counter
 family follows a **three-tier progressive** layout, with MVC and MVP mirroring each other tier by tier — the
 Model exposure is identical at each tier; the only difference is the refresh path (MVC: Views subscribe to the
 Model; MVP: Views are passive, the Presenter pushes).
@@ -350,6 +350,7 @@ Model; MVP: Views are passive, the Presenter pushes).
 |-----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------|
 | `ObservableValue`           | Custom Drawer demo: how simple and compound serializable types render in the Inspector                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Odin Inspector |
 | `ObservableCollections`     | Observable collections: single-track change notifications, mutations and set operations triggered via ContextMenu                                                                                                                                                                                                                                                                                                                                                                                                                                  | None           |
+| `Events` (5 samples)        | Event module: KeyPress basics, Filters precise delivery, SOAsset + UnityEvent bridge, Cancellation propagation, Diagnostics API self-built HUD | None           |
 | `MiniEvent`                 | Parameterless / single-parameter event usage; multi-parameter payloads are best wrapped in a struct as a single-parameter event                                                                                                                                                                                                                                                                                                                                                                                                                    | None           |
 | `AesirTimer`                | Timer usage: six shapes — `Countdown` delay and cooldown, `NextFrame`, `Every` finite/infinite repeats, `Stopwatch`, `Interval`, `Frequency`, plus `Pause` / `Resume` / `Restart` / `Cancel`; the on-screen panel only reads `Remaining` / `Progress` / `RemainingExecutions` to draw progress bars (no driving code), plus a pure C# cooldown model that is not a MonoBehaviour; actions are triggered by buttons in a custom Inspector (`ContextMenu` calls the same methods), and the runtime panel and the Inspector share one row data source | None           |
 | `RuntimeInitializeLoadType` | Firing-order demo of the five initialization phases (SubsystemRegistration / AfterAssembliesLoaded / BeforeSplashScreen / BeforeSceneLoad / AfterSceneLoad); its settings window is not in the menu — open it from the "初始化时机设置" button on this sample's card in `Tools → Aesir → Getting Started`                                                                                                                                                                                                                                          | None           |
@@ -440,6 +441,19 @@ both libraries can be installed in the same project (assembly `ObservableCollect
 `Runestone.AesirArchitecture`); when a single source file `using`s both namespaces and references a same-named
 type bare (the three collections and related interfaces), CS0104 occurs — resolve with a using alias or full
 qualification. See "Coexisting with upstream" in `Documentation~/observable-collections.md`.
+
+## Event Module (EventModule) {#event-moduleeventmodule}
+
+A Script-subscription event system under `Runtime/Modules/Event/`, namespace `Runestone.AesirArchitecture`:
+
+- `AddListener<T>` registers a delegate and returns an `AutoRemoveListenerHandle`; `Dispose` / `using` unsubscribes precisely. Four priority tiers are kept sorted at registration time.
+- Dispatch iterates a registry snapshot and supports cross-instance reentrancy; re-publishing the same argument instance is rejected (fail-fast).
+- `AesirEventArgs.WithFilter` declares subscriber filters; `Cancel` stops High/Medium propagation while `First` / `Last` still run.
+- `AesirEventArgsSO` + `UnityEventOnAesirEvent` enable Inspector assetization and zero-code bridging.
+- Public diagnostics `AesirEventDiagnostics` exposes subscription and trace snapshots; there are no built-in windows — build your own HUD on the API.
+- Facade interface `IEventBus`: `EventModule.Service` returns the current implementation and `EventModule.SetService` may only replace it before first use; `InvokeEvent` throws when the module is absent instead of silently dropping.
+
+See [Documentation~/event-module.md](./Documentation~/event-module.md) for details.
 
 ## Architecture Overview
 

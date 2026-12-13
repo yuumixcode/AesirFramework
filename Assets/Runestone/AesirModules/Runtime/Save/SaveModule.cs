@@ -57,6 +57,105 @@ namespace Runestone.AesirModules
 
         static SaveModule _instance;
 
+        #region 服务替换
+
+        static ISaveService _service;
+        static bool _serviceUsed;
+
+        /// <summary>
+        /// 当前保存服务实例。未替换时为 Aesir 默认实现（本模块）。
+        /// 访问本属性即视为首次使用，此后 <see cref="SetService" /> 抛异常。
+        /// </summary>
+        public static ISaveService Service
+        {
+            get
+            {
+                _serviceUsed = true;
+                return _service ?? DefaultService;
+            }
+        }
+
+        /// <summary>
+        /// 替换保存服务实现。<b>只允许在首次使用之前调用</b>，否则抛 <see cref="InvalidOperationException" />。
+        /// 替换后 <see cref="SaveModule" /> 的全部公开静态 API 转发到新实现；
+        /// 细粒度扩展接口（<see cref="ISaveStorage" /> 等）仍可通过各自入口作用于默认实现。
+        /// </summary>
+        /// <param name="service">自定义保存服务实现（非 null）。</param>
+        public static void SetService(ISaveService service)
+        {
+            if (service == null)
+            {
+                throw new ArgumentNullException(nameof(service));
+            }
+
+            if (_serviceUsed || _service != null)
+            {
+                throw new InvalidOperationException(
+                    "保存服务已使用或已替换，不允许再替换；请改为实现 ISaveService 并在首次使用前调用 SetService。");
+            }
+
+            _service = service;
+        }
+
+        static readonly ISaveService DefaultService = new DefaultSaveService();
+
+        /// <summary>返回自定义服务；读取即标记"已使用"。未替换时为 null。</summary>
+        static ISaveService CustomService
+        {
+            get
+            {
+                _serviceUsed = true;
+                return _service;
+            }
+        }
+
+        sealed class DefaultSaveService : ISaveService
+        {
+            public SaveResult Save<T>(string key, T data, int dataVersion = 0) =>
+                SaveModule.Save(key, data, dataVersion);
+
+            public LoadResult<T> Load<T>(string key, int currentVersion = 0, ISaveMigrator<T> migrator = null) =>
+                SaveModule.Load(key, currentVersion, migrator);
+
+            public void Delete(string key) => SaveModule.Delete(key);
+
+            public bool Exists(string key) => SaveModule.Exists(key);
+
+            public IReadOnlyList<string> GetKeys() => SaveModule.GetKeys();
+
+            public SaveResult SaveBatch(string batchKey, Action<SaveBatch> configure, int dataVersion = 0) =>
+                SaveModule.SaveBatch(batchKey, configure, dataVersion);
+
+            public LoadResult<SaveBatch> LoadBatch(string batchKey, int currentVersion = 0,
+                ISaveMigrator<SaveBatch> migrator = null) =>
+                SaveModule.LoadBatch(batchKey, currentVersion, migrator);
+
+            public T LoadOrDefault<T>(string key, T defaultValue, int currentVersion = 0,
+                ISaveMigrator<T> migrator = null) =>
+                SaveModule.LoadOrDefault(key, defaultValue, currentVersion, migrator);
+
+            public DateTime? GetTimestamp(string key) => SaveModule.GetTimestamp(key);
+
+            public void RegisterSerializer(ISaveSerializer serializer) =>
+                SaveModule.RegisterSerializer(serializer);
+
+            public void SetStorage(ISaveStorage storage) => SaveModule.SetStorage(storage);
+
+            public void SetManager(ISaveManager manager) => SaveModule.SetManager(manager);
+
+            public void SetTransformChain(params ISaveTransform[] transforms) =>
+                SaveModule.SetTransformChain(transforms);
+
+            public void SetAutoSave(Action saveAction, float intervalSeconds) =>
+                SaveModule.SetAutoSave(saveAction, intervalSeconds);
+
+            public void ClearAutoSave() => SaveModule.ClearAutoSave();
+
+            public void ApplyConfig(SaveConfigSO config) => SaveModule.ApplyConfig(config);
+        }
+
+        #endregion
+
         #region 运行时状态
 
         // 显式非序列化：Odin 环境下基类为 SerializedMonoBehaviour（默认序列化私有字段），
@@ -84,6 +183,7 @@ namespace Runestone.AesirModules
         {
             get
             {
+                _serviceUsed = true;
                 if (_instance != null)
                 {
                     return _instance;
@@ -128,6 +228,8 @@ namespace Runestone.AesirModules
         static void ResetStatics()
         {
             _instance = null;
+            _service = null;
+            _serviceUsed = false;
         }
 
         void Awake()
@@ -223,8 +325,15 @@ namespace Runestone.AesirModules
         /// <param name="data">待保存数据（非 null）。</param>
         /// <param name="dataVersion">数据版本号（写入存档，加载时用于迁移判定）。</param>
         /// <returns>保存结果；IO 等环境失败以结果表达，编程错误抛异常。</returns>
-        public static SaveResult Save<T>(string key, T data, int dataVersion = 0) =>
-            Ready()._manager.Save(key, data, dataVersion);
+        public static SaveResult Save<T>(string key, T data, int dataVersion = 0)
+        {
+            if (CustomService is { } service)
+            {
+                return service.Save(key, data, dataVersion);
+            }
+
+            return Ready()._manager.Save(key, data, dataVersion);
+        }
 
         /// <summary>
         /// 从存档槽加载数据。主存档缺失或损坏时自动回退备份（结果 <c>Source</c> 标明来源）；
@@ -236,13 +345,26 @@ namespace Runestone.AesirModules
         /// <param name="migrator">版本不匹配时的迁移器（可选）。</param>
         /// <returns>加载结果（状态 / 值 / 来源 / 错误描述）。</returns>
         public static LoadResult<T> Load<T>(string key, int currentVersion = 0,
-            ISaveMigrator<T> migrator = null) =>
-            Ready()._manager.Load(key, currentVersion, migrator);
+            ISaveMigrator<T> migrator = null)
+        {
+            if (CustomService is { } service)
+            {
+                return service.Load(key, currentVersion, migrator);
+            }
+
+            return Ready()._manager.Load(key, currentVersion, migrator);
+        }
 
         /// <summary>删除存档（主存档与备份）；键不存在时无副作用。</summary>
         /// <param name="key">存档键。</param>
         public static void Delete(string key)
         {
+            if (CustomService is { } service)
+            {
+                service.Delete(key);
+                return;
+            }
+
             SaveKey.Validate(key);
             Ready()._storage.Delete(key);
         }
@@ -251,12 +373,25 @@ namespace Runestone.AesirModules
         /// <param name="key">存档键。</param>
         public static bool Exists(string key)
         {
+            if (CustomService is { } service)
+            {
+                return service.Exists(key);
+            }
+
             SaveKey.Validate(key);
             return Ready()._storage.Exists(key);
         }
 
         /// <summary>枚举全部已提交存档的键（不含临时文件与备份）。</summary>
-        public static IReadOnlyList<string> GetKeys() => Ready()._storage.GetKeys();
+        public static IReadOnlyList<string> GetKeys()
+        {
+            if (CustomService is { } service)
+            {
+                return service.GetKeys();
+            }
+
+            return Ready()._storage.GetKeys();
+        }
 
         #endregion
 
@@ -272,6 +407,11 @@ namespace Runestone.AesirModules
         /// <param name="dataVersion">批次数据版本号（写入信封，加载时用于迁移判定）。</param>
         public static SaveResult SaveBatch(string batchKey, Action<SaveBatch> configure, int dataVersion = 0)
         {
+            if (CustomService is { } service)
+            {
+                return service.SaveBatch(batchKey, configure, dataVersion);
+            }
+
             if (configure == null)
             {
                 throw new ArgumentNullException(nameof(configure));
@@ -295,6 +435,11 @@ namespace Runestone.AesirModules
         public static LoadResult<SaveBatch> LoadBatch(string batchKey, int currentVersion = 0,
             ISaveMigrator<SaveBatch> migrator = null)
         {
+            if (CustomService is { } service)
+            {
+                return service.LoadBatch(batchKey, currentVersion, migrator);
+            }
+
             SaveKey.Validate(batchKey);
             var m = Ready();
             var result = m._manager.Load<SaveBatch>(batchKey, currentVersion, migrator);
@@ -319,6 +464,11 @@ namespace Runestone.AesirModules
         public static T LoadOrDefault<T>(string key, T defaultValue, int currentVersion = 0,
             ISaveMigrator<T> migrator = null)
         {
+            if (CustomService is { } service)
+            {
+                return service.LoadOrDefault(key, defaultValue, currentVersion, migrator);
+            }
+
             var result = Load<T>(key, currentVersion, migrator);
             return result.Status == LoadStatus.Success ? result.Value : defaultValue;
         }
@@ -330,6 +480,11 @@ namespace Runestone.AesirModules
         /// <param name="key">存档键。</param>
         public static DateTime? GetTimestamp(string key)
         {
+            if (CustomService is { } service)
+            {
+                return service.GetTimestamp(key);
+            }
+
             SaveKey.Validate(key);
             if (!TryGetExisting(out var m))
             {
@@ -355,6 +510,12 @@ namespace Runestone.AesirModules
         /// <param name="serializer">序列化器实现（Id 非空）。</param>
         public static void RegisterSerializer(ISaveSerializer serializer)
         {
+            if (CustomService is { } service)
+            {
+                service.RegisterSerializer(serializer);
+                return;
+            }
+
             if (serializer == null)
             {
                 throw new ArgumentNullException(nameof(serializer));
@@ -375,6 +536,12 @@ namespace Runestone.AesirModules
         /// <param name="storage">存储实现。</param>
         public static void SetStorage(ISaveStorage storage)
         {
+            if (CustomService is { } service)
+            {
+                service.SetStorage(storage);
+                return;
+            }
+
             if (storage == null)
             {
                 throw new ArgumentNullException(nameof(storage));
@@ -392,6 +559,12 @@ namespace Runestone.AesirModules
         /// <param name="manager">管理器实现。</param>
         public static void SetManager(ISaveManager manager)
         {
+            if (CustomService is { } service)
+            {
+                service.SetManager(manager);
+                return;
+            }
+
             if (manager == null)
             {
                 throw new ArgumentNullException(nameof(manager));
@@ -408,6 +581,12 @@ namespace Runestone.AesirModules
         /// <param name="transforms">变换实现（各 Id 非空）。</param>
         public static void SetTransformChain(params ISaveTransform[] transforms)
         {
+            if (CustomService is { } service)
+            {
+                service.SetTransformChain(transforms);
+                return;
+            }
+
             var m = Ready();
             m._transforms.Clear();
             if (transforms == null)
@@ -444,6 +623,12 @@ namespace Runestone.AesirModules
         /// <param name="intervalSeconds">周期间隔（秒，须大于 0）。</param>
         public static void SetAutoSave(Action saveAction, float intervalSeconds)
         {
+            if (CustomService is { } service)
+            {
+                service.SetAutoSave(saveAction, intervalSeconds);
+                return;
+            }
+
             if (saveAction == null)
             {
                 throw new ArgumentNullException(nameof(saveAction));
@@ -463,6 +648,12 @@ namespace Runestone.AesirModules
         /// <summary>清除自动保存（周期计时与切后台 / 退出回调）；无注册时无副作用，不创建模块实例。</summary>
         public static void ClearAutoSave()
         {
+            if (CustomService is { } service)
+            {
+                service.ClearAutoSave();
+                return;
+            }
+
             if (TryGetExisting(out var m))
             {
                 m.ClearAutoSaveInternal();
@@ -490,6 +681,12 @@ namespace Runestone.AesirModules
         /// <param name="config">新配置资产（可为 null）。</param>
         public static void ApplyConfig(SaveConfigSO config)
         {
+            if (CustomService is { } service)
+            {
+                service.ApplyConfig(config);
+                return;
+            }
+
             var m = Ready();
             m.config = config;
             m._activeConfig = config != null ? config : SaveConfigSO.Instance;
