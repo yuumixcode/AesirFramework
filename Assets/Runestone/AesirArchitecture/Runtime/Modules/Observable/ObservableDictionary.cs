@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace Runestone.AesirArchitecture
 {
@@ -21,7 +20,8 @@ namespace Runestone.AesirArchitecture
     /// 回调中读到的是变更后状态。字典无索引概念，载荷索引固定 -1。反序列化填充不触发任何事件。
     /// </para>
     /// <para>
-    /// foreach 具体类型走结构体枚举器零分配；经接口 / <see cref="IEnumerable{T}" /> 遍历会装箱一次枚举器（与 BCL <see cref="Dictionary{TKey, TValue}" /> 一致）。
+    /// foreach 具体类型走结构体枚举器零分配；经接口 / <see cref="IEnumerable{T}" /> 遍历会装箱一次枚举器（与 BCL
+    /// <see cref="Dictionary{TKey, TValue}" /> 一致）。
     /// </para>
     /// </remarks>
     [Serializable]
@@ -30,7 +30,6 @@ namespace Runestone.AesirArchitecture
         readonly MiniEvent<CollectionChangedEventArgs<KeyValuePair<TKey, TValue>>> _changedEvent =
             new MiniEvent<CollectionChangedEventArgs<KeyValuePair<TKey, TValue>>>();
 
-        [SerializeField]
         Dictionary<TKey, TValue> dictionary = new Dictionary<TKey, TValue>();
 
         public ObservableDictionary() { }

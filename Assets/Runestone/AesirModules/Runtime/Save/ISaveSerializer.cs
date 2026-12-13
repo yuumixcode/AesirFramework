@@ -5,15 +5,15 @@ namespace Runestone.AesirModules
     /// <see cref="SaveModule.RegisterSerializer" /> 注册即可接入自定义序列化格式。
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// <b>契约：</b>实现必须保证 <c>Deserialize&lt;T&gt;(Serialize&lt;T&gt;(value))</c> 与 <c>value</c> 逐字段相等
-    /// （往返一致）；序列化输出是纯字节，不得依赖 Unity 主线程或场景状态（以便未来后台线程复用）。
-    /// </para>
-    /// <para>
-    /// <see cref="Id" /> 是序列化器的稳定标识，会写入每份存档的信封头；加载按存档记录的 Id 查注册表还原，
-    /// 因此 Id 一经发布不得更改（改名等于旧档不可读）。内置 Id：<c>"unity-json"</c>（默认）、
-    /// <c>"odin"</c>（ODIN_INSPECTOR 可用时）、<c>"newtonsoft"</c>（安装 com.unity.nuget.newtonsoft-json 时）。
-    /// </para>
+    ///     <para>
+    ///     <b>契约：</b>实现必须保证 <c>Deserialize&lt;T&gt;(Serialize&lt;T&gt;(value))</c> 与 <c>value</c> 逐字段相等
+    ///     （往返一致）；序列化输出是纯字节，不得依赖 Unity 主线程或场景状态（以便未来后台线程复用）。
+    ///     </para>
+    ///     <para>
+    ///     <see cref="Id" /> 是序列化器的稳定标识，会写入每份存档的信封头；加载按存档记录的 Id 查注册表还原，
+    ///     因此 Id 一经发布不得更改（改名等于旧档不可读）。内置 Id：<c>"unity-json"</c>（默认）、
+    ///     <c>"odin"</c>（ODIN_INSPECTOR 可用时）、<c>"newtonsoft"</c>（安装 com.unity.nuget.newtonsoft-json 时）。
+    ///     </para>
     /// </remarks>
     public interface ISaveSerializer
     {

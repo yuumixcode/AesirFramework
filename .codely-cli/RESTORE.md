@@ -11,9 +11,9 @@
 | `settings.json` | 4K | 项目级 MCP 服务配置（TJGenerators / AssetStore） |
 | `memory.md` + `memory/` | 424K | 项目记忆、归档、辅助脚本 |
 | `skills/` | ~300K | 项目级 Skill（version-sync / code-review-unity / sync-samples / unity-*） |
-| `extensions/AesirFrameworkGame/` | 204K | **自研扩展，全量入库**：架构口径、六档分级、模块用法、实战模板 |
+| `extensions/RunestoneGameStudio/` | 约 240K | **自研扩展，全量入库**：架构口径、六档分级、模块用法、Odin 指南、实战模板 |
 
-`AesirFrameworkGame` 是仓库自有资产（内容与 `TuanjieCowork/Skills` 同源），涉及「架构怎么做」与「让 AI 怎么用好这个框架」，必须全量版本化，不能靠重装获取。
+`RunestoneGameStudio`（符文石游戏工作室）是仓库自有资产，涉及「架构怎么做」「Odin 怎么用」与「让 AI 怎么用好这个框架」，必须全量版本化，不能靠重装获取。
 
 ## 不入库（重装即恢复）
 
@@ -59,7 +59,7 @@ codely extensions list
 ls .codely-cli/extensions/TJGenerators/Packages/cn.tuanjie.ai.generators/package.json
 ls .codely-cli/extensions/codely-unity-lsp-server/worker/runtime/release/UnityRoslynWorker.dll
 node .codely-cli/extensions/codely-unity-lsp-server/dist/server.js   # stdio 服务，挂起等待即正常，Ctrl+C 退出
-python3 .codely-cli/extensions/AesirFrameworkGame/scripts/validate.py   # 期望输出「校验通过：0 个错误，0 个警告」
+python3 .codely-cli/extensions/RunestoneGameStudio/scripts/validate.py   # 期望输出「校验通过：0 个错误，0 个警告」
 ```
 
 ## 本机凭证（不入库，需在新机重新登录）

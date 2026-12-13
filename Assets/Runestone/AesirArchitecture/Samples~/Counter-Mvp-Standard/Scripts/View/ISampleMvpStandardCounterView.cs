@@ -35,7 +35,7 @@ namespace Runestone.AesirArchitecture.Samples.MvpStandard
         event Action ResetClicked;
 
         /// <summary>
-        /// 由 Presenter 调用，将最新的计数值推送到 View 刷新显示。
+        /// 由 Presenter 调用，将最新的计数值机械赋值到 View 刷新显示。
         /// </summary>
         void UpdateCount(int count);
     }

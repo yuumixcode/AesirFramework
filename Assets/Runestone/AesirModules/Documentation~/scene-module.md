@@ -5,19 +5,19 @@
 
 ## 核心类型
 
-| 类型                                | 说明                                                                                                                                                                                                                                                                                                                     |
-|-------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `SceneModule`                       | 场景管理单例（MonoBehaviour，预放置优先/运行时自动创建于 `[Aesir Modules]` 宿主下）；公开 API 全部为静态成员（静态门面，经 `Instance` 单例转发）                                                                                                                                                                         |
-| `ISceneLoadHandler` / `ISceneLoadOperation` | 场景加载/卸载实现入口与异步操作统一视图（核心程序集）：默认实现 `SceneManagerSceneLoadHandler` 为纯 SceneManager 逻辑，可在任意时刻经 `SceneModule.RegisterSceneLoadHandler` 替换                                                                                                                              |
-| `AddressablesSceneLoadHandler`      | Addressables 实现（独立程序集 `Runestone.AesirModules.Addressables`，工程安装 `com.unity.addressables` 时自动编译并由 Hook 自行注册）：按地址加载/卸载 Addressable 场景，常规场景委托默认实现                                                                                                                            |
-| `SceneModuleUniTask`                | UniTask 适配 API（独立程序集 `Runestone.AesirModules.UniTask`，工程包含 UniTask 时自动参与编译）：可 await 的加载/卸载/重载/批量卸载                                                                                                                                                                                     |
-| `SceneModuleConfigSO`               | 模块全局配置资产（单例）：全局启动场景兜底 + 加载进度归一化上限；可显式创建 Resources 资产（菜单 `Tools/Aesir/Modules/Create Module Config Assets`），可注册自定义加载器，缺失时内存默认兜底                                                                                                                             |
-| `SceneAssetWrapper`                 | 可序列化场景引用：GUID 锚点自愈、状态机校验、TryGet 安全读取家族、Addressables 地址缓存                                                                                                                                                                                                                                  |
-| `SceneAssetWrapperState`            | 引用状态枚举：`Regular`（BuildSettings 途径）/ `Addressable` / `Unsafe`                                                                                                                                                                                                                                                  |
-| `SceneAssetWrapperUnsafeReason`     | 不安全原因：`Empty` / `NotInBuild`                                                                                                                                                                                                                                                                                       |
-| `SceneModuleSettingsWindow`         | Scene 模块设置窗口（双窗口模式，与包内更新器同款）：菜单 `Tools → Aesir → Modules → Scene Module Settings` 经静态委托按 Odin 可用性路由——装 Odin 打开 `SceneModuleSettingsWindowOdin`（InlineEditor 展示 `SceneEditorSettings` 单例），未装打开原生 IMGUI 兜底窗口（信息量等价：两个开关 + 两个只读路径 + 手动搜集按钮） |
-| `SceneAssetWrapperException` 异常族 | 空引用 / 创建失败 / Addressables 未装包 / 不可寻址四类，消息带"修复 / 规避"双指引                                                                                                                                                                                                                                        |
-| `BootstrapSceneHelper`              | 编辑器 Bootstrapper 场景搜集注册工具（默认关闭，`Tools → Aesir → Modules → Scene Module Settings` 开启）                                                                                                                                                                                                                 |
+| 类型                                        | 说明                                                                                                                                                                                                                                                                                                                     |
+|---------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `SceneModule`                               | 场景管理单例（MonoBehaviour，预放置优先/运行时自动创建于 `[Aesir Modules]` 宿主下）；公开 API 全部为静态成员（静态门面，经 `Instance` 单例转发）                                                                                                                                                                         |
+| `ISceneLoadHandler` / `ISceneLoadOperation` | 场景加载/卸载实现入口与异步操作统一视图（核心程序集）：默认实现 `SceneManagerSceneLoadHandler` 为纯 SceneManager 逻辑，可在任意时刻经 `SceneModule.RegisterSceneLoadHandler` 替换                                                                                                                                        |
+| `AddressablesSceneLoadHandler`              | Addressables 实现（独立程序集 `Runestone.AesirModules.Addressables`，工程安装 `com.unity.addressables` 时自动编译并由 Hook 自行注册）：按地址加载/卸载 Addressable 场景，常规场景委托默认实现                                                                                                                            |
+| `SceneModuleUniTask`                        | UniTask 适配 API（独立程序集 `Runestone.AesirModules.UniTask`，工程包含 UniTask 时自动参与编译）：可 await 的加载/卸载/重载/批量卸载                                                                                                                                                                                     |
+| `SceneModuleConfigSO`                       | 模块全局配置资产（单例）：全局启动场景兜底 + 加载进度归一化上限；可显式创建 Resources 资产（菜单 `Tools/Aesir/Modules/Create Module Config Assets`），可注册自定义加载器，缺失时内存默认兜底                                                                                                                             |
+| `SceneAssetWrapper`                         | 可序列化场景引用：GUID 锚点自愈、状态机校验、TryGet 安全读取家族、Addressables 地址缓存                                                                                                                                                                                                                                  |
+| `SceneAssetWrapperState`                    | 引用状态枚举：`Regular`（BuildSettings 途径）/ `Addressable` / `Unsafe`                                                                                                                                                                                                                                                  |
+| `SceneAssetWrapperUnsafeReason`             | 不安全原因：`Empty` / `NotInBuild`                                                                                                                                                                                                                                                                                       |
+| `SceneModuleSettingsWindow`                 | Scene 模块设置窗口（双窗口模式，与包内更新器同款）：菜单 `Tools → Aesir → Modules → Scene Module Settings` 经静态委托按 Odin 可用性路由——装 Odin 打开 `SceneModuleSettingsWindowOdin`（InlineEditor 展示 `SceneEditorSettings` 单例），未装打开原生 IMGUI 兜底窗口（信息量等价：两个开关 + 两个只读路径 + 手动搜集按钮） |
+| `SceneAssetWrapperException` 异常族         | 空引用 / 创建失败 / Addressables 未装包 / 不可寻址四类，消息带"修复 / 规避"双指引                                                                                                                                                                                                                                        |
+| `BootstrapSceneHelper`                      | 编辑器 Bootstrapper 场景搜集注册工具（默认关闭，`Tools → Aesir → Modules → Scene Module Settings` 开启）                                                                                                                                                                                                                 |
 
 ## SceneModule API
 
@@ -102,12 +102,19 @@ SceneModule.SetActiveScene(wrapper);             // 已加载场景按引用设�
 SceneModule.ReloadScene();                       // 重载当前激活场景（含 Addressable 场景）
 ```
 
-- **记账不变**：追踪列表、最后加载场景、`SceneLoadedEvent` / `SceneUnloadedEvent`、Single/Additive 语义、进度归一化与失败回调仍由 `SceneModule` 负责；实现只做「加载和卸载一个场景」的具体动作。
-- **地址优先级**：`SceneAssetWrapper.State` 为 `Addressable` 时取 `TryGetAddress` 缓存地址；路径入参且不在 BuildSettings 时按地址处理。已在 BuildSettings 的完整路径与裸场景名仍走原生 `SceneManager`，保证既有行为不变。
-- **未安装 Addressables / 未注册实现**：遇到 Addressable 场景记录错误并调用 `onFailed`，不抛出未处理异常；`SceneAssetWrapper.AddressablesSupportEnabled` 为 false 时访问 `Address` / `TryGetAddress` 仍抛 `AddressablesSupportDisabledException`。
-- **手动注册/注销**：`SceneModule.RegisterSceneLoadHandler(ISceneLoadHandler)` / `UnregisterSceneLoadHandler()`，重复注册覆盖前一个实现，注销恢复默认实现——供测试替身与自定义加载器使用。
-- **关闭域重载**：静态注册字段与 Addressables 句柄表都会在每次进入运行时重置（`SubsystemRegistration`），随后由集成程序集在 `BeforeSceneLoad` 重新注册；连续进入 Play 模式不会残留上一轮的实现或句柄，无需手动清理。
-- **Single 加载后的句柄清理**：Single 加载在引擎内部卸掉旧场景（不经过 `BeginUnload`），带句柄缓存的实现会经独立旁路接口 `ISceneLoadHandlerDiscardListener` 收到被卸场景键的通知并丢弃对应句柄，之后不会对失效句柄发起卸载；自定义实现按需实现该接口，无状态实现无需关心。
+- **记账不变**：追踪列表、最后加载场景、`SceneLoadedEvent` / `SceneUnloadedEvent`、Single/Additive 语义、进度归一化与失败回调仍由
+  `SceneModule` 负责；实现只做「加载和卸载一个场景」的具体动作。
+- **地址优先级**：`SceneAssetWrapper.State` 为 `Addressable` 时取 `TryGetAddress` 缓存地址；路径入参且不在
+  BuildSettings 时按地址处理。已在 BuildSettings 的完整路径与裸场景名仍走原生 `SceneManager`，保证既有行为不变。
+- **未安装 Addressables / 未注册实现**：遇到 Addressable 场景记录错误并调用 `onFailed`，不抛出未处理异常；
+  `SceneAssetWrapper.AddressablesSupportEnabled` 为 false 时访问 `Address` / `TryGetAddress` 仍抛
+  `AddressablesSupportDisabledException`。
+- **手动注册/注销**：`SceneModule.RegisterSceneLoadHandler(ISceneLoadHandler)` / `UnregisterSceneLoadHandler()`
+  ，重复注册覆盖前一个实现，注销恢复默认实现——供测试替身与自定义加载器使用。
+- **关闭域重载**：静态注册字段与 Addressables 句柄表都会在每次进入运行时重置（`SubsystemRegistration`），随后由集成程序集在
+  `BeforeSceneLoad` 重新注册；连续进入 Play 模式不会残留上一轮的实现或句柄，无需手动清理。
+- **Single 加载后的句柄清理**：Single 加载在引擎内部卸掉旧场景（不经过 `BeginUnload`），带句柄缓存的实现会经独立旁路接口
+  `ISceneLoadHandlerDiscardListener` 收到被卸场景键的通知并丢弃对应句柄，之后不会对失效句柄发起卸载；自定义实现按需实现该接口，无状态实现无需关心。
 
 ## 模块配置（SceneModuleConfigSO）
 
@@ -199,11 +206,14 @@ BuildSettings 红色 + "添加到 BuildSettings"按钮；已加入但被禁用�
   `Runestone.AesirModules.Tests.Editor` 合并编译）。测试场景由 SetUp 准备：宿主工程缺失时从包内最小场景夹具（随测试分发）临时复制、TearDown
   按“谁创建谁删除”还原（含空目录），测试不依赖宿主工程恰好存在某个场景；涉及的资产路径一律按文件名经 AssetDatabase
   定位，不写死 Assets 相对路径。
-- 加载实现路由与记账由 `Tests/Editor/Scene/SceneModuleSceneLoadHandlerTests.cs` 锁定（核心 `Runestone.AesirModules.Tests.Editor` 程序集，
-  测试替身实现 `ISceneLoadHandler` / `ISceneLoadOperation`，不依赖 Addressables 包）：无实现时 Addressable 引用仍拒绝、注册后按 wrapper/模式路由、
+- 加载实现路由与记账由 `Tests/Editor/Scene/SceneModuleSceneLoadHandlerTests.cs` 锁定（核心
+  `Runestone.AesirModules.Tests.Editor` 程序集，
+  测试替身实现 `ISceneLoadHandler` / `ISceneLoadOperation`，不依赖 Addressables 包）：无实现时 Addressable
+  引用仍拒绝、注册后按 wrapper/模式路由、
   手动注册/注销即时生效、进度归一化与事件/追踪/失败回调仍由 `SceneModule` 负责。
 - Addressables 集成由 `Tests/Runtime/Integration/Addressables/AddressablesSceneModulePlayModeTests.cs`（程序集
-  `Runestone.AesirModules.Tests.Addressables`，`UNITY_INCLUDE_TESTS` + `AESIR_MODULES_ADDRESSABLES` 双约束——未装包时整体不编译）
+  `Runestone.AesirModules.Tests.Addressables`，`UNITY_INCLUDE_TESTS` + `AESIR_MODULES_ADDRESSABLES`
+  双约束——未装包时整体不编译）
   覆盖：Hook 自行注册、能力宏开启、未加载过的 Addressable 场景卸载走失败回调不抛未处理异常。
 - 真实加载/卸载成功路径由包根 `Tests/Runtime/SceneModulePlayModeTests.cs`（PlayMode 程序集
   `Runestone.AesirModules.Tests`）覆盖：Single 回调顺序（进度 1.0 归一化 → `SceneLoadedEvent` →

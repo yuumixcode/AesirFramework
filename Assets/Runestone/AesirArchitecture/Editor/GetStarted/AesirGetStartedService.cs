@@ -3,21 +3,20 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.PackageManager.UI;
-using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 namespace Runestone.AesirArchitecture.Editor
 {
     /// <summary>
     /// Aesir Getting Started 服务 — 两版 Getting Started 窗口（IMGUI 兜底 / Odin 版）共用的无状态数据层：
-    /// 扫描本机安装的 Aesir 包、解析示例清单与场景资产、按教学分组归置示例，并提供跳转动作。
+    /// 扫描本机安装的 Aesir 包、解析示例清单、按教学分组归置示例，并提供跳转动作。
     /// <para>
     /// 包发现覆盖三种安装形态（同名包按此优先级取一）：① 代码导入
-    /// <see cref="AesirUpdateService.InstallRootRelativePath" />（复制 / unitypackage，示例位于包内
-    /// <c>Samples/</c>）；② 嵌入式包（<c>Packages/</c> 目录下的包源码）；③ UPM Git URL 安装
-    /// （包源在 <see cref="PackageCacheRootPath" />）。后两种 UPM 形态的示例须导入到
+    /// <see cref="AesirUpdateService.InstallRootRelativePath" />（复制 / unitypackage）；② 嵌入式包
+    /// （<c>Packages/</c> 目录下的包源码）；③ UPM Git URL 安装（包源在 <see cref="PackageCacheRootPath" />）。
+    /// 0.39.0 起代码导入形态的示例主位在工程根 <c>Assets/Samples/&lt;包目录名&gt;/</c>（不再随包分发）；
+    /// UPM 形态的示例须导入到
     /// <c>Assets/Samples/&lt;包显示名&gt;/&lt;版本&gt;/&lt;示例显示名&gt;/</c>，未导入的条目仍保留在清单中
     /// （<see cref="AesirSampleInfo.IsImported" /> 为 false），由窗口的「导入 Sample」按钮经确认框
     /// 直接调用 Unity Package Manager 的 Sample API 导入（<see cref="ConfirmAndImportUpmSample" />）。
@@ -38,6 +37,9 @@ namespace Runestone.AesirArchitecture.Editor
 
         /// <summary>UPM 示例导入的落地根目录（Package Manager → Samples → Import 后的位置）。</summary>
         public const string UpmSamplesRootPath = "Assets/Samples";
+
+        /// <summary>示例编写主位根目录（0.39.0 起从包内迁到工程根，形如 Assets/Samples/AesirArchitecture/）。</summary>
+        public const string AuthoringSamplesRootPath = "Assets/Samples";
 
         /// <summary>package.json samples 清单里路径的 Samples~ 镜像前缀。</summary>
         const string SamplesMirrorPrefix = "Samples~/";
@@ -153,15 +155,15 @@ namespace Runestone.AesirArchitecture.Editor
             /// <summary>本地版本号。</summary>
             public string Version;
 
-            /// <summary>已导入且可直接打开场景的示例数。</summary>
-            public int ImportedWithSceneCount
+            /// <summary>已导入的示例数。</summary>
+            public int ImportedCount
             {
                 get
                 {
                     var count = 0;
                     foreach (var s in Samples)
                     {
-                        if (s.IsImported && s.HasScene)
+                        if (s.IsImported)
                         {
                             count++;
                         }
@@ -190,14 +192,8 @@ namespace Runestone.AesirArchitecture.Editor
             /// <summary>示例根目录（项目 Assets 相对路径；未导入为 null）。</summary>
             public string RootPath;
 
-            /// <summary>示例场景（Assets 相对路径；无场景示例为 null）。</summary>
-            public string ScenePath;
-
             /// <summary>示例已导入（根目录存在于 Assets 中）。</summary>
             public bool IsImported => RootPath != null;
-
-            /// <summary>示例含可直接打开的场景。</summary>
-            public bool HasScene => ScenePath != null;
         }
 
         /// <summary>教学分组（示例卡片页的分组小节，组内保持 package.json 声明顺序）。</summary>
@@ -371,10 +367,8 @@ namespace Runestone.AesirArchitecture.Editor
                 string rootPath;
                 if (pkg.InstallType == AesirInstallType.AssetsCopy)
                 {
-                    // 包根经锚点定位（Runestone 可移动），包根缺失（异常形态）自然判为未导入
-                    rootPath = pkg.PackageRootPath != null
-                        ? $"{pkg.PackageRootPath}/Samples/{relativeDir}"
-                        : null;
+                    // 0.39.0 起示例主位在工程根 Assets/Samples/<包目录名>/，不再随包走
+                    rootPath = $"{AuthoringSamplesRootPath}/{pkg.DirName}/{relativeDir}";
                 }
                 else
                 {
@@ -386,49 +380,15 @@ namespace Runestone.AesirArchitecture.Editor
                     rootPath = null;
                 }
 
-                var scenePath = rootPath != null ? FindScene(rootPath) : null;
-
                 pkg.Samples.Add(new AesirSampleInfo
                 {
                     Package = pkg,
                     DisplayName = s.displayName,
                     Description = s.description,
                     RelativeDir = relativeDir,
-                    RootPath = rootPath,
-                    ScenePath = scenePath
+                    RootPath = rootPath
                 });
             }
-        }
-
-        /// <summary>在示例根目录下查找场景资产（多场景时取路径最浅者，保证主场景优先）。</summary>
-        static string FindScene(string sampleRootPath)
-        {
-            var guids = AssetDatabase.FindAssets("t:SceneAsset", new[] { sampleRootPath });
-            if (guids.Length == 0)
-            {
-                return null;
-            }
-
-            string bestPath = null;
-            var bestDepth = int.MaxValue;
-            foreach (var guid in guids)
-            {
-                var path = AssetDatabase.GUIDToAssetPath(guid);
-                if (string.IsNullOrEmpty(path))
-                {
-                    continue;
-                }
-
-                var depth = path.Split('/').Length;
-                if (bestPath == null || depth < bestDepth ||
-                    (depth == bestDepth && string.CompareOrdinal(path, bestPath) < 0))
-                {
-                    bestDepth = depth;
-                    bestPath = path;
-                }
-            }
-
-            return bestPath;
         }
 
         #endregion
@@ -563,56 +523,48 @@ namespace Runestone.AesirArchitecture.Editor
         #region 跳转动作
 
         /// <summary>
-        /// 打开示例场景：先保存当前打开的场景一次（无未保存修改时为空操作），再切换到示例场景。
-        /// <para>
-        /// 有资产路径的场景静默落盘——示例导航是高频浏览动作，不为正常场景弹确认框；无路径的临时场景
-        /// （新建未保存 / 崩溃恢复出的 <c>Temp/__Backupscenes</c> 场景）无法静默保存
-        /// （<see cref="EditorSceneManager.SaveOpenScenes" /> 会让 Unity 弹出另存为面板强制命名），
-        /// 故跳过它们并改用 Unity 打开场景的标准询问（不保存 / 取消 / 保存，取消则中止切换）。
-        /// 无场景 / 未导入示例退化为 <see cref="PingSample" /> 定位。
-        /// </para>
+        /// 案例包下载页：GitHub 最新 Release 页，总是含最新案例包。
+        /// 不用当前包版本的 tag 页——旧版本 tag 页没有案例包、未发布版本 tag 为 404。
         /// </summary>
-        /// <returns>是否已实际打开示例场景（保存被取消或示例不可打开时为 false，不产生切换）。</returns>
-        public static bool OpenSampleScene(AesirSampleInfo sample)
+        public static string GetSampleReleaseUrl(AesirSampleInfo sample) =>
+            AesirUpdateService.LatestReleasePageUrl;
+
+        /// <summary>示例卡片主动作形态：按安装形态决定，避免两版窗口各自重复分支。</summary>
+        public enum AesirSampleActionKind
         {
-            if (!sample.IsImported || !sample.HasScene)
-            {
-                PingSample(sample);
-                return false;
-            }
+            /// <summary>Assets 形态：示例不随包分发，引导去 Release 下载案例包。</summary>
+            ReleaseLink,
 
-            if (!SaveModifiedScenes())
-            {
-                return false;
-            }
+            /// <summary>UPM / 嵌入式且未导入：经 Package Manager 导入。</summary>
+            Import,
 
-            EditorSceneManager.OpenScene(sample.ScenePath, OpenSceneMode.Single);
-            return true;
+            /// <summary>UPM / 嵌入式且已导入：在 Project 窗口定位文件夹。</summary>
+            Locate
         }
 
-        /// <summary>
-        /// 保存切换前所有已修改的场景：有资产路径的静默落盘，无路径的临时场景交回 Unity 的保存询问
-        /// （用户选取消则整体中止）。
-        /// </summary>
-        static bool SaveModifiedScenes()
+        /// <summary>按安装形态与导入态决定示例卡片的主动作。</summary>
+        public static AesirSampleActionKind GetSampleAction(AesirSampleInfo sample)
         {
-            var hasDirtyUntitledScene = false;
-            for (var i = 0; i < SceneManager.sceneCount; i++)
+            if (sample.Package != null && sample.Package.InstallType == AesirInstallType.AssetsCopy)
             {
-                var scene = SceneManager.GetSceneAt(i);
-                if (string.IsNullOrEmpty(scene.path))
-                {
-                    hasDirtyUntitledScene |= scene.isDirty;
-                    continue;
-                }
-
-                if (scene.isDirty && !EditorSceneManager.SaveScene(scene))
-                {
-                    return false;
-                }
+                return AesirSampleActionKind.ReleaseLink;
             }
 
-            return !hasDirtyUntitledScene || EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo();
+            return sample.IsImported ? AesirSampleActionKind.Locate : AesirSampleActionKind.Import;
+        }
+
+        /// <summary>主动作按钮文案（两版窗口共用，保持一致）。</summary>
+        public static string GetSampleActionLabel(AesirSampleInfo sample)
+        {
+            switch (GetSampleAction(sample))
+            {
+                case AesirSampleActionKind.ReleaseLink:
+                    return "获取案例链接";
+                case AesirSampleActionKind.Import:
+                    return "导入 Sample";
+                default:
+                    return "定位";
+            }
         }
 
         /// <summary>在 Project 窗口选中并 Ping 示例根目录文件夹（未导入时打开 Package Manager）。</summary>
@@ -646,9 +598,9 @@ namespace Runestone.AesirArchitecture.Editor
         public static string BuildPingToastMessage(AesirSampleInfo sample) =>
             $"已在 Project 窗口选中示例文件夹：{sample.RootPath}";
 
-        /// <summary>打开场景动作的 Toast 提示文本（告知示例场景已打开）。</summary>
-        public static string BuildOpenSceneToastMessage(AesirSampleInfo sample) =>
-            $"已打开示例场景：{sample.ScenePath}";
+        /// <summary>获取案例链接动作的 Toast 提示文本（告知已在浏览器打开发布页）。</summary>
+        public static string BuildReleaseLinkToastMessage(AesirSampleInfo sample) =>
+            $"已打开案例下载页：v{sample.Package?.Version}";
 
         #endregion
 

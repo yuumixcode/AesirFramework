@@ -19,8 +19,8 @@
 
 | 子包 | 用途 | 包名 | 版本 |
 |---|---|---|---|
-| **Aesir Architecture** | 渐进式 MVC 架构（能力接口组合、Command/Query、PlayerLoop 生命周期、响应式属性、事件模块） | `cn.runestone.aesir.architecture` | `0.38.1` |
-| **Aesir Modules** | UI 框架（单门面多注册表、预设与自定义整数 Canvas 层、面板生命周期、Canvas 根窗口与蒙版）+ 音频管理 + 场景管理工具 + 脚本文档生成工具（需 Odin） | `cn.runestone.aesir.modules` | `0.38.1` |
+| **Aesir Architecture** | 渐进式 MVC 架构（能力接口组合、Command/Query、PlayerLoop 生命周期、响应式属性、事件模块） | `cn.runestone.aesir.architecture` | `0.39.0` |
+| **Aesir Modules** | UI 框架（单门面多注册表、预设与自定义整数 Canvas 层、面板生命周期、Canvas 根窗口与蒙版）+ 音频管理 + 场景管理工具 + 脚本文档生成工具（需 Odin） | `cn.runestone.aesir.modules` | `0.39.0` |
 
 > 📝 **命名空间**：所有子包统一使用 `Runestone.*` 命名空间（品牌名"符文石"）。
 
@@ -28,7 +28,7 @@
 
 ## 🏛️ Aesir Architecture（RAA）——架构框架
 
-**RAA 是一个以"Unity 原生优先"为核心理念的渐进式 MVC 架构**。它不构建与引擎平行的自建体系，而是深度绑定 Unity 的 PlayerLoop、ScriptableObject、Editor API 等原生能力，在保持轻量的同时为中小型到中大型项目提供清晰的分层规范。框架以 **MVC 为主要模式**（`IController` 是推荐的快速开发入口），`IPresenter`（MVP）作为可选的严格分层模式——MVP 正是 Unity 官方最佳实践所教授的范式（[官方教程](https://learn.unity.com/tutorial/build-a-modular-codebase-with-mvc-and-mvp-programming-patterns)）。**暂不提供 MVVM**：其核心增量是数据绑定引擎，与框架轻量、Unity 原生优先的定位不符，`ObservableValue<T>` 已覆盖状态通知需求——这是经调研评估后的架构决策，完整论述与重评触发条件见[模式选择决策](./.codely-cli/extensions/AesirFrameworkGame/skills/aesir-decisions/references/mode-decisions.md)。
+**RAA 是一个以"Unity 原生优先"为核心理念的渐进式 MVC 架构**。它不构建与引擎平行的自建体系，而是深度绑定 Unity 的 PlayerLoop、ScriptableObject、Editor API 等原生能力，在保持轻量的同时为中小型到中大型项目提供清晰的分层规范。框架以 **MVC 为主要模式**（`IController` 是推荐的快速开发入口），`IPresenter`（MVP）作为可选的严格分层模式——MVP 正是 Unity 官方最佳实践所教授的范式（[官方教程](https://learn.unity.com/tutorial/build-a-modular-codebase-with-mvc-and-mvp-programming-patterns)）。**暂不提供 MVVM**：其核心增量是数据绑定引擎，与框架轻量、Unity 原生优先的定位不符，`ObservableValue<T>` 已覆盖状态通知需求——这是经调研评估后的架构决策，完整论述与重评触发条件见[模式选择决策](./.codely-cli/extensions/RunestoneGameStudio/skills/aesir-decisions/references/mode-decisions.md)。
 
 ### 架构角色与能力接口
 
@@ -140,9 +140,9 @@ Script 订阅事件系统：`AddListener<T>(subscriber, callback)` 注册委托�
 | Aesir Architecture（国内加速） | `https://cnb.cool/runestone-game/AesirFramework.git#AesirArchitecture-latest` |
 | Aesir Modules（国内加速） | `https://cnb.cool/runestone-game/AesirFramework.git#AesirModules-latest` |
 
-> **国内加速**：GitHub 是主仓库，CNB 是国内下载仓——两条线路内容一致，大陆网络推荐 CNB 线路（无需代理直连）。本文所有 GitHub Git URL 均可把 `github.com/yuumixcode` 换成 `cnb.cool/runestone-game` 得到 CNB 等价线路，分支 / tag / `?path=` 参数不变（方式 3、方式 4 同理）。
+> **线路顺序**：GitHub 是主仓库，CNB 是国内下载仓——两条线路内容一致。安装时**先试 GitHub**；连不上或获取不到再走 CNB（国内直连，无需代理）。本文所有 GitHub Git URL 均可把 `github.com/yuumixcode` 换成 `cnb.cool/runestone-game` 得到 CNB 等价线路，分支 / tag / `?path=` 参数不变（方式 3、方式 4 同理）。
 >
-> `latest` 分支由 CI 在每次推送 `main` 时自动按包目录 subtree split 滚动更新（包内容即分支根目录），**分支名永久固定**——Git URL 只需输入一次，后续升级无需修改。Package Manager 不会对 Git URL 安装的包显示更新提示：**升级 = 移除旧包后用同一 URL 重新添加**（或删除 `packages-lock.json` 中对应条目后让 UPM 重新解析）。需要钉死某个旧版本时，改用 Release tag：`https://github.com/yuumixcode/AesirFramework.git?path=Assets/Runestone/AesirArchitecture#v0.38.1`（`path` 换成对应包目录；**版本 tag 一旦发布即不可变、永久保留**，版本号 bump 后的首次推送才创建新 tag——钉版本请钉已发布的历史稳定版）。
+> `latest` 分支由 CI 在每次推送 `main` 时自动按包目录 subtree split 滚动更新（包内容即分支根目录），**分支名永久固定**——Git URL 只需输入一次，后续升级无需修改。Package Manager 不会对 Git URL 安装的包显示更新提示：**升级 = 移除旧包后用同一 URL 重新添加**（或删除 `packages-lock.json` 中对应条目后让 UPM 重新解析）。需要钉死某个旧版本时，改用 Release tag：`https://github.com/yuumixcode/AesirFramework.git?path=Assets/Runestone/AesirArchitecture#v0.39.0`（`path` 换成对应包目录；**版本 tag 一旦发布即不可变、永久保留**，版本号 bump 后的首次推送才创建新 tag——钉版本请钉已发布的历史稳定版）。
 >
 > **两个包需要分别添加**：UPM 不支持在包内声明 Git URL 依赖（Unity 官方限制），仅添加 Aesir Modules 时其核心程序集会因缺少 Aesir Architecture 编译失败——可随后经菜单 `Tools → Aesir → Modules → Install Dependencies` 一键补装。
 
@@ -184,9 +184,9 @@ https://github.com/yuumixcode/AesirFramework.git?path=Assets/Runestone/AesirModu
 
 ### 安装示例（Samples）
 
-- **本仓库直接浏览 / 下载源码**：示例就在各包的 `Samples/` 文件夹内，可直接查看运行。
+- **本仓库直接浏览 / 下载源码**：示例编写主位在 `Assets/Samples/<包目录名>/`，可直接查看运行。
 - **Git URL 安装**：Package Manager → 选中包 → `Samples` 标签页 → 按需 Import；示例源同时保留在各包的 `Samples~/` 隐藏目录中。
-- **unitypackage 导入**：示例随包内含，导入后即可运行。
+- **unitypackage 导入**：包不含示例；从对应版本 Release 下载 `*-Samples-v<版本>.unitypackage` 案例包导入，或经 Package Manager 的 Samples 标签页获取。
 
 > **示例不进玩家构建**：示例脚本整文件包在 `#if UNITY_EDITOR` 内（编译期剔除）；即使把示例场景加进了 Build Settings，构建时也会自动把 Aesir 示例场景从本次构建剔除并在控制台输出 `[Aesir Build]` 剔除日志（Build Settings 列表本身不被修改；CI 直接调用 `BuildPipeline.BuildPlayer` 的自定义构建脚本不经过此钩子）。
 
@@ -199,7 +199,7 @@ https://github.com/yuumixcode/AesirFramework.git?path=Assets/Runestone/AesirModu
 ### 5 分钟跑通第一个示例（第一次接触从这里开始）
 
 1. 装包后打开 **Package Manager → Aesir Architecture → Samples → 导入 Counter-Mvc-Quick**（第一课，快捷档）
-2. 打开 `Samples/Counter-Mvc-Quick/Scene/SampleForCounterMvcQuick.unity`
+2. 打开 `Assets/Samples/AesirArchitecture/Counter-Mvc-Quick/Scene/SampleForCounterMvcQuick.unity`
 3. 按 **Play**，点面板上的按钮——数字变化就是框架的完整闭环：View 点击 → Controller 写 Model → `ObservableValue` 通知 → View 刷新
 
 ### Aesir Architecture — 最小五概念（其余概念用到再学）
@@ -249,12 +249,12 @@ UI 框架提供单门面 + 多注册表单例、四个预设层与任意整数�
 | 文档 | 位置 |
 |---|---|
 | 架构教学（中文/英文） | 各包 `README.md` / `README_EN.md` |
-| AI 技能包（团结 Cowork / Codely CLI 直接安装：13 个技能——路由 / 5 篇架构 / 项目结构 / 启动场景 / UI·事件·音频·场景·保存 + 2 篇实战模板） | [`.codely-cli/extensions/AesirFrameworkGame/`](./.codely-cli/extensions/AesirFrameworkGame/)（下载与安装见 [`TuanjieCowork~/README.md`](./Assets/Runestone/AesirArchitecture/TuanjieCowork~/README.md)） |
+| AI 技能包「符文石游戏工作室」（任意 Unity 项目可装：14 个技能——13 个 Aesir 技能（路由 / 5 篇架构 / 项目结构 / 启动场景 / UI·事件·音频·场景·保存）+ 通用 Odin Inspector 技能 + 2 篇实战模板；未装 AesirFramework 时只激活 Odin 技能） | [`.codely-cli/extensions/RunestoneGameStudio/`](./.codely-cli/extensions/RunestoneGameStudio/)（下载与安装见 [`TuanjieCowork~/README.md`](./Assets/Runestone/AesirArchitecture/TuanjieCowork~/README.md)） |
 | 事件模块详细手册 | [`AesirArchitecture/Documentation~/event-module.md`](./Assets/Runestone/AesirArchitecture/Documentation~/event-module.md) |
 | 变更日志（仓库级聚合 / 各包子包） | 根 [`CHANGELOG.md`](./CHANGELOG.md) 及各包 `CHANGELOG.md` |
 
 > 使用文档只在 `Documentation~/`（`~` 结尾的目录对 AssetDatabase 不可见、不进 unitypackage、不进玩家构建）——unitypackage 用户请读文档站或克隆仓库；英文说明在包根 `README_EN.md`。
-> AI 技能包只存在于仓库根的扩展 `.codely-cli/extensions/AesirFrameworkGame/`（既不被 AssetDatabase 导入，也不进 unitypackage）——包内 `TuanjieCowork~/` 只留一份说明怎么下载与安装的 `README.md`。
+> AI 技能包只存在于仓库根的扩展 `.codely-cli/extensions/RunestoneGameStudio/`（既不被 AssetDatabase 导入，也不进 unitypackage）——包内 `TuanjieCowork~/` 只留一份说明怎么下载与安装的 `README.md`。
 
 ---
 
@@ -274,8 +274,8 @@ AesirFramework/                            # 你现在看到的仓库
 ├── Assets/Scripts/Editor/                 # 仓库本地编辑器工具（包导出等，不随包分发）
 └── Assets/Runestone/
     ├── AesirArchitecture/                 # 不依赖其他 Aesir 子包
-    │   ├── Runtime/  Editor/  Tests/
-    │   ├── Samples/                       # 示例（仓库内直接可见可运行）
+    │   ├── Runtime/  Editor/  （示例/测试已在工程根）
+    │   ├── Samples/                       # 示例编写主位（工程根，仓库内直接可见可运行）
     │   ├── Samples~/                      # 示例源（Git URL 安装后按需导入）
     │   ├── Documentation~/                # 使用文档（AssetDatabase 不可见、不进 unitypackage）
     │   ├── TuanjieCowork~/README.md       # AI 技能下载与安装说明（技能本体在仓库根扩展）

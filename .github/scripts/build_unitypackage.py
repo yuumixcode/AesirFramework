@@ -12,9 +12,12 @@ NOT included (same as Unity's FindAssets-based export). Unity's own ExportPackag
 with IncludeDependencies additionally drags in engine built-in package sources
 (ugui/URP scripts referenced by sample scenes) — deliberately NOT emulated here:
 release packages stay self-contained and never copy engine sources.
-Package-root Tests/ folders are omitted on purpose (see EXCLUDED_ROOT_DIRS).
-Passing --package multiple times produces one combined package (used for the RAF
-bundle of RAA + RAM).
+Package-root Tests/ folders are omitted on purpose (see EXCLUDED_ROOT_DIRS): tests
+now live only at Assets/Tests/<package>/ in this repo and never in a distributed
+package. Sample packages are built from the authoring root Assets/Samples/<package>/
+(NOT from Samples~ — the '_is_ignored_name' filter would drop every trailing-'~'
+folder and yield an empty package). Passing --package multiple times produces one
+combined package (used for the RAF bundle of RAA + RAM).
 """
 
 import argparse
@@ -42,15 +45,36 @@ def _is_ignored_name(name):
     return name.startswith(".") or name.endswith("~")
 
 
-# Package-root folders shipped only to this repo's own development flow. Tests/ is
-# excluded because a release imported under Assets/ puts its test assemblies into the
-# consuming project's Test Runner next to that project's own tests — the suites only
-# assert this repo's internals and nobody runs them there. Dropping the folder also
-# drops it from update-info.json, so the in-editor updater removes leftovers from
-# earlier installs (its residual cleanup deletes last-manifest minus new-manifest).
-# UPM branches keep Tests/ — Package Manager does not compile package test
-# assemblies unless the consumer opts in via Project Settings → Testables.
+# Folders that must never enter a distributed package. Since 0.39.0 the repo keeps
+# all tests at Assets/Tests/<package>/ (outside every package dir), so a package-root
+# Tests/ is now either a leftover from an older install or a mistake — exclude it
+# defensively. This keeps the consumer's Test Runner clean and drops the folder from
+# update-info.json (the in-editor updater then removes it via last-minus-new residual
+# cleanup). The check applies at every walk root, so it also guards the authoring
+# roots under Assets/Samples when a sample package is built. UPM branches keep their
+# (now absent) Tests folder — Package Manager does not compile test assemblies unless
+# the consumer opts in via Project Settings → Testables.
 EXCLUDED_ROOT_DIRS = {"Tests"}
+
+
+def assert_no_dev_assets(package_dirs):
+    """Fail fast if a distributed package dir still contains Samples/ or Tests/.
+
+    Since 0.39.0 both live only at the repo root (Assets/Samples, Assets/Tests).
+    Sample packages are built from Assets/Samples/<package>/ instead — that path is
+    NOT under Assets/Runestone, so it is intentionally exempt from this check.
+    """
+    for package_dir in package_dirs:
+        norm = os.path.normpath(package_dir).replace(os.sep, "/")
+        if "/Runestone/" not in norm:
+            continue  # authoring/sample root, not a distributed package dir
+        for forbidden in ("Samples", "Tests"):
+            target = os.path.join(package_dir, forbidden)
+            if os.path.isdir(target):
+                raise SystemExit(
+                    f"{norm} still contains {forbidden}/ — move it to the repo root "
+                    f"(Assets/{forbidden}/) before building a release package"
+                )
 
 
 def collect_entries(package_dirs):
@@ -142,6 +166,7 @@ def write_update_info(package_dirs, entries, output_path):
 
 
 def build(package_dirs, output_path, update_info_path=None):
+    assert_no_dev_assets(package_dirs)
     entries = list(collect_entries(package_dirs))
     output_dir = os.path.dirname(os.path.abspath(output_path))
     os.makedirs(output_dir, exist_ok=True)

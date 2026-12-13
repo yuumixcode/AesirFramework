@@ -4,13 +4,18 @@ description: "AesirFramework 两包共 19 个可导入示例:计数器六档对�
 
 # 示例总览
 
-两个包合计 **19 个可导入示例**(RAA 16 个 + RAM 3 个),全部经 Package Manager → 对应包 → **Samples** 标签页按需导入。所有示例:
+两个包合计 **19 个可导入示例**(RAA 16 个 + RAM 3 个)。0.39.0 起示例**不再随包分发**,按安装形态获取:
 
-- 位于包内 `Samples/` 目录(仓库浏览时直接可见、场景可直接打开运行)
+- **UPM / 嵌入式**:经 Package Manager → 对应包 → **Samples** 标签页按需导入,落地到 `Assets/Samples/<包显示名>/<版本>/<示例名>/`
+- **Assets / unitypackage**:从每个版本的 [Release 页](releases.md)下载 `AesirArchitecture-Samples-v<版本>.unitypackage` 或 `AesirModules-Samples-v<版本>.unitypackage` 案例包导入;Getting Started 的「获取案例链接」按钮直达最新 Release
+
+所有示例:
+
+- 编写主位在仓库工程根 `Assets/Samples/<包目录名>/`(仓库浏览时直接可见、场景可直接打开运行);包目录内只保留 `Samples~/` 镜像供 UPM 的 Samples 标签页取用
 - 程序集为**运行时程序集 + 整文件 `#if UNITY_EDITOR`**:编辑器内可编译、可挂载、可 Play;玩家构建整体剔除,示例类型 0 入包
 - 构建时示例场景会自动从本次构建选项中剔除,不需要手动处理 Build Settings
 
-> 菜单 `Tools → Aesir → Getting Started` 提供一个示例导航窗口:集中浏览两包全部示例,点击卡片定位示例文件夹,带场景的示例经「打开场景」按钮直达。UPM / 嵌入式安装的未导入示例,卡片会引导你经「导入 Sample」按钮确认后导入到 `Assets/Samples/`。
+> 菜单 `Tools → Aesir → Getting Started` 提供示例导航窗口:集中浏览两包全部示例。Assets 形态卡片显示「获取案例链接」直达 Release;UPM 形态未导入示例经「导入 Sample」按钮导入、已导入示例显示「定位」。
 
 ## Aesir Architecture(16 个)
 

@@ -22,20 +22,6 @@ namespace Runestone.AesirModules
         /// <summary>预设层名称，下标与 <see cref="Preset" /> 一一对应；改动其一必须同步另一。</summary>
         internal static readonly string[] PresetNames = { "Background", "Normal", "Popup", "Top" };
 
-        /// <summary>是否为四个预设层之一。</summary>
-        internal static bool IsPreset(int sortingOrder)
-        {
-            for (var i = 0; i < Preset.Length; i++)
-            {
-                if (Preset[i] == sortingOrder)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
         /// <summary>
         /// 「名字-数值」显示文案：预设层返回 <c>Popup-300</c> 这类文案，自定义层返回 <c>Custom-450</c>。
         /// </summary>
@@ -50,31 +36,6 @@ namespace Runestone.AesirModules
             }
 
             return $"Custom-{sortingOrder}";
-        }
-
-        /// <summary>
-        /// 最接近的预设层（把旧的自定义层值迁回预设字段时用）；与两个预设等距时取较小者。
-        /// </summary>
-        internal static int GetNearestPreset(int sortingOrder)
-        {
-            var nearest = Preset[0];
-            var minDistance = int.MaxValue;
-            for (var i = 0; i < Preset.Length; i++)
-            {
-                var distance = sortingOrder - Preset[i];
-                if (distance < 0)
-                {
-                    distance = -distance;
-                }
-
-                if (distance < minDistance)
-                {
-                    minDistance = distance;
-                    nearest = Preset[i];
-                }
-            }
-
-            return nearest;
         }
     }
 }

@@ -6,7 +6,7 @@ namespace Runestone.AesirArchitecture
     /// 模块上下文接口：模块注册与获取。默认实现为 <see cref="AbstractContext{T}" />。
     /// </summary>
     /// <remarks>
-    /// <see cref="GetModel{T}" /> / <see cref="GetService{T}" /> 在未注册时抛 <see cref="InvalidOperationException"/>
+    /// <see cref="GetModel{T}" /> / <see cref="GetService{T}" /> 在未注册时抛 <see cref="InvalidOperationException" />
     /// 而非返回 null——把"忘记注册"暴露在调用点，而不是让它变成下游的空引用。
     /// </remarks>
     public interface IContext : IDisposable

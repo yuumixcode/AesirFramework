@@ -12,18 +12,22 @@ namespace Runestone.AesirModules.Editor.OdinInspector
     internal static class BinderEditorCallbacks
     {
         /// <summary>EditorPrefs 键: 待自动挂载的物体 InstanceID。</summary>
-        internal const string PendingBindInstanceIdKey = "AesirModules.BinderAssistant.PendingBind.InstanceId";
+        internal const string PendingBindInstanceIdKey =
+            "AesirModules.BinderAssistant.PendingBind.InstanceId";
 
         /// <summary>EditorPrefs 键: 待自动挂载的脚本类型完整名称。</summary>
         internal const string PendingBindTypeKey = "AesirModules.BinderAssistant.PendingBind.TypeFullName";
 
         static BinderEditorCallbacks()
         {
-            BinderAssistant.BinderEditorHooks.ApplyPersistedDefaults = BinderEditorController.ApplyPersistedDefaults;
-            BinderAssistant.BinderEditorHooks.ApplyDefaultNamespace = BinderEditorController.ApplyDefaultNamespace;
+            BinderAssistant.BinderEditorHooks.ApplyPersistedDefaults =
+                BinderEditorController.ApplyPersistedDefaults;
+            BinderAssistant.BinderEditorHooks.ApplyDefaultNamespace =
+                BinderEditorController.ApplyDefaultNamespace;
             BinderAssistant.BinderEditorHooks.SaveDefaultPartialSuffix =
                 BinderEditorController.SaveDefaultPartialSuffix;
-            BinderAssistant.BinderEditorHooks.SavePartialSuffixes = BinderEditorController.SavePartialSuffixes;
+            BinderAssistant.BinderEditorHooks.SavePartialSuffixes =
+                BinderEditorController.SavePartialSuffixes;
             BinderAssistant.BinderEditorHooks.GetPartialSuffixes = BinderEditorController.GetPartialSuffixes;
             BinderAssistant.BinderEditorHooks.ComposeDefaultFieldName =
                 BinderEditorController.ComposeDefaultFieldName;

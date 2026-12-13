@@ -21,6 +21,7 @@ namespace Runestone.AesirModules
         public byte[] Serialize<T>(T value) => SerializationUtility.SerializeValue(value, DataFormat.Binary);
 
         /// <inheritdoc />
-        public T Deserialize<T>(byte[] data) => SerializationUtility.DeserializeValue<T>(data, DataFormat.Binary);
+        public T Deserialize<T>(byte[] data) =>
+            SerializationUtility.DeserializeValue<T>(data, DataFormat.Binary);
     }
 }

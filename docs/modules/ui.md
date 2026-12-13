@@ -121,7 +121,7 @@ XxxWindow(根: Canvas + CanvasScaler + GraphicRaycaster + 窗口脚本; 类名 =
 
 蒙版点击经 `Mask` 子物体的 Button 在 `OnInit` 自动接线, 回调虚方法 `OnMaskClicked()` —— 默认按 `closeOnMaskClick`(默认关)决定是否关闭本窗口, 子类可覆写自定义行为; 运行时经 `UIModule.MaskMode` 切换(初值取自 `UIModuleConfigSO`, 运行时切换只覆盖内存值并立即重算)。无 `Mask` 子物体的窗口(如全屏不透明加载页)不参与遮挡。
 
-运行示例见包内 `Samples/UI/01_BasicUsage`(面板与窗口协作、蒙版单遮 / 叠遮运行时切换对照、点击蒙版关闭、全屏加载窗口 payload 自动关闭、批量关闭白名单与只读注册表)。
+运行示例见工程根 `Assets/Samples/AesirModules/UI/01_BasicUsage`(包用户从 Release 案例包或 UPM Samples 获取)(面板与窗口协作、蒙版单遮 / 叠遮运行时切换对照、点击蒙版关闭、全屏加载窗口 payload 自动关闭、批量关闭白名单与只读注册表)。
 
 ## 批量关闭与完整只读状态 {#batch-close-readonly}
 

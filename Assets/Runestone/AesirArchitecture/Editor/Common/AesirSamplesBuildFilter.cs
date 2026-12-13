@@ -74,10 +74,18 @@ namespace Runestone.AesirArchitecture.Editor
                 return false;
             }
 
-            // Package Manager 导入形态：Unity 固定路径，不受 Runestone 移动影响
+            // Package Manager 导入形态：Unity 固定路径（DisplayName 带空格），不受 Runestone 移动影响
             if (scenePath.StartsWith("Assets/Samples/Aesir Architecture/",
                     StringComparison.OrdinalIgnoreCase) ||
                 scenePath.StartsWith("Assets/Samples/Aesir Modules/", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            // 0.39.0 起编写主位在工程根 Assets/Samples/<包目录名>/（无空格），同样须剔除构建
+            if (scenePath.StartsWith("Assets/Samples/AesirArchitecture/",
+                    StringComparison.OrdinalIgnoreCase) ||
+                scenePath.StartsWith("Assets/Samples/AesirModules/", StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }

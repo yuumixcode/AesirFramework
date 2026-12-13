@@ -19,8 +19,8 @@
 
 | Sub-Package | Purpose | Package ID | Version |
 |---|---|---|---|
-| **Aesir Architecture** | Progressive MVC architecture (capability composition, Command/Query, PlayerLoop lifecycle, reactive properties, event module) | `cn.runestone.aesir.architecture` | `0.38.1` |
-| **Aesir Modules** | UI framework (single facade + multiple registries, preset and custom integer Canvas layers, panel lifecycle, Canvas-root windows with masks) + audio management + scene management tools + script documentation generator (requires Odin) | `cn.runestone.aesir.modules` | `0.38.1` |
+| **Aesir Architecture** | Progressive MVC architecture (capability composition, Command/Query, PlayerLoop lifecycle, reactive properties, event module) | `cn.runestone.aesir.architecture` | `0.39.0` |
+| **Aesir Modules** | UI framework (single facade + multiple registries, preset and custom integer Canvas layers, panel lifecycle, Canvas-root windows with masks) + audio management + scene management tools + script documentation generator (requires Odin) | `cn.runestone.aesir.modules` | `0.39.0` |
 
 > 📝 **Namespaces**: All sub-packages use `Runestone.*` namespaces (brand: "Runestone" / 符文石).
 
@@ -28,7 +28,7 @@
 
 ## 🏛️ Aesir Architecture (RAA) — Architecture Framework
 
-**RAA is a progressive MVC architecture built on a "Unity-native-first" philosophy.** It does not build a parallel system to the engine; instead it deeply integrates with Unity's PlayerLoop, ScriptableObject, and Editor API — staying lightweight while providing clear layering for small to medium-large projects. The framework is **MVC-first** (`IController` is the recommended entry point for rapid development); `IPresenter` (MVP) is an optional pattern for stricter layering — MVP is exactly the pattern taught by Unity's official best practices ([official tutorial](https://learn.unity.com/tutorial/build-a-modular-codebase-with-mvc-and-mvp-programming-patterns)). **MVVM is intentionally not provided for now**: its core increment is a data-binding engine, which conflicts with the framework's lightweight, Unity-native-first positioning, and `ObservableValue<T>` already covers state notification — this is an evaluated architecture decision; see [Mode Selection Decisions](./.codely-cli/extensions/AesirFrameworkGame/skills/aesir-decisions/references/mode-decisions.md) for the full rationale and re-evaluation triggers.
+**RAA is a progressive MVC architecture built on a "Unity-native-first" philosophy.** It does not build a parallel system to the engine; instead it deeply integrates with Unity's PlayerLoop, ScriptableObject, and Editor API — staying lightweight while providing clear layering for small to medium-large projects. The framework is **MVC-first** (`IController` is the recommended entry point for rapid development); `IPresenter` (MVP) is an optional pattern for stricter layering — MVP is exactly the pattern taught by Unity's official best practices ([official tutorial](https://learn.unity.com/tutorial/build-a-modular-codebase-with-mvc-and-mvp-programming-patterns)). **MVVM is intentionally not provided for now**: its core increment is a data-binding engine, which conflicts with the framework's lightweight, Unity-native-first positioning, and `ObservableValue<T>` already covers state notification — this is an evaluated architecture decision; see [Mode Selection Decisions](./.codely-cli/extensions/RunestoneGameStudio/skills/aesir-decisions/references/mode-decisions.md) for the full rationale and re-evaluation triggers.
 
 ### Architecture Roles & Capability Interfaces
 
@@ -141,7 +141,7 @@ In the Unity Package Manager window, click `+` in the top-left → `Add package 
 
 > **Mainland China acceleration**: GitHub is the primary repository and CNB is the mainland-China download repository — both routes serve identical content; users in mainland China are recommended to use the CNB route (direct access, no proxy needed). Every GitHub Git URL in this document has a CNB equivalent: replace `github.com/yuumixcode` with `cnb.cool/runestone-game`, keeping the branch / tag / `?path=` parameters unchanged (same for Options 3 and 4).
 >
-> The `latest` branches are rolled forward automatically by CI on every push to `main` via a per-package subtree split (the package content is the branch root), and **the branch names are permanently fixed** — you enter the Git URL once and never need to edit it again. Package Manager shows no update prompt for Git URL packages: **to upgrade, remove the package and re-add it with the same URL** (or delete its entry in `packages-lock.json` and let UPM re-resolve). To pin an older release, use a Release tag instead: `https://github.com/yuumixcode/AesirFramework.git?path=Assets/Runestone/AesirArchitecture#v0.38.1` (swap `path` for the desired package directory; **version tags are immutable once published and kept forever**; a new tag is created only on the first push after a version bump — pin published stable versions).
+> The `latest` branches are rolled forward automatically by CI on every push to `main` via a per-package subtree split (the package content is the branch root), and **the branch names are permanently fixed** — you enter the Git URL once and never need to edit it again. Package Manager shows no update prompt for Git URL packages: **to upgrade, remove the package and re-add it with the same URL** (or delete its entry in `packages-lock.json` and let UPM re-resolve). To pin an older release, use a Release tag instead: `https://github.com/yuumixcode/AesirFramework.git?path=Assets/Runestone/AesirArchitecture#v0.39.0` (swap `path` for the desired package directory; **version tags are immutable once published and kept forever**; a new tag is created only on the first push after a version bump — pin published stable versions).
 >
 > **Both packages must be added separately**: UPM does not support Git URL dependencies inside a package (official Unity limitation). Adding only Aesir Modules leaves its core assembly uncompilable without Aesir Architecture — you can install Aesir Modules first and add Aesir Architecture later via the menu `Tools → Aesir → Modules → Install Dependencies`.
 
@@ -183,7 +183,7 @@ Add only the sub-packages you need — note, however, that UPM does not support 
 
 ### Installing Samples
 
-- **Browsing / downloading this repository directly**: samples live in each package's `Samples/` folder, ready to view and run.
+- **Browsing / downloading this repository directly**: sample authoring root is `Assets/Samples/<package>/`, ready to view and run.
 - **Git URL install**: Package Manager → select the package → `Samples` tab → import on demand; the sample sources are also kept in each package's hidden `Samples~/` folder.
 - **unitypackage import**: samples ship inside the package and run right after import.
 
@@ -198,7 +198,7 @@ Add only the sub-packages you need — note, however, that UPM does not support 
 ### Run Your First Sample in 5 Minutes (Start Here)
 
 1. After installing, open **Package Manager → Aesir Architecture → Samples → import Counter-Mvc-Quick** (lesson 1, Quick tier)
-2. Open `Samples/Counter-Mvc-Quick/Scene/SampleForCounterMvcQuick.unity`
+2. Open `Assets/Samples/AesirArchitecture/Counter-Mvc-Quick/Scene/SampleForCounterMvcQuick.unity`
 3. Press **Play** and click the panel buttons — the counter changing is the framework's complete loop: View click → Controller writes Model → `ObservableValue` notifies → View refreshes
 
 ### Aesir Architecture — Five Minimal Concepts (Learn the Rest When You Need It)
@@ -246,12 +246,12 @@ Full guide: [`Assets/Runestone/AesirModules/README_EN.md`](./Assets/Runestone/Ae
 | Document | Location |
 |---|---|
 | Architecture tutorial (中文 / English) | Each package's `README.md` / `README_EN.md` |
-| AI skill pack (installable into Tuanjie Cowork / Codely CLI: 11 skills — router / 5 architecture / boot-scene / UI·Events·Audio·Scene — plus 2 hands-on templates) | [`.codely-cli/extensions/AesirFrameworkGame/`](./.codely-cli/extensions/AesirFrameworkGame/) (download & install: [`TuanjieCowork~/README.md`](./Assets/Runestone/AesirArchitecture/TuanjieCowork~/README.md)) |
+| AI skill pack "Runestone Game Studio" (installable into any Unity project: 14 skills — 13 Aesir skills (router / 5 architecture / project structure / boot-scene / UI·Events·Audio·Scene·Save) + general-purpose Odin Inspector skill + 2 hands-on templates; without AesirFramework only the Odin skill activates) | [`.codely-cli/extensions/RunestoneGameStudio/`](./.codely-cli/extensions/RunestoneGameStudio/) (download & install: [`TuanjieCowork~/README.md`](./Assets/Runestone/AesirArchitecture/TuanjieCowork~/README.md)) |
 | Event module detailed manual | [`AesirArchitecture/Documentation~/event-module.md`](./Assets/Runestone/AesirArchitecture/Documentation~/event-module.md) |
 | Changelogs (repo-level aggregate / per-package) | Root [`CHANGELOG.md`](./CHANGELOG.md) and each package's `CHANGELOG.md` |
 
 > Usage docs live only under `Documentation~/` (`~`-suffixed folders are invisible to the AssetDatabase, never ship in the unitypackage and never enter player builds) — unitypackage users should read the documentation site or clone the repository; the English guide sits at the package root as `README_EN.md`.
-> AI skills live only in the repository-root extension `.codely-cli/extensions/AesirFrameworkGame/` (never imported by the AssetDatabase, never in the unitypackage) — each package's `TuanjieCowork~/` keeps a single `README.md` explaining how to download and install it.
+> AI skills live only in the repository-root extension `.codely-cli/extensions/RunestoneGameStudio/` (never imported by the AssetDatabase, never in the unitypackage) — each package's `TuanjieCowork~/` keeps a single `README.md` explaining how to download and install it.
 
 ---
 
@@ -271,8 +271,8 @@ AesirFramework/                            # this repo
 ├── Assets/Scripts/Editor/                 # repo-local editor tooling (package export etc., not shipped with packages)
 └── Assets/Runestone/
     ├── AesirArchitecture/                 # does NOT depend on other Aesir packages
-    │   ├── Runtime/  Editor/  Tests/
-    │   ├── Samples/                       # samples (directly visible & runnable in this repo)
+    │   ├── Runtime/  Editor/  (samples/tests moved to repo root)
+    │   ├── Samples/                       # sample authoring root (repo root, directly visible & runnable)
     │   ├── Samples~/                      # sample sources (import on demand after Git URL install)
     │   ├── Documentation~/                # usage docs (invisible to the AssetDatabase, not in the unitypackage)
     │   ├── TuanjieCowork~/README.md       # how to download & install the AI skills (skills live in the repo-root extension)

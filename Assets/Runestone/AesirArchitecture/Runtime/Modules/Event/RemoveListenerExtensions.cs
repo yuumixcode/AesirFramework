@@ -40,7 +40,8 @@ namespace Runestone.AesirArchitecture
         /// 在<b>当前活动场景</b>卸载时移除监听。
         /// </summary>
         /// <remarks>
-        /// additive 多场景流程中活动场景未必是监听者所在场景，会被按错误场景归桶——此时改用 <see cref="RemoveListenerWhenOnSceneUnloaded(AutoRemoveListenerHandle, Scene)" />
+        /// additive 多场景流程中活动场景未必是监听者所在场景，会被按错误场景归桶——此时改用
+        /// <see cref="RemoveListenerWhenOnSceneUnloaded(AutoRemoveListenerHandle, Scene)" />
         /// 或 <see cref="RemoveListenerWhenOnSceneUnloaded(AutoRemoveListenerHandle, MonoBehaviour)" /> 显式指定归属。
         /// </remarks>
         public static void RemoveListenerWhenOnSceneUnloaded(this AutoRemoveListenerHandle removeListener)

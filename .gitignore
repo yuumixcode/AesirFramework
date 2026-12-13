@@ -117,7 +117,7 @@ InitTestScene*.unity*
 .DS_Store
 
 # 团结引擎 AI Codely 本地工具链
-# 入库：设置、项目记忆、项目 Skill、自研扩展 AesirFrameworkGame（架构与 AI 用法全量）
+# 入库：设置、项目记忆、项目 Skill、自研扩展 RunestoneGameStudio（符文石游戏工作室，AI 技能全量）
 # 其余扩展一律不入库（可从 .codely-cli/RESTORE.md 的 URL 重装），运行时数据与凭证不入库
 .codely-cli/*
 !.codely-cli/settings.json
@@ -127,7 +127,7 @@ InitTestScene*.unity*
 !.codely-cli/RESTORE.md
 !.codely-cli/extensions/
 .codely-cli/extensions/*
-!.codely-cli/extensions/AesirFrameworkGame/
+!.codely-cli/extensions/RunestoneGameStudio/
 .codely-cli/UnityInsight/
 .codely-cli/auto-saves/
 .codely-cli/tool-outputs/

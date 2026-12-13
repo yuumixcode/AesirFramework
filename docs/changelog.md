@@ -11,19 +11,30 @@
 
 | 子包 | 包名 | 版本 |
 |------|------|------|
-| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.38.1** |
-| Aesir Modules | `cn.runestone.aesir.modules` | **0.38.1** |
+| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.39.0** |
+| Aesir Modules | `cn.runestone.aesir.modules` | **0.39.0** |
 
 !!! tip "版本策略"
     两包同号发版(CI 校验一致),推荐同版本安装。Aesir Modules 依赖 Aesir Architecture;Aesir Architecture 不依赖任何 Aesir 子包。
 
-## [Unreleased]
+## [0.39.0] - 2026-12-14
 
-**Aesir Architecture / Aesir Modules(破坏性,Issue #7)**
+> 破坏性变更版本:事件模块迁入 RAA、示例与测试移出包目录、RAM 的 Canvas 配置合并与 `DestroyOnHide` 契约变更。升级前请备份工程。
 
-- 事件模块完整迁入 Aesir Architecture:命名空间改为 `Runestone.AesirArchitecture`;`InvokeEvent` 在模块缺席时每种事件类型于一个「模块缺失期」内记录一条错误日志,退出与场景卸载阶段静默、不抛异常。
+**Aesir Architecture(破坏性,Issue #7)**
+
+- 事件模块完整迁入 Aesir Architecture:事件总线 / 参数 / 过滤器 / 取消传播 / 诊断 API / SO 资产化迁入 `Runtime/Modules/Event/`,命名空间改为 `Runestone.AesirArchitecture`;`InvokeEvent` 在模块缺席时每种事件类型于一个「模块缺失期」内记录一条错误日志,退出与场景卸载阶段静默、不抛异常。
 - 事件日志 / 订阅监视 / 手动触发三个编辑器窗口及 Odin 变体移除;`AesirEventDiagnostics` 诊断 API 保留。
-- 迁移:事件代码补 `using Runestone.AesirArchitecture;`;既有 `AesirEventArgsSO` 资产需重建或人工迁移。
+- 示例与测试移出包目录:示例编写主位迁到工程根 `Assets/Samples/<包>/`、测试迁到 `Assets/Tests/<包>/`,包目录只留 `Samples~/`;Getting Started「打开场景」改「获取案例链接」(`releases/latest`)。每版 Release 额外产出两份 `*-Samples-*` 案例包。
+- 迁移:事件代码补 `using Runestone.AesirArchitecture;`;既有 `AesirEventArgsSO` 资产需重建或人工迁移;需要示例的仓库开发者按新路径获取、包用户从 Release 或 Package Manager 的 Samples 导入。
+
+**Aesir Modules(破坏性)**
+
+- 事件模块整体迁出 RAM,主程序集不再声明事件类型;5 个事件示例与文档迁入 RAA。
+- Canvas 配置合并进 `UIModuleConfigSO`、移除 `UICanvasConfigSO`(GUID 不变、等价重命名);`IUIPanel` / `IUIWindow.DestroyOnHide` 改为可读写;面板层级改「预设下拉 + 自定义层开关」三字段方案,取代 0.38.1 的 `AppendNextDrawer`;移除两个一次性 UI 层迁移菜单。
+- SceneModule 支持加载 Addressables 场景(独立可选程序集 `Runestone.AesirModules.Addressables`,宏 `AESIR_MODULES_ADDRESSABLES`),核心新增窄接口 `ISceneLoadHandler` / `ISceneLoadOperation`,默认实现保持 SceneManager 行为、零 Addressables 依赖;修复关闭域重载与 Single 加载的静态 / 句柄残留。
+- 示例与测试移出包目录,同 RAA。
+- 迁移:场景/预制体的 `UICanvasConfigSO` 引用改挂 `UIModuleConfigSO`,自定义 `IUIPanel` / `IUIWindow` 实现者补 `set` 访问器。
 
 ## [0.38.1] - 2026-12-08
 

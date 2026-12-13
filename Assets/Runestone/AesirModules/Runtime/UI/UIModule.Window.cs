@@ -21,7 +21,8 @@ namespace Runestone.AesirModules
         /// 每次读取有 O(n) 分配，适用于诊断与场景清理冷路径；高频单实例读取请使用 Get/TryGet。
         /// 集合只读不代表 IUIWindow 活对象被冻结，生命周期仍须由 UIModule 驱动。
         /// </remarks>
-        public IReadOnlyDictionary<Type, IUIWindow> RegisteredWindows => SnapshotInstanceRegistry(_windowDict);
+        public IReadOnlyDictionary<Type, IUIWindow> RegisteredWindows =>
+            SnapshotInstanceRegistry(_windowDict);
 
         /// <summary>
         /// 窗口蒙版调度模式。初值来自 UIModuleConfigSO；运行时切换只覆盖内存值并立即重算蒙版。

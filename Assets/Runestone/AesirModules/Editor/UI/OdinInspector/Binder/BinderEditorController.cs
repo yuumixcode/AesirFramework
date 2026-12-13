@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Text;
 using Runestone.AesirArchitecture;
+using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -20,8 +20,8 @@ namespace Runestone.AesirModules.Editor.OdinInspector
     internal static class BinderEditorController
     {
         /// <summary>自动维护脚本的输出路径（partial 模式为 ScriptName + 所选后缀，增量模式为 *.cs）。</summary>
-        static string GeneratedScriptPath(BinderAssistant assistant) => Path.Combine(
-            assistant.FolderPath, assistant.ScriptName + (assistant.IsPartialMode ? assistant.PartialSuffix : ".cs"));
+        static string GeneratedScriptPath(BinderAssistant assistant) => Path.Combine(assistant.FolderPath,
+            assistant.ScriptName + (assistant.IsPartialMode ? assistant.PartialSuffix : ".cs"));
 
         /// <summary>开发者手写 partial 类的输出路径（仅 partial 模式使用）。</summary>
         static string ControllerScriptPath(BinderAssistant assistant) =>
@@ -65,7 +65,8 @@ namespace Runestone.AesirModules.Editor.OdinInspector
             for (var i = assistant.Units.Count - 1; i >= 0; i--)
             {
                 var unit = assistant.Units[i];
-                if (unit.LabelObj && unit.LabelObj.TryGetComponent<BinderTag>(out var tag) && tags.Contains(tag))
+                if (unit.LabelObj && unit.LabelObj.TryGetComponent<BinderTag>(out var tag) &&
+                    tags.Contains(tag))
                 {
                     unit.UpdatePath(assistant);
                     unitCountPerTag[unit.LabelObj] = unitCountPerTag.GetValueOrDefault(unit.LabelObj) + 1;
@@ -216,7 +217,8 @@ namespace Runestone.AesirModules.Editor.OdinInspector
             {
                 foreach (var error in errors)
                 {
-                    AesirModulesDebug.LogWarning(AesirModulesDebug.ObjectBinderTag, $"{assistant.name}: {error}");
+                    AesirModulesDebug.LogWarning(AesirModulesDebug.ObjectBinderTag,
+                        $"{assistant.name}: {error}");
                 }
             }
 
@@ -252,13 +254,13 @@ namespace Runestone.AesirModules.Editor.OdinInspector
                 }
 
                 // 暂存目标物体与脚本类型，编译完成后由 BinderEditorCallbacks 自动挂载并绑定
-                UnityEditor.EditorPrefs.SetInt(BinderEditorCallbacks.PendingBindInstanceIdKey,
+                EditorPrefs.SetInt(BinderEditorCallbacks.PendingBindInstanceIdKey,
                     assistant.gameObject.GetInstanceID());
-                UnityEditor.EditorPrefs.SetString(BinderEditorCallbacks.PendingBindTypeKey,
+                EditorPrefs.SetString(BinderEditorCallbacks.PendingBindTypeKey,
                     ResolvePendingBindTypeName(assistant));
 
-                UnityEditor.AssetDatabase.SaveAssets();
-                UnityEditor.AssetDatabase.Refresh();
+                AssetDatabase.SaveAssets();
+                AssetDatabase.Refresh();
             }
             catch (Exception ex)
             {
@@ -272,7 +274,8 @@ namespace Runestone.AesirModules.Editor.OdinInspector
             var generatedPath = GeneratedScriptPath(assistant);
             var controllerPath = ControllerScriptPath(assistant);
 
-            File.WriteAllText(generatedPath, BinderCodeGenerator.BuildGeneratedScript(config), new UTF8Encoding(false));
+            File.WriteAllText(generatedPath, BinderCodeGenerator.BuildGeneratedScript(config),
+                new UTF8Encoding(false));
 
             var controllerCreated = false;
             if (!File.Exists(controllerPath))
@@ -282,8 +285,8 @@ namespace Runestone.AesirModules.Editor.OdinInspector
                 controllerCreated = true;
             }
 
-            UnityEditor.AssetDatabase.ImportAsset(generatedPath);
-            UnityEditor.AssetDatabase.ImportAsset(controllerPath);
+            AssetDatabase.ImportAsset(generatedPath);
+            AssetDatabase.ImportAsset(controllerPath);
             AesirModulesDebug.Log(assistant, AesirModulesDebug.ObjectBinderTag,
                 controllerCreated
                     ? $"成功生成脚本: {generatedPath}（含首次生成的 {controllerPath}）"
@@ -291,7 +294,8 @@ namespace Runestone.AesirModules.Editor.OdinInspector
         }
 
         /// <summary>同一脚本增量模式: 目标文件不存在时创建脚手架，存在时仅替换 region 内容。</summary>
-        static void WriteIncrementalScript(BinderAssistant assistant, BinderCodeGenerator.CodeGenConfig config)
+        static void WriteIncrementalScript(BinderAssistant assistant,
+            BinderCodeGenerator.CodeGenConfig config)
         {
             var scriptPath = GeneratedScriptPath(assistant);
 
@@ -305,8 +309,8 @@ namespace Runestone.AesirModules.Editor.OdinInspector
             else
             {
                 var content = File.ReadAllText(scriptPath);
-                if (!BinderCodeGenerator.TryReplaceRegion(content, BinderCodeGenerator.BuildRegionBlock(config),
-                        out var updated))
+                if (!BinderCodeGenerator.TryReplaceRegion(content,
+                        BinderCodeGenerator.BuildRegionBlock(config), out var updated))
                 {
                     AesirModulesDebug.LogError(AesirModulesDebug.ObjectBinderTag,
                         $"{assistant.name}: 未在 {scriptPath} 中找到「{BinderCodeGenerator.BindFieldRegionName}」region，" +
@@ -319,7 +323,7 @@ namespace Runestone.AesirModules.Editor.OdinInspector
                     $"已增量更新绑定 region: {scriptPath}");
             }
 
-            UnityEditor.AssetDatabase.ImportAsset(scriptPath);
+            AssetDatabase.ImportAsset(scriptPath);
         }
 
         /// <summary>为新增绑定单元生成唯一的默认字段名，重名时追加序号。</summary>
@@ -361,13 +365,15 @@ namespace Runestone.AesirModules.Editor.OdinInspector
 
         static BinderCodeGenerator.CodeGenConfig BuildCodeGenConfig(BinderAssistant assistant) =>
             new BinderCodeGenerator.CodeGenConfig(assistant.TargetNamespace, assistant.ScriptName,
-                string.IsNullOrEmpty(assistant.BaseType) ? typeof(MonoBehaviour).FullName : assistant.BaseType,
-                assistant.EffectiveBaseTypeArguments, assistant.PartialSuffix, assistant.name,
-                assistant.CustomNamespaces, ToBindUnits(assistant));
+                string.IsNullOrEmpty(assistant.BaseType)
+                    ? typeof(MonoBehaviour).FullName
+                    : assistant.BaseType, assistant.EffectiveBaseTypeArguments, assistant.PartialSuffix,
+                assistant.name, assistant.CustomNamespaces, ToBindUnits(assistant));
 
         static List<BinderCodeGenerator.BindUnit> ToBindUnits(BinderAssistant assistant) =>
             assistant.Units.Select(unit =>
-                    new BinderCodeGenerator.BindUnit(unit.ComponentFullName, unit.FieldName, unit.HierarchyPath))
+                    new BinderCodeGenerator.BindUnit(unit.ComponentFullName, unit.FieldName,
+                        unit.HierarchyPath))
                 .ToList();
 
         /// <summary>
@@ -442,7 +448,8 @@ namespace Runestone.AesirModules.Editor.OdinInspector
             var baseType = type.BaseType;
             while (baseType != null)
             {
-                if (baseType.IsGenericType && baseType.GetGenericTypeDefinition() == typeof(AbstractContext<>))
+                if (baseType.IsGenericType &&
+                    baseType.GetGenericTypeDefinition() == typeof(AbstractContext<>))
                 {
                     return true;
                 }
@@ -476,7 +483,7 @@ namespace Runestone.AesirModules.Editor.OdinInspector
         /// <summary>确保目标文件夹存在（自 Assets 起逐级创建）。</summary>
         static void EnsureFolderExists(string folderPath)
         {
-            if (UnityEditor.AssetDatabase.IsValidFolder(folderPath))
+            if (AssetDatabase.IsValidFolder(folderPath))
             {
                 return;
             }
@@ -491,9 +498,9 @@ namespace Runestone.AesirModules.Editor.OdinInspector
             for (var i = 1; i < parts.Length; i++)
             {
                 var next = current + "/" + parts[i];
-                if (!UnityEditor.AssetDatabase.IsValidFolder(next))
+                if (!AssetDatabase.IsValidFolder(next))
                 {
-                    UnityEditor.AssetDatabase.CreateFolder(current, parts[i]);
+                    AssetDatabase.CreateFolder(current, parts[i]);
                 }
 
                 current = next;

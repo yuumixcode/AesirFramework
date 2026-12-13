@@ -28,7 +28,8 @@ namespace Runestone.AesirModules.Editor.OdinInspector
                     attributes.Add(new PresetLayerAttribute());
                     // 勾选自定义层级后预设层不参与生效，下拉置灰：此时改动预设会在关掉开关时悄悄换掉生效层
                     attributes.Add(new DisableIfAttribute(AesirBasePanel.UseCustomLayerFieldName));
-                    attributes.Add(new TooltipAttribute("预设层：Background-100 / Normal-200 / Popup-300 / Top-400；勾选自定义层级后此项置灰不生效"));
+                    attributes.Add(new TooltipAttribute(
+                        "预设层：Background-100 / Normal-200 / Popup-300 / Top-400；勾选自定义层级后此项置灰不生效"));
                     break;
 
                 case AesirBasePanel.UseCustomLayerFieldName:

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using Runestone.AesirArchitecture;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -100,7 +99,7 @@ namespace Runestone.AesirArchitecture
         /// <summary>
         /// 分发耗时测量。静态复用实例，避免每次分发分配 <see cref="Stopwatch" />。
         /// </summary>
-        static readonly Stopwatch _dispatchStopwatch = new Stopwatch();
+        static readonly Stopwatch DispatchStopwatch = new Stopwatch();
 
         #endregion
 
@@ -151,7 +150,7 @@ namespace Runestone.AesirArchitecture
             var measureExecution = !reentrant && (executionMsLimit > 0f || AesirEventDiagnostics.Enabled);
             if (measureExecution)
             {
-                _dispatchStopwatch.Restart();
+                DispatchStopwatch.Restart();
             }
 
             // 快照语义：把订阅列表拷贝到迭代缓冲区后再遍历，回调内退订/注册只修改注册表本身，
@@ -231,8 +230,8 @@ namespace Runestone.AesirArchitecture
             var elapsedMs = 0f;
             if (measureExecution)
             {
-                _dispatchStopwatch.Stop();
-                elapsedMs = (float)_dispatchStopwatch.Elapsed.TotalMilliseconds;
+                DispatchStopwatch.Stop();
+                elapsedMs = (float)DispatchStopwatch.Elapsed.TotalMilliseconds;
                 if (executionMsLimit > 0f && elapsedMs > executionMsLimit)
                 {
                     AesirArchitectureDebug.LogWarning(nameof(EventModule),

@@ -8,8 +8,8 @@ description: "AesirFramework 当前版本、版本策略、发布产物与更新
 
 | 包 | 包名 | 版本 | 发布 |
 | --- | --- | --- | --- |
-| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.38.1** | 2026-12-08 |
-| Aesir Modules | `cn.runestone.aesir.modules` | **0.38.1** | 2026-12-08 |
+| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.39.0** | 2026-12-14 |
+| Aesir Modules | `cn.runestone.aesir.modules` | **0.39.0** | 2026-12-14 |
 
 两包**同号发版**(CI 校验一致),推荐始终安装同版本。完整变更见[更新日志](../changelog.md)。
 
@@ -27,11 +27,15 @@ description: "AesirFramework 当前版本、版本策略、发布产物与更新
 
 | 资产 | 内容 |
 | --- | --- |
-| `AesirArchitecture-v<版本>.unitypackage` | 只含 RAA |
-| `AesirModules-v<版本>.unitypackage` | 只含 RAM |
-| `AesirFramework-v<版本>.unitypackage` | 两包合并(推荐) |
+| `AesirArchitecture-v<版本>.unitypackage` | 只含 RAA(不含示例 / 测试) |
+| `AesirModules-v<版本>.unitypackage` | 只含 RAM(不含示例 / 测试) |
+| `AesirFramework-v<版本>.unitypackage` | 两包合并(推荐,不含示例 / 测试) |
+| `AesirArchitecture-Samples-v<版本>.unitypackage` | RAA 全部示例(16 个),从工程根编写主位打包 |
+| `AesirModules-Samples-v<版本>.unitypackage` | RAM 全部示例(3 个) |
 
-unitypackage 由仓库内的纯 Python 脚本生成(不依赖第三方 CLI),跳过 `~` 后缀与 `.` 开头的目录 —— 包内的 `Samples~` / `Documentation~` 不进包,`.meta` 与主位同 GUID,保证 UPM 与 Assets 两种形态不冲突。
+0.39.0 起示例与测试不再随包分发:Assets 形态安装的包不含任何示例 / 测试程序集,避免污染用户自己的 Assembly 列表与 Test Runner。需要示例时从本页下载对应版本的 `*-Samples-*` 案例包导入,或经 Package Manager 的 **Samples** 标签页导入(UPM 形态)。每份 Release 固定包含上述 5 个资产。
+
+unitypackage 由仓库内的纯 Python 脚本生成(不依赖第三方 CLI),跳过 `~` 后缀与 `.` 开头的目录 —— 包内的 `Samples~` / `Documentation~` 不进包,`.meta` 与主位同 GUID,保证 UPM 与 Assets 两种形态不冲突。案例包例外地从工程根 `Assets/Samples/<包>/` 打包(`Samples~` 会被 `~` 过滤规则跳过)。
 
 ## 更新路径
 

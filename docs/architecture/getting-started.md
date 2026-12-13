@@ -156,7 +156,7 @@ Package Manager → Aesir Architecture → **Samples** 标签页,按需导入:
 | `RuntimeInitializeLoadType` | 进阶 | 五个初始化时机的执行顺序与静态重置最佳实践(Editor-only) |
 | `AesirTimer` | 工具类 | 延时 / 冷却 / 重复 / 暂停 + 只读查询面板与自定义 Inspector |
 
-本仓库用户也可直接浏览包内 `Samples/` 目录;示例场景可运行,构建时自动剔除(整文件 `#if UNITY_EDITOR`)。完整游戏案例 `Assets/PlaneWar/`(纵版射击)位于仓库根而非包内,克隆仓库后直接打开 `Assets/PlaneWar/Scenes/PlaneWar.unity` 即可运行。
+本仓库用户也可直接浏览工程根 `Assets/Samples/AesirArchitecture/` 目录;示例场景可运行,构建时自动剔除(整文件 `#if UNITY_EDITOR`)。包用户请从 Release 案例包或 Package Manager 的 Samples 标签页获取示例。完整游戏案例 `Assets/PlaneWar/`(纵版射击)位于仓库根而非包内,克隆仓库后直接打开 `Assets/PlaneWar/Scenes/PlaneWar.unity` 即可运行。
 
 > Getting Started 窗口(Tools → Aesir → Getting Started)可一键导入:未导入示例点击右侧「导入 Sample」按钮,确认框含示例介绍与导入位置(可取消),确认后直接导入到 `Assets/Samples/` 并自动刷新示例清单。
 

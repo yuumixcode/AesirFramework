@@ -5,76 +5,185 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+## [0.39.0] - 2026-12-14
 
-### Added
-
-- **SceneModule 支持加载 Addressables 场景（独立可选程序集）** — 核心 `Runestone.AesirModules` 只新增一个很窄的加载入口：`ISceneLoadHandler` / `ISceneLoadOperation`（默认 `SceneManagerSceneLoadHandler` 即原 SceneManager 逻辑），场景记账仍全部由 `SceneModule` 负责；`SceneModule.RegisterSceneLoadHandler` / `UnregisterSceneLoadHandler` 可在任意时刻注册/替换/恢复实现，不存在「首次使用前必须注册」的顺序约束。新程序集 `Runestone.AesirModules.Addressables`（`Runtime/Integration/Addressables/`，宏 `AESIR_MODULES_ADDRESSABLES` 由 `versionDefines` 提供、`defineConstraints` 门控）实现 `AddressablesSceneLoadHandler`，经 `[InitializeOnLoad]` + `[RuntimeInitializeOnLoadMethod(BeforeSceneLoad)]` 自行注册：wrapper 为 Addressable 状态时按缓存地址加载，路径入参不在 BuildSettings 时按地址处理；常规场景委托默认实现，安装该程序集不改变既有路径加载行为。Single/Additive 加载、卸载、重载、设置激活场景、进度与失败回调均沿用同一套静态 API。未安装 Addressables 或未注册实现时，Addressable 场景记录错误并调用 `onFailed`，不抛未处理异常；核心主程序集零 Addressables 依赖，未装包工程照常编译且行为不变。
-- **`DestroyOnHide` 支持运行时修改（破坏性）** — `IUIPanel.DestroyOnHide` / `IUIWindow.DestroyOnHide` 契约由只读改为可读写，`AesirBasePanel` / `AesirBaseWindow` 以公开属性暴露序列化字段 `destroyOnHide`。可在运行时按性能需要切换销毁/隐藏复用策略，下一次 `HidePanel` / `CloseWindow` 按当时取值决定分叉；赋值只作用于当前实例，不写回预制体资产。**迁移要求**：自定义 `IUIPanel` / `IUIWindow` 实现者需补 `set` 访问器；仅继承 `AesirBasePanel` / `AesirBaseWindow` 的业务代码无需改动。
+> **破坏性变更版本**：事件模块整体迁出本包（命名空间改 `Runestone.AesirArchitecture`，`AesirEventArgsSO` 资产需重建）；Canvas 配置合并、示例与测试外迁。升级前请备份工程，详见下方各条迁移要求。
 
 ### Changed
 
-- **面板层级配置拆成「预设下拉 + 自定义层开关」，取代 0.38.1 的 `AppendNextDrawer` 方案** — 0.38.1 把预设下拉与整数输入框用 `AppendNextDrawer` 挤在同一个 `layer` 字段上：下拉与手输互相覆盖同一字段，预设下拉也只显示四个裸数字。现改为三个序列化字段——`layer`（预设层）、`useCustomLayer`（开关）、`customLayer`（自定义整数，默认 450），`IUIPanel.Layer` 变为 `useCustomLayer ? customLayer : layer`：勾选开关即覆盖预设，取消勾选保留已填数值但不生效。Odin 下「UI 层 Sorting Order」改由新的 `PresetLayerDrawer` 绘制，选项文案带层级名（Background-100 / Normal-200 / Popup-300 / Top-400），并带 `DisableIf`——勾选开关时预设下拉置灰；自定义整数由「使用自定义层级」开关 + `ShowIf` 条件显示的整数框承载。`UILayers` 新增 `PresetNames` / `IsPreset` / `GetDisplayName` / `GetNearestPreset`（均 internal）。`UIRoot` 与层 Canvas 逻辑零变更，`AesirBasePanel` 主类仍零 Odin 依赖。
-- **Canvas 配置合并进 `UIModuleConfigSO`，移除 `UICanvasConfigSO`（破坏性）** — 此前 Canvas 配置分两份：`UIModuleConfigSO`（模块级）与 `UICanvasConfigSO`（屏幕空间层 / 窗口根 / 世界空间）。现统一为单一 `UIModuleConfigSO`，承载渲染模式、缩放、密度、Raycaster 等全部 Canvas 字段；`UIRoot` / `WorldSpaceUICanvas` 的配置引用与 `CreateWorldSpaceCanvas` 参数类型一并改为 `UIModuleConfigSO`，`UIModuleConfigSOAttributeProcessor` 承接原 `UICanvasConfigSOAttributeProcessor` 的 Odin 显示（GUID 不变，等价重命名）。**迁移要求**：场景 / 预制体上引用 `UICanvasConfigSO` 的配置字段改挂 `UIModuleConfigSO`；代码中 `CreateWorldSpaceDefault()` / `ApplyToCanvas` / `ApplyToWorldSpaceCanvas` 调用方把类型改为 `UIModuleConfigSO`。
-- **面板自定义层迁移入口** — 新增菜单 `Tools → Aesir → Modules → Migrate Custom Panel Layers to Custom Field`：把预设层字段里遗留的自定义 sortingOrder（如 450）迁到 `customLayer` 并勾选开关、预设层字段归到最接近的预设；幂等可重复执行。未迁移的旧数据运行时行为不变，只是预设下拉里选不到该值。
+- **BREAKING — 示例与测试移出包目录（0.39.0）**：示例编写主位从包内 `Samples/` 迁到工程根
+  `Assets/Samples/AesirModules/`，测试整目录迁到 `Assets/Tests/AesirModules/`；包目录只保留 `Samples~/` 镜像供
+  UPM 的 `samples[]` 分发。Assets 形态安装的包不再含 3 个示例程序集与 5 个测试程序集。案例包
+  `AesirModules-Samples-v<版本>.unitypackage` 自 0.39.0 起随每个版本独立发布。
+- **移除 UI 层迁移工具**：删除 `Tools/Aesir/Modules/Migrate UI Layers to Sorting Orders` 与
+  `Migrate Custom Panel Layers to Custom Field` 两个一次性菜单项、实现与专用测试，及其仅供迁移的
+  `UILayers.IsPreset` / `GetNearestPreset` 内部方法。0.38.0 已发布的预设层常量与自定义层字段不受影响；
+  需要迁移旧序列化值的工程请在升级前先执行旧版本工具。
+
+### Added
+
+- **SceneModule 支持加载 Addressables 场景（独立可选程序集）** — 核心 `Runestone.AesirModules` 只新增一个很窄的加载入口：
+  `ISceneLoadHandler` / `ISceneLoadOperation`（默认 `SceneManagerSceneLoadHandler` 即原 SceneManager
+  逻辑），场景记账仍全部由 `SceneModule` 负责；`SceneModule.RegisterSceneLoadHandler` /
+  `UnregisterSceneLoadHandler` 可在任意时刻注册/替换/恢复实现，不存在「首次使用前必须注册」的顺序约束。新程序集
+  `Runestone.AesirModules.Addressables`（`Runtime/Integration/Addressables/`，宏 `AESIR_MODULES_ADDRESSABLES` 由
+  `versionDefines` 提供、`defineConstraints` 门控）实现 `AddressablesSceneLoadHandler`，经 `[InitializeOnLoad]` +
+  `[RuntimeInitializeOnLoadMethod(BeforeSceneLoad)]` 自行注册：wrapper 为 Addressable 状态时按缓存地址加载，路径入参不在
+  BuildSettings 时按地址处理；常规场景委托默认实现，安装该程序集不改变既有路径加载行为。Single/Additive
+  加载、卸载、重载、设置激活场景、进度与失败回调均沿用同一套静态 API。未安装 Addressables 或未注册实现时，Addressable
+  场景记录错误并调用 `onFailed`，不抛未处理异常；核心主程序集零 Addressables 依赖，未装包工程照常编译且行为不变。
+- **`DestroyOnHide` 支持运行时修改（破坏性）** — `IUIPanel.DestroyOnHide` / `IUIWindow.DestroyOnHide`
+  契约由只读改为可读写，`AesirBasePanel` / `AesirBaseWindow` 以公开属性暴露序列化字段 `destroyOnHide`
+  。可在运行时按性能需要切换销毁/隐藏复用策略，下一次 `HidePanel` / `CloseWindow` 按当时取值决定分叉；赋值只作用于当前实例，不写回预制体资产。
+  **迁移要求**：自定义 `IUIPanel` / `IUIWindow` 实现者需补 `set` 访问器；仅继承 `AesirBasePanel` /
+  `AesirBaseWindow` 的业务代码无需改动。
+
+### Changed
+
+- **面板层级配置拆成「预设下拉 + 自定义层开关」，取代 0.38.1 的 `AppendNextDrawer` 方案** — 0.38.1 把预设下拉与整数输入框用
+  `AppendNextDrawer` 挤在同一个 `layer` 字段上：下拉与手输互相覆盖同一字段，预设下拉也只显示四个裸数字。现改为三个序列化字段——
+  `layer`（预设层）、`useCustomLayer`（开关）、`customLayer`（自定义整数，默认 450），`IUIPanel.Layer` 变为
+  `useCustomLayer ? customLayer : layer`：勾选开关即覆盖预设，取消勾选保留已填数值但不生效。Odin 下「UI 层 Sorting
+  Order」改由新的 `PresetLayerDrawer` 绘制，选项文案带层级名（Background-100 / Normal-200 / Popup-300 /
+  Top-400），并带 `DisableIf`——勾选开关时预设下拉置灰；自定义整数由「使用自定义层级」开关 + `ShowIf` 条件显示的整数框承载。
+  `UILayers` 新增 `PresetNames` / `IsPreset` / `GetDisplayName` / `GetNearestPreset`（均 internal）。`UIRoot` 与层
+  Canvas 逻辑零变更，`AesirBasePanel` 主类仍零 Odin 依赖。
+- **Canvas 配置合并进 `UIModuleConfigSO`，移除 `UICanvasConfigSO`（破坏性）** — 此前 Canvas 配置分两份：
+  `UIModuleConfigSO`（模块级）与 `UICanvasConfigSO`（屏幕空间层 / 窗口根 / 世界空间）。现统一为单一
+  `UIModuleConfigSO`，承载渲染模式、缩放、密度、Raycaster 等全部 Canvas 字段；`UIRoot` / `WorldSpaceUICanvas`
+  的配置引用与 `CreateWorldSpaceCanvas` 参数类型一并改为 `UIModuleConfigSO`，
+  `UIModuleConfigSOAttributeProcessor` 承接原 `UICanvasConfigSOAttributeProcessor` 的 Odin 显示（GUID
+  不变，等价重命名）。**迁移要求**：场景 / 预制体上引用 `UICanvasConfigSO` 的配置字段改挂 `UIModuleConfigSO`；代码中
+  `CreateWorldSpaceDefault()` / `ApplyToCanvas` / `ApplyToWorldSpaceCanvas` 调用方把类型改为
+  `UIModuleConfigSO`。
+- **面板自定义层迁移入口** — 新增菜单 `Tools → Aesir → Modules → Migrate Custom Panel Layers to Custom Field`
+  ：把预设层字段里遗留的自定义 sortingOrder（如 450）迁到 `customLayer`
+  并勾选开关、预设层字段归到最接近的预设；幂等可重复执行。未迁移的旧数据运行时行为不变，只是预设下拉里选不到该值。
 
 ### Removed
 
-- **事件模块整体迁出 RAM（Issue #7，破坏性）** — 事件总线、事件参数、订阅者过滤器、取消传播、诊断 API、SO 资产化与 `UnityEventOnAesirEvent` 全部迁入 Aesir Architecture（命名空间 `Runestone.AesirArchitecture`），RAM 主程序集不再声明任何事件类型。编辑器侧事件日志 / 订阅监视 / 手动触发三个窗口及 Odin 变体（7 文件）一并删除。**迁移要求**：补 `using Runestone.AesirArchitecture;`；既有 `AesirEventArgsSO` 资产按新程序集 / 命名空间重建或人工迁移；`EventModule.InvokeEvent` 在模块缺席时改为按缺失期记录一条错误日志（退出 / 卸载阶段静默）。示例与 `Documentation~/event-module.md` 已迁入 RAA，RAM 的 5 个事件示例条目从 `package.json.samples[]` 移除。
-- `AesirBasePanelAttributeProcessor` 不再给 `layer` 注入 `ValueDropdownAttribute`（含 `AppendNextDrawer`）；配套 EditMode 用例 `AesirBasePanelAttributeProcessorTests` 改断言 `layer` 上的 `PresetLayerAttribute` / `DisableIfAttribute` 与 `customLayer` 上的 `ShowIfAttribute`。`AesirBasePanel.GetPresetLayers()` 保留供既有断言取值。
-- `UICanvasConfigSO` / `UICanvasConfigSOAttributeProcessor` 随 Canvas 配置合并移除，职责并入 `UIModuleConfigSO` / `UIModuleConfigSOAttributeProcessor`。
+- **事件模块整体迁出 RAM（Issue #7，破坏性）** — 事件总线、事件参数、订阅者过滤器、取消传播、诊断 API、SO 资产化与
+  `UnityEventOnAesirEvent` 全部迁入 Aesir Architecture（命名空间 `Runestone.AesirArchitecture`），RAM
+  主程序集不再声明任何事件类型。编辑器侧事件日志 / 订阅监视 / 手动触发三个窗口及 Odin 变体（7 文件）一并删除。
+  **迁移要求**：补 `using Runestone.AesirArchitecture;`；既有 `AesirEventArgsSO` 资产按新程序集 / 命名空间重建或人工迁移；
+  `EventModule.InvokeEvent` 在模块缺席时改为按缺失期记录一条错误日志（退出 / 卸载阶段静默）。示例与
+  `Documentation~/event-module.md` 已迁入 RAA，RAM 的 5 个事件示例条目从 `package.json.samples[]` 移除。
+- `AesirBasePanelAttributeProcessor` 不再给 `layer` 注入 `ValueDropdownAttribute`（含 `AppendNextDrawer`）；配套
+  EditMode 用例 `AesirBasePanelAttributeProcessorTests` 改断言 `layer` 上的 `PresetLayerAttribute` /
+  `DisableIfAttribute` 与 `customLayer` 上的 `ShowIfAttribute`。`AesirBasePanel.GetPresetLayers()` 保留供既有断言取值。
+- `UICanvasConfigSO` / `UICanvasConfigSOAttributeProcessor` 随 Canvas 配置合并移除，职责并入
+  `UIModuleConfigSO` / `UIModuleConfigSOAttributeProcessor`。
 
 ### Fixed
 
-- **SceneModule 关闭域重载时沿用上一轮注册实现** — 新增的静态字段 `s_sceneLoadHandler` 未纳入 `ResetStatics`，关闭 Domain Reload 连续进入 Play 模式时会保留上一轮注册的实现（可能是已销毁的测试替身或旧程序集实例）。现与既有静态字段一起在 `RuntimeInitializeOnLoadMethod(SubsystemRegistration)` 中清空；注册程序集仍在更晚的 `BeforeSceneLoad` 阶段自行注册，每次进入运行时都是「先重置、再注册」。`AddressablesSceneLoadHandler.Instance` 的句柄表同步在 `SubsystemRegistration` 清空，不残留上一轮的场景句柄。新增 EditMode 用例：重置后回到默认 `SceneManagerSceneLoadHandler`，重新注册后恢复路由到注册实现。
-- **Single 加载后 Addressables 失效句柄未清理** — Single 加载由引擎卸掉先前场景（旧 Single 场景与其他叠加场景），该过程不经过 `BeginUnload`，`AddressablesSceneLoadHandler._handles` 中的旧条目残留；之后按这些路径卸载会对已失效句柄调用 `Addressables.UnloadSceneAsync`。现 `SceneModule` 在发起 Single 加载前快照将被卸掉的场景键（旧 Single 场景 + 叠加追踪，排除本次加载键），加载成功后经独立旁路接口 `ISceneLoadHandlerDiscardListener` 通知当前实现丢弃；`AddressablesSceneLoadHandler` 实现该接口移除对应句柄，加载失败时保留（旧场景仍存活）。新增 EditMode 替身用例覆盖 Single 收到丢弃通知、Additive 与失败路径不通知。
+- **SceneModule 关闭域重载时沿用上一轮注册实现** — 新增的静态字段 `s_sceneLoadHandler` 未纳入 `ResetStatics`
+  ，关闭 Domain Reload 连续进入 Play 模式时会保留上一轮注册的实现（可能是已销毁的测试替身或旧程序集实例）。现与既有静态字段一起在
+  `RuntimeInitializeOnLoadMethod(SubsystemRegistration)` 中清空；注册程序集仍在更晚的 `BeforeSceneLoad`
+  阶段自行注册，每次进入运行时都是「先重置、再注册」。`AddressablesSceneLoadHandler.Instance` 的句柄表同步在
+  `SubsystemRegistration` 清空，不残留上一轮的场景句柄。新增 EditMode 用例：重置后回到默认
+  `SceneManagerSceneLoadHandler`，重新注册后恢复路由到注册实现。
+- **Single 加载后 Addressables 失效句柄未清理** — Single 加载由引擎卸掉先前场景（旧 Single 场景与其他叠加场景），该过程不经过
+  `BeginUnload`，`AddressablesSceneLoadHandler._handles` 中的旧条目残留；之后按这些路径卸载会对已失效句柄调用
+  `Addressables.UnloadSceneAsync`。现 `SceneModule` 在发起 Single 加载前快照将被卸掉的场景键（旧 Single 场景 +
+  叠加追踪，排除本次加载键），加载成功后经独立旁路接口 `ISceneLoadHandlerDiscardListener` 通知当前实现丢弃；
+  `AddressablesSceneLoadHandler` 实现该接口移除对应句柄，加载失败时保留（旧场景仍存活）。新增 EditMode 替身用例覆盖
+  Single 收到丢弃通知、Additive 与失败路径不通知。
 
 ## [0.38.1] - 2026-12-08
 
 ### Fixed
 
-- **面板 Inspector 的 UI 层下拉无法输入自定义整数 sortingOrder（Issue #6）** — `AesirBasePanelAttributeProcessor` 只注入 `ValueDropdownAttribute`，Odin 会用宽下拉替换整数抽屉，Inspector 里只能从 100 / 200 / 300 / 400 四个预设中选：运行时明明支持任意整数层（`UIRoot.EnsureLayer(int)`），面板 Inspector 却填不进 450 这类自定义值，与 0.38.0 的自定义层能力承诺和文档口径不一致。现给下拉加 `AppendNextDrawer`——宽下拉收成一个小按钮，右侧保留可编辑的整数抽屉，两者同步同一字段，预设选择与手工键入互不影响；并补 Inspector 提示说明自定义区间 401–999。运行时行为零变更（`AesirBasePanel.layer` 仅补 Tooltip 文案），Runtime 零 Odin 依赖的边界不变，`UIRoot` 与序列化字段无改动。配套 EditMode 回归用例 `AesirBasePanelAttributeProcessorTests`（断言注入的 `ValueDropdownAttribute.AppendNextDrawer` 为 true，并经 Odin 属性树校验实际属性与提示文案）。
+- **面板 Inspector 的 UI 层下拉无法输入自定义整数 sortingOrder（Issue #6）** —
+  `AesirBasePanelAttributeProcessor` 只注入 `ValueDropdownAttribute`，Odin 会用宽下拉替换整数抽屉，Inspector
+  里只能从 100 / 200 / 300 / 400 四个预设中选：运行时明明支持任意整数层（`UIRoot.EnsureLayer(int)`），面板
+  Inspector 却填不进 450 这类自定义值，与 0.38.0 的自定义层能力承诺和文档口径不一致。现给下拉加
+  `AppendNextDrawer`——宽下拉收成一个小按钮，右侧保留可编辑的整数抽屉，两者同步同一字段，预设选择与手工键入互不影响；并补
+  Inspector 提示说明自定义区间 401–999。运行时行为零变更（`AesirBasePanel.layer` 仅补 Tooltip 文案），Runtime 零
+  Odin 依赖的边界不变，`UIRoot` 与序列化字段无改动。配套 EditMode 回归用例
+  `AesirBasePanelAttributeProcessorTests`（断言注入的 `ValueDropdownAttribute.AppendNextDrawer` 为 true，并经
+  Odin 属性树校验实际属性与提示文案）。
 
 ## [0.38.0] - 2026-12-08
 
 ### Added
 
-- **UIModule 批量关闭与调用级白名单（Issue #2）** — 新增实例侧 `HideAllPanels` / `CloseAllWindows` 与静态短门面 `HideAll` / `CloseAll`，返回实际关闭的开放实例数；白名单支持实际类型、基类与接口。**需求场景**：切换场景、进入 Loading 过场或退出玩法时，需要一次收起旧场景界面但保留 Loading 面板/窗口盖住画面，业务侧不再遍历 UIRoot 层级树反查组件，也不必逐个调用 Close 触发中间蒙版状态。批次采用“类型 + 实例”调用时快照，关闭回调中重建的同类型新实例不会被误关；沿用 DestroyOnHide、幂等和注册表外实例不受管理的边界，生命周期异常 fail-fast。
-- **UIModule 完整只读状态** — 公开 Panel/Window 实例、Prefab 注册、path 来源、AssetLoader、UIRoot、DDOL 配置、单例存在性及 Get/TryGet 查询。集合返回独立 `ReadOnlyDictionary` 快照，而不直接暴露内部字典：①`Dictionary` 即使以 `IReadOnlyDictionary` 返回，调用方仍可强转回可写字典绕过模块改状态；②实时字典在外部枚举期间被 Show/Hide/销毁回调修改会抛 `InvalidOperationException`。快照固定观察时点、隔离写尝试并允许安全枚举；代价是读取时 O(n) 分配，因此定位诊断/场景清理冷路径，不建议逐帧轮询。
+- **UIModule 批量关闭与调用级白名单（Issue #2）** — 新增实例侧 `HideAllPanels` / `CloseAllWindows` 与静态短门面
+  `HideAll` / `CloseAll`，返回实际关闭的开放实例数；白名单支持实际类型、基类与接口。**需求场景**：切换场景、进入
+  Loading 过场或退出玩法时，需要一次收起旧场景界面但保留 Loading 面板/窗口盖住画面，业务侧不再遍历 UIRoot
+  层级树反查组件，也不必逐个调用 Close 触发中间蒙版状态。批次采用“类型 + 实例”调用时快照，关闭回调中重建的同类型新实例不会被误关；沿用
+  DestroyOnHide、幂等和注册表外实例不受管理的边界，生命周期异常 fail-fast。
+- **UIModule 完整只读状态** — 公开 Panel/Window 实例、Prefab 注册、path 来源、AssetLoader、UIRoot、DDOL 配置、单例存在性及
+  Get/TryGet 查询。集合返回独立 `ReadOnlyDictionary` 快照，而不直接暴露内部字典：①`Dictionary` 即使以
+  `IReadOnlyDictionary` 返回，调用方仍可强转回可写字典绕过模块改状态；②实时字典在外部枚举期间被
+  Show/Hide/销毁回调修改会抛 `InvalidOperationException`。快照固定观察时点、隔离写尝试并允许安全枚举；代价是读取时
+  O(n) 分配，因此定位诊断/场景清理冷路径，不建议逐帧轮询。
 
 ### Changed
 
-- **UI 面板层改为整数 sortingOrder，支持运行时自定义层（破坏性，Issue #3）** — 移除 `UILayer` 枚举与固定排序字典，新增 `UILayers` 四个预设常量（100 / 200 / 300 / 400）；`IUIPanel.Layer` / `AesirBasePanel.layer` 改为 `int`，`UIRoot.EnsureLayer(int)` 幂等创建并接线自定义层，Show / Prewarm 与复用面板再次 Show 均自动确保目标层，Build 保留动态层。Window / WorldSpace 新组件默认 sortingOrder 分别调整为 2000 / 1000，面板推荐自定义区间为 401–999（非硬限制）。**迁移要求**：旧面板与 `UIRoot.layerCanvases` 中序列化的 0 / 1 / 2 / 3 必须映射为 100 / 200 / 300 / 400；升级后备份工程并先执行一次 `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`，再使用自定义整数层；Builder 生成物需改 Builder 后重建。已有 Window / WorldSpace 的显式序列化排序值不被批量改写。缺层行为由报错中止改为自动创建或修复。
-- **UIModule 按 Panel / Window 拆为 partial 分部类** — `UIModule.cs` 保留共享单例、加载器与预制体逻辑，`UIModule.Panel.cs` / `UIModule.Window.cs` 分别承载两类 UI 注册表和生命周期；原 `UIModule.cs.meta` GUID 不变，场景/预制体组件引用不受影响。
-- **窗口关闭统一结算蒙版** — 单个与批量关闭共用 Core，并在公开路径末尾（含异常 finally）刷新；受控销毁后的延迟 OnDestroy 不再重复刷新，外部直接 Destroy 仍会清表并回落蒙版。
+- **UI 面板层改为整数 sortingOrder，支持运行时自定义层（破坏性，Issue #3）** — 移除 `UILayer` 枚举与固定排序字典，新增
+  `UILayers` 四个预设常量（100 / 200 / 300 / 400）；`IUIPanel.Layer` / `AesirBasePanel.layer` 改为 `int`，
+  `UIRoot.EnsureLayer(int)` 幂等创建并接线自定义层，Show / Prewarm 与复用面板再次 Show 均自动确保目标层，Build
+  保留动态层。Window / WorldSpace 新组件默认 sortingOrder 分别调整为 2000 / 1000，面板推荐自定义区间为
+  401–999（非硬限制）。**迁移要求**：旧面板与 `UIRoot.layerCanvases` 中序列化的 0 / 1 / 2 / 3 必须映射为 100 /
+  200 / 300 / 400；升级后备份工程并先执行一次 `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`
+  ，再使用自定义整数层；Builder 生成物需改 Builder 后重建。已有 Window / WorldSpace
+  的显式序列化排序值不被批量改写。缺层行为由报错中止改为自动创建或修复。
+- **UIModule 按 Panel / Window 拆为 partial 分部类** — `UIModule.cs` 保留共享单例、加载器与预制体逻辑，
+  `UIModule.Panel.cs` / `UIModule.Window.cs` 分别承载两类 UI 注册表和生命周期；原 `UIModule.cs.meta` GUID
+  不变，场景/预制体组件引用不受影响。
+- **窗口关闭统一结算蒙版** — 单个与批量关闭共用 Core，并在公开路径末尾（含异常 finally）刷新；受控销毁后的延迟
+  OnDestroy 不再重复刷新，外部直接 Destroy 仍会清表并回落蒙版。
 
 ## [0.37.0] - 2026-12-08
 
 ### Changed
 
-- **Odin 程序集按运行时 / 编辑器职责拆分** — 脚本文档生成的反射分析层（19 个文件，玩家包实占 3102 行）迁入仅编辑器的 `Runestone.AesirModules.Editor.OdinInspector`，玩家构建不再携带这批编辑器专用代码；`[Summary]` / `[ReferenceLinkURL]` 两个供用户代码标注的特性留在全平台的 `Runestone.AesirModules.OdinInspector`，用户无条件标注不会导致玩家构建失败。**破坏性变更**：此前随玩家包编译的文档反射分析 API（如 `TypeData`、`TypeAnalyzerStaticExtensions`）不再可在玩家运行时引用，需在编辑器代码中引用编辑器 Odin 程序集；编辑器内脚本文档生成功能与输出不变。新增 EditMode 静态守卫，阻止编辑器 API 回流运行时程序集或运行时组件骨架被误迁出。
-- **Binder 编辑器工具链归位编辑器程序集** — `BinderCodeGenerator`、`BinderEditorSettings` 及 `BinderAssistant` 类内编辑器段迁至 `Editor/UI/OdinInspector/Binder/`，重组为编辑器控制器 + Odin AttributeProcessor + Drawer + 编译后回调；运行时 `Runestone.AesirModules.OdinInspector` 只保留 `BinderAssistant` / `BinderTag` / `BinderInfo` 组件骨架与路径工具，随玩家包编译、预制体引用与脚本 GUID 不变。Inspector 内的三个操作按钮、下拉与条件显隐、校验提示、编译后自动挂载与新增组件默认值行为保持；可选后缀列表的编辑入口随骨架属性保留在 Inspector。
-- **InputSystem 可选集成目录归位** — `Runtime/UI/InputSystem/` 移至 `Runtime/Integration/InputSystem/`，与其余可选集成同址；程序集名 `Runestone.AesirModules.InputSystem` 与 `ENABLE_INPUT_SYSTEM` 门控不变。
+- **Odin 程序集按运行时 / 编辑器职责拆分** — 脚本文档生成的反射分析层（19 个文件，玩家包实占 3102 行）迁入仅编辑器的
+  `Runestone.AesirModules.Editor.OdinInspector`，玩家构建不再携带这批编辑器专用代码；`[Summary]` /
+  `[ReferenceLinkURL]` 两个供用户代码标注的特性留在全平台的 `Runestone.AesirModules.OdinInspector`
+  ，用户无条件标注不会导致玩家构建失败。**破坏性变更**：此前随玩家包编译的文档反射分析 API（如 `TypeData`、
+  `TypeAnalyzerStaticExtensions`）不再可在玩家运行时引用，需在编辑器代码中引用编辑器 Odin
+  程序集；编辑器内脚本文档生成功能与输出不变。新增 EditMode 静态守卫，阻止编辑器 API 回流运行时程序集或运行时组件骨架被误迁出。
+- **Binder 编辑器工具链归位编辑器程序集** — `BinderCodeGenerator`、`BinderEditorSettings` 及 `BinderAssistant`
+  类内编辑器段迁至 `Editor/UI/OdinInspector/Binder/`，重组为编辑器控制器 + Odin AttributeProcessor + Drawer +
+  编译后回调；运行时 `Runestone.AesirModules.OdinInspector` 只保留 `BinderAssistant` / `BinderTag` /
+  `BinderInfo` 组件骨架与路径工具，随玩家包编译、预制体引用与脚本 GUID 不变。Inspector
+  内的三个操作按钮、下拉与条件显隐、校验提示、编译后自动挂载与新增组件默认值行为保持；可选后缀列表的编辑入口随骨架属性保留在
+  Inspector。
+- **InputSystem 可选集成目录归位** — `Runtime/UI/InputSystem/` 移至 `Runtime/Integration/InputSystem/`
+  ，与其余可选集成同址；程序集名 `Runestone.AesirModules.InputSystem` 与 `ENABLE_INPUT_SYSTEM` 门控不变。
 
 ### Fixed
 
-- **模块重复实例不再连带销毁宿主物体整树** — 宿主 `AesirModules` 与 `SaveModule` 的 Awake 重复实例分支由 `Destroy(gameObject)` 改为 `Destroy(this)`，对齐本包其余五个模块与 RAA 先例：模块组件可能被预放置在用户业务物体上，旧实现会静默销毁用户物体及其脚本与子物体。重复分支同时经日志门面输出编辑器警告（含既有实例与重复物体的层级路径；玩家构建剔除）。新增 PlayMode 回归用例（SaveModule / 宿主各一）与 EditMode 源码守卫（`Destroy(gameObject)` 仅允许面板/窗口销毁契约白名单，防缺陷族复发）。
+- **模块重复实例不再连带销毁宿主物体整树** — 宿主 `AesirModules` 与 `SaveModule` 的 Awake 重复实例分支由
+  `Destroy(gameObject)` 改为 `Destroy(this)`，对齐本包其余五个模块与 RAA
+  先例：模块组件可能被预放置在用户业务物体上，旧实现会静默销毁用户物体及其脚本与子物体。重复分支同时经日志门面输出编辑器警告（含既有实例与重复物体的层级路径；玩家构建剔除）。新增
+  PlayMode 回归用例（SaveModule / 宿主各一）与 EditMode 源码守卫（`Destroy(gameObject)` 仅允许面板/窗口销毁契约白名单，防缺陷族复发）。
 
 ### Documentation
 
-- **事件类型精确匹配契约明确化** — `Documentation~/event-module.md` 订阅章节新增「类型精确匹配契约」小节：注册表以参数实例运行期类型为键，泛型订阅按声明类型建键，发布派生实例不会命中基类订阅（静默不触发）；基类委托接收需走非泛型订阅（派生实例模板）。`aesir-events` 技能坑位与 references 同步补充该限制。
+- **事件类型精确匹配契约明确化** — `Documentation~/event-module.md`
+  订阅章节新增「类型精确匹配契约」小节：注册表以参数实例运行期类型为键，泛型订阅按声明类型建键，发布派生实例不会命中基类订阅（静默不触发）；基类委托接收需走非泛型订阅（派生实例模板）。
+  `aesir-events` 技能坑位与 references 同步补充该限制。
 
 ## [0.36.2] - 2026-11-27
 
-本包运行时代码无变更。本版本随包 AI 技能扩展 AesirFrameworkGame 升级至 1.6.0，并清理开发仓库中未入库的 Easy Save 3 收费插件本地副本。
+本包运行时代码无变更。本版本随包 AI 技能扩展 AesirFrameworkGame 升级至 1.6.0，并清理开发仓库中未入库的 Easy Save
+3 收费插件本地副本。
 
 ### Changed
 
-- **随包 AI 技能扩展升级至 1.6.0** — `aesir-project-structure` 技能按实际项目使用情况更新：决策速查新增「调整目录结构前必做：根目录分析」（先逐个分析 `Assets/` 根目录，按固定路径/GUID 引用→必须留根、引擎约定目录→推荐留根、纯自有资源→进 `_Game/` 判定，完成后列出留根清单与逐项理由，杜绝无编译报错的静默断链）；`references/directory-layout.md` 展开通用纪律并附六个留根目录实例（`Resources` / `Plugins` / `TextMesh Pro` / `Localization` / `Settings` / `AddressableAssetsData`，标注为单个项目实例、非通用名单，并明确 `AddressableAssetsData` ≠ `AddressableResources`）。技能正文只在扩展目录维护，包运行时代码零改动。
+- **随包 AI 技能扩展升级至 1.6.0** — `aesir-project-structure` 技能按实际项目使用情况更新：决策速查新增「调整目录结构前必做：根目录分析」（先逐个分析
+  `Assets/` 根目录，按固定路径/GUID 引用→必须留根、引擎约定目录→推荐留根、纯自有资源→进 `_Game/`
+  判定，完成后列出留根清单与逐项理由，杜绝无编译报错的静默断链）；`references/directory-layout.md`
+  展开通用纪律并附六个留根目录实例（`Resources` / `Plugins` / `TextMesh Pro` / `Localization` / `Settings` /
+  `AddressableAssetsData`，标注为单个项目实例、非通用名单，并明确 `AddressableAssetsData` ≠
+  `AddressableResources`）。技能正文只在扩展目录维护，包运行时代码零改动。
 
 ### Removed
 
-- **清理开发仓库中未入库的 Easy Save 3 收费插件本地副本** — `Assets/Plugins/Easy Save 3/` 及同级 `.meta` 移入废纸篓（2.6 MB，未纳入版本控制，不随包分发）。保存模块核心能力此前已按 Aesir 语义自行提取实现，文档中的提取来源署名按用户裁决保留。
+- **清理开发仓库中未入库的 Easy Save 3 收费插件本地副本** — `Assets/Plugins/Easy Save 3/` 及同级 `.meta`
+  移入废纸篓（2.6 MB，未纳入版本控制，不随包分发）。保存模块核心能力此前已按 Aesir 语义自行提取实现，文档中的提取来源署名按用户裁决保留。
 
 ## [0.36.1] - 2026-11-27
 
@@ -93,11 +202,13 @@
 
 ### Added
 
-- **保存模块增强：批量原子会话 / 默认值加载 / 存档时间戳** — 对照 Easy Save 3 提取三项高频低风险能力，零 BREAKING：
+- **保存模块增强：批量原子会话 / 默认值加载 / 存档时间戳** — 对照 Easy Save 3 提取三项高频低风险能力，零
+  BREAKING：
   `SaveModule.SaveBatch(key, configure, dataVersion)` / `LoadBatch(key, currentVersion, migrator)` 把多条目打包成
   一个存档键一次事务提交（复用现有事务写与备份回退，原子边界 = 一次提交，混用类型 / 序列化器按条目各自 Id 还原）；
   `LoadOrDefault<T>(key, defaultValue, ...)` 加载失败（缺失 / 损坏 / 版本不匹配 / 序列化器缺失）返回默认值、成功返回存档值
-  （独立方法名避开 `currentVersion` 签名歧义）；`GetTimestamp(key)` 经可选接口 `ISaveStorageTimestamp` 返回存档最后写入 UTC 时间
+  （独立方法名避开 `currentVersion` 签名歧义）；`GetTimestamp(key)` 经可选接口 `ISaveStorageTimestamp` 返回存档最后写入
+  UTC 时间
   （存储不支持返回 null）。`FileSaveStorage` 实现时间戳接口；批次容器 `SaveBatch` 公开类型。新增 EditMode 用例与示例用法。
 - **保存模块（SaveModule）** — 独立游戏级事务式存档门面：存档槽 `Save`/`Load` 一行可用；写入经「临时文件 +
   强制刷盘 + 双 rename 备份轮换 + 原子提交」，任意崩溃点（断电/进程崩溃）至少一份完整可读存档；CRC32 校验和，

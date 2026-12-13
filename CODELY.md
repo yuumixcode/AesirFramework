@@ -17,14 +17,14 @@
 | 作者 | [yuumixcode](https://github.com/yuumixcode) |
 | 命名空间 | `Runestone.AesirArchitecture` / `Runestone.AesirModules`（品牌名"符文石"） |
 | 代码注释 | 中文 XML 文档注释，标识符英文 |
-| 规模 | 两包内共 400+ 个 `.cs`（含 `Samples~/` 镜像）；另有宿主工程完整游戏案例 `Assets/PlaneWar/`（6 个脚本，不属两包） |
+| 规模 | 两包内共 400+ 个 `.cs`（含 `Samples~/` 镜像）；示例主位 `Assets/Samples/<包>/`、测试 `Assets/Tests/<包>/` 均在包外；另有宿主工程完整游戏案例 `Assets/PlaneWar/`（6 个脚本，不属两包） |
 
 ### 两个包
 
 | 包 | 包 ID | 版本 | 说明 |
 |---|---|---|---|
-| **Aesir Architecture（RAA）** | `cn.runestone.aesir.architecture` | 0.38.1 | 渐进式 MVC 架构：能力接口组合、Command/Query（CQRS 风格）、MiniEvent、ObservableValue / 可观察集合、AesirPlayerLoop、AesirTimer、纯 C# Context + MonoBehaviour 适配层 |
-| **Aesir Modules（RAM）** | `cn.runestone.aesir.modules` | 0.38.1 | 功能模块：UI 框架（Panel + Canvas 根 Window）、事件模块、音频模块、场景模块、保存模块、脚本文档生成（需 Odin） |
+| **Aesir Architecture（RAA）** | `cn.runestone.aesir.architecture` | 0.39.0 | 渐进式 MVC 架构：能力接口组合、Command/Query（CQRS 风格）、MiniEvent、ObservableValue / 可观察集合、AesirPlayerLoop、AesirTimer、事件模块、纯 C# Context + MonoBehaviour 适配层 |
+| **Aesir Modules（RAM）** | `cn.runestone.aesir.modules` | 0.39.0 | 功能模块：UI 框架（Panel + Canvas 根 Window）、音频模块、场景模块、保存模块、脚本文档生成（需 Odin） |
 
 依赖关系：**RAA 不依赖任何 Aesir 包**；**RAM 依赖 RAA**（`package.json` 中**不声明**该依赖，见下方"依赖补全"）。
 
@@ -34,10 +34,10 @@ Aesir Inspector 已迁出为独立公开仓库，本仓不再包含。根目录�
 
 1. **RAA 极简是第一排序标准**：低频公开 API 一律删或收窄；新增能力前先问"能否由既有类型组合出来"。
 2. **RAM 功能性优先于极简**：功能模块的面（UI / 事件 / 音频 / 场景）是价值，不是负担。
-3. **核心架构默认最低档 Quick**：不建 Model/Service 接口、不做只读 property 包装、直接持具体类、`Register*` 注册实现类型；只有确需多实现/替换时才引入接口。
+3. **核心架构默认最低档 Quick，且默认模式为 MVP（2026-12-14 裁决）**：被动 View 继承 `AesirMonoBehaviour`（只选序列化后端、拿不到 Model），Presenter 是纯 C# `IPresenter<T>`；MVC 降为备选（人手写或纯透传面板更省一个类）。刷新**推荐**订阅可观察源并在 `Dispose()` 退订（默认示例 `ObservableValue<T>`，R3 / ObservableCollections 等同类流等价，不绑定具体库），Strict 档例外仍走 `ExecuteQuery` 拉取 + 显式推送以维持 CQRS。不建 Model/Service 接口、不做只读 property 包装、直接持具体类、`Register*` 注册实现类型；只有确需多实现/替换时才引入接口。
 4. **Model = 运行时数据的底层数据源**，不是 UI 附属。
 5. **低概率问题用文档约定杜绝，不加防御性代码兜底**；异常不吞噬（fail-fast）；不做初始化回滚、不做自愈轮询。
-6. **暂不提供 MVVM（2026-11-16 裁决）**：快速开发首推 MVC；MVP 是 Unity 官方最佳实践所教授的严格分层范式（可选）。MVVM 的核心增量是数据绑定引擎，与"Unity 原生优先、不构建平行自建体系"基调相悖，状态通知已由 `ObservableValue<T>` 覆盖；业务侧可自行按 MVVM 风格组织代码，框架包不提供一等公民支持（无 IViewModel / 绑定引擎 / 官方模板）。重评触发：UI Toolkit 运行时绑定成为主力 UI 方案 / 大型数据驱动 UI 消除订阅胶水成为普遍诉求 / 社区明确广泛需求。完整论述见 `Aesir-Notebook/docs/decisions/architecture-core.md` 第十一章与 `.codely-cli/extensions/AesirFrameworkGame/skills/aesir-decisions/references/mode-decisions.md`。
+6. **暂不提供 MVVM（2026-11-16 裁决，2026-12-14 修正默认档）**：AI 编码首推 MVP（被动 View 编译期拿不到 Model，堵住业务逻辑糊进 UI 回调的退化路径）；MVC 为备选，人手写或纯透传面板更省类。Unity 官方只教 MVC/MVP 且强调"模式是工具不是教条"，默认档按编码者是 AI 还是人来选，不构成口径冲突。MVVM 的核心增量是数据绑定引擎，与"Unity 原生优先、不构建平行自建体系"基调相悖，状态通知已由 `ObservableValue<T>` 覆盖；业务侧可自行按 MVVM 风格组织代码，框架包不提供一等公民支持（无 IViewModel / 绑定引擎 / 官方模板）。重评触发：UI Toolkit 运行时绑定成为主力 UI 方案 / 大型数据驱动 UI 消除订阅胶水成为普遍诉求 / 社区明确广泛需求。完整论述见 `Aesir-Notebook/docs/decisions/architecture-core.md` 第十一章与 `.codely-cli/extensions/RunestoneGameStudio/skills/aesir-decisions/references/mode-decisions.md`。
 
 ### 双主位：GitHub 主仓 + CNB 国内下载仓（2026-11-23 反转）
 
@@ -82,7 +82,7 @@ AesirFramework/
 ├── .codely-cli/                   # AI 工具链（部分入库，见「AI 技能与 Codely 环境」）
 │   ├── RESTORE.md                 # 换机 / 新克隆的环境还原手册
 │   ├── settings.json / memory.md / memory/ / skills/
-│   └── extensions/AesirFrameworkGame/   # 自研扩展，全量入库：13 技能 + 20 篇 references + 门禁 hook
+│   └── extensions/RunestoneGameStudio/   # 符文石游戏工作室，全量入库：14 技能 + 22 篇 references + 分级门禁 hook
 ├── Assets/
 │   ├── Runestone/
 │   │   ├── AesirArchitecture/     # RAA 包根
@@ -113,14 +113,13 @@ AesirFramework/
 ├── AesirPathLookup.asset        # 安装位置锚点（GUID 固定，勿删/勿改）
 ├── Runtime/                     # 运行时锚点 asmdef 在层根，模块以子目录汇入
 ├── Editor/                      # 编辑器锚点 asmdef 在层根
-├── Tests/                       # Editor（EditMode）/ Runtime（PlayMode）
-├── Samples/                     # 编写主位（Assets 内可见、可运行、构建剔除）
-├── Samples~/                    # 发布镜像（Package Manager 按需导入）
+├── Samples~/                    # 示例发布镜像（Package Manager 按需导入；包内不再有 Samples/）
+# 编写主位与测试已移到工程根 Assets/Samples/<包>/ 与 Assets/Tests/<包>/（0.39.0 起）
 ├── Documentation~/              # 使用文档（AssetDatabase 不可见、无 .meta、不进 unitypackage）
 └── TuanjieCowork~/              # AI 技能获取入口（仅 README，技能正文不在此）
 ```
 
-**`Documentation/`（无波浪线）已取消**：英文说明升到包根 `README_EN.md`，使用文档只在 `Documentation~/`。**`TuanjieCowork~/Skills/` 也已取消**：两个包各留一份 `README.md` 讲"扩展在哪、怎么装"，技能正文的唯一主位是仓库根的 `.codely-cli/extensions/AesirFrameworkGame/skills/`。
+**`Documentation/`（无波浪线）已取消**：英文说明升到包根 `README_EN.md`，使用文档只在 `Documentation~/`。**`TuanjieCowork~/Skills/` 也已取消**：两个包各留一份 `README.md` 讲"扩展在哪、怎么装"，技能正文的唯一主位是仓库根的 `.codely-cli/extensions/RunestoneGameStudio/skills/`。
 
 ---
 
@@ -285,15 +284,15 @@ public class HUDContext : AbstractContext<HUDContext>
 
 ## 程序集定义
 
-### RAA（16 个 asmdef，`Samples~/` 按同名镜像一份）
+### RAA（包内 16 个 asmdef；示例程序集在工程根 `Assets/Samples/AesirArchitecture/`，包内 `Samples~/` 按同名镜像一份）
 
 | 程序集 | 锚点路径 |
 |---|---|
 | `Runestone.AesirArchitecture` | `Runtime/` |
 | `Runestone.AesirArchitecture.Editor` | `Editor/` |
 | `Runestone.AesirArchitecture.Editor.OdinInspector` | `Editor/OdinInspector/`（`ODIN_INSPECTOR`） |
-| `Runestone.AesirArchitecture.Tests.Editor` | `Tests/Editor/` |
-| `Runestone.AesirArchitecture.Tests` | `Tests/Runtime/`（PlayMode） |
+| `Runestone.AesirArchitecture.Tests.Editor` | `Assets/Tests/AesirArchitecture/Editor/` |
+| `Runestone.AesirArchitecture.Tests` | `Assets/Tests/AesirArchitecture/Runtime/`（PlayMode） |
 | `Runestone.AesirArchitecture.Samples.MvcQuick` / `MvcStandard` / `MvcStrict` | `Samples/Counter-Mvc-*` |
 | `Runestone.AesirArchitecture.Samples.MvpQuick` / `MvpStandard` / `MvpStrict` | `Samples/Counter-Mvp-*` |
 | `Runestone.AesirArchitecture.Samples.MiniEvent` / `ObservableValue` / `ObservableCollections` | 同名示例 |
@@ -316,10 +315,10 @@ public class HUDContext : AbstractContext<HUDContext>
 | `Runestone.AesirModules.Editor.OdinInspector` | `Editor/Integration/OdinInspector/` | 仅编辑器 + `ODIN_INSPECTOR`：UI/Scene/Audio 的 `OdinInspector/`、Binder 编辑器工具链（`Editor/UI/OdinInspector/Binder`）、SDG 反射分析层（`Editor/ScriptDocGenerator/OdinInspector/Reflection`）经 asmref 汇入 |
 | `Runestone.AesirModules.Editor.Addressables` | `Editor/Integration/Addressables/` | `AESIR_MODULES_ADDRESSABLES`；`Editor/Scene/Addressables` 经 asmref 汇入 |
 | `Runestone.AesirModules.Editor.Bootstrap` | `Editor/Bootstrap/` | **零引用** |
-| `Runestone.AesirModules.Tests.Editor` | `Tests/Editor/` | EditMode（基线，不得加 `ODIN_INSPECTOR` 门控） |
-| `Runestone.AesirModules.Tests.Editor.OdinInspector` | `Tests/Editor/OdinInspector/` | 依赖 Odin 的 EditMode 用例 |
-| `Runestone.AesirModules.Tests` | `Tests/Runtime/` | PlayMode |
-| `Runestone.AesirModules.Tests.UniTask` | `Tests/Runtime/UniTask/` | PlayMode（UniTask） |
+| `Runestone.AesirModules.Tests.Editor` | `Assets/Tests/AesirModules/Editor/` | EditMode（基线，不得加 `ODIN_INSPECTOR` 门控） |
+| `Runestone.AesirModules.Tests.Editor.OdinInspector` | `Assets/Tests/AesirModules/Editor/OdinInspector/` | 依赖 Odin 的 EditMode 用例 |
+| `Runestone.AesirModules.Tests` | `Assets/Tests/AesirModules/Runtime/` | PlayMode |
+| `Runestone.AesirModules.Tests.UniTask` | `Assets/Tests/AesirModules/Runtime/UniTask/` | PlayMode（UniTask） |
 | `Runestone.AesirModules.Samples.Events.KeyPress` / `Filters` / `SOAsset` | `Samples/Events/0x_*` | 运行时 + `#if UNITY_EDITOR` |
 | `Runestone.AesirModules.Samples.Audio.BasicUsage` | `Samples/Audio/01_BasicUsage/` | 同上 |
 | `Runestone.AesirModules.Samples.UI.BasicUsage` | `Samples/UI/01_BasicUsage/` | 同上 |
@@ -350,7 +349,7 @@ asmref：`Editor/Audio/OdinInspector`、`Editor/Scene/Addressables`、`Editor/Sc
 
 ### 现状（2026-11-23 实测）
 
-- **6 个测试程序集 / 78 个 `.cs`（含 `Tests/Editor/OdinInspector/ScriptDocGenerator/Common/` 下的辅助类型）**；属性层面 `[Test]` 730、`[TestCase]` 67（含 `[TestCaseSource]`）、`[UnityTest]` 36；参数化展开后实跑 EditMode 881 + PlayMode 36。
+- **7 个测试程序集 / 102 个 `.cs`（含 `Assets/Tests/AesirModules/Editor/OdinInspector/ScriptDocGenerator/Common/` 下的辅助类型与 2 个 `.unity` 夹具；0.39.0 起整目录在工程根 `Assets/Tests/<包>/`）**；属性层面 `[Test]` 730、`[TestCase]` 67（含 `[TestCaseSource]`）、`[UnityTest]` 36；参数化展开后实跑 EditMode 881 + PlayMode 36。
 - 最密、触碰时优先收敛：`BinderCodeGeneratorTests`、`AesirUpdateServiceTests`、`SourceParsingTests`、`AudioModuleTests`、`EventModuleTests`、`XmlSummaryToolTests`。
 - 改测试或 asmdef **必须重跑**；纯文档补丁可豁免 PlayMode。
 
@@ -362,7 +361,7 @@ asmref：`Editor/Audio/OdinInspector`、`Editor/Scene/Addressables`、`Editor/Sc
 
 1. **先装 TJGenerators 扩展再打开 Unity**（`Packages/manifest.json` 有本地路径依赖 `file:../.codely-cli/extensions/TJGenerators/Packages/cn.tuanjie.ai.generators`，该目录不入库；未装则包缺失、相关脚本不编译）。重装命令见 `.codely-cli/RESTORE.md`。
 2. 用 Unity 2022.3.62f3c1 打开项目（首次导入会编译两包 + 示例）。
-3. 主推示例：`Assets/Runestone/AesirArchitecture/Samples/Counter-Mvc-Quick/Scene/SampleForCounterMvcQuick.unity`。
+3. 主推示例：`Assets/Samples/AesirArchitecture/Counter-Mvc-Quick/Scene/SampleForCounterMvcQuick.unity`（仓库开发态；包用户从 Release 案例包或 UPM Samples 导入）。
 4. 完整游戏案例：`Assets/PlaneWar/Scenes/PlaneWar.unity`（方向键/WASD 移动、Space 按住连发、失败后 Space 重开；**未登记在 Build Settings**，出包时自行加入）。
 5. Odin Inspector 可选：装于 `Assets/Plugins/Sirenix/`（gitignored）。未安装时 `ODIN_INSPECTOR` 相关内容整体编译剔除，功能可用但 Binder / SDG / Odin 窗口退化。
 
@@ -416,7 +415,7 @@ Unity 侧无自定义构建脚本；示例脚本整文件 `#if UNITY_EDITOR`，�
 
 ### 日志
 
-前缀加粗带色；**禁止连续两个带色前缀**（方括号框选前缀不在此列）；生产路径一律走门面（RAA `AesirArchitectureDebug` / RAM `AesirModulesDebug`）。三处有意例外，勿"顺手修正"：`Editor/Bootstrap/AesirDependencyInstaller`（零引用程序集）、`Samples/`、`Tests/`。
+前缀加粗带色；**禁止连续两个带色前缀**（方括号框选前缀不在此列）；生产路径一律走门面（RAA `AesirArchitectureDebug` / RAM `AesirModulesDebug`）。三处有意例外，勿"顺手修正"：`Editor/Bootstrap/AesirDependencyInstaller`（零引用程序集）、`Assets/Samples/`、`Assets/Tests/`。
 
 ### 自定义宏
 
@@ -426,7 +425,7 @@ Unity 侧无自定义构建脚本；示例脚本整文件 `#if UNITY_EDITOR`，�
 
 ### Samples 双目录 / Documentation~ 与 TuanjieCowork~ 单目录
 
-- `Samples/` 是**编写主位**；`Samples~/` 是 UPM 镜像（`~` 目录对 AssetDatabase 不可见、不进 unitypackage）。
+- `Assets/Samples/<包>/` 是**编写主位**（工程根，包外）；包内 `Samples~/` 是 UPM 镜像（`~` 目录对 AssetDatabase 不可见、不进 unitypackage）。同步方向：主位 → `Samples~`。包目录不再有 `Samples/`；案例包从主位打包。
 - 同步方向：先改主位，再同步镜像（含 `.meta`，GUID 与 UPM 导入链路一致）。
 - **`Documentation~/` 无主位**：使用文档只放 `Documentation~/`（尾随 `~`，AssetDatabase 不可见、不进 unitypackage、无 `.meta`），在该目录直接编辑、无镜像同步；英文说明放包根 `README_EN.md`（`.md` 会被 Unity 当资产导入，保持一份）。当前存量：RAA `observable-collections.md`；RAM `ui-module.md` / `event-module.md` / `audio-module.md` / `scene-module.md` / `script-doc-generator.md`。unitypackage 用户不随包拿到使用文档——权威副本在文档站。
 - 本机同步脚本：`.codely-cli/skills/sync-samples/scripts/sync_samples.py --check`。**逐文件 diff 判断方向，不要凭"主位为准"硬覆盖**（历史上主位反而是错的一侧）；脚本会校验 `package.json` 的 `samples` 清单。`rsync --exclude='*.meta'` 会误配 `.md.meta`，应写 `--exclude='*.md.meta'`。
@@ -435,7 +434,7 @@ Unity 侧无自定义构建脚本；示例脚本整文件 `#if UNITY_EDITOR`，�
 
 ### AI 技能与 Codely 环境（`.codely-cli/`）
 
-**技能正文的唯一主位**：`.codely-cli/extensions/AesirFrameworkGame/skills/`（整包扩展，`gemini-extension.json` v1.6.0），13 个技能 + 20 篇按需加载的 `references/`（含 2 篇实战模板）：
+**技能正文的唯一主位**：`.codely-cli/extensions/RunestoneGameStudio/skills/`（整包扩展「符文石游戏工作室」，`gemini-extension.json` v2.0.0），14 个技能（13 个 `aesir-*` + 通用 `odin-inspector`）+ 22 篇按需加载的 `references/`（含 2 篇实战模板）：
 
 | 技能 | 覆盖 |
 |---|---|
@@ -448,14 +447,16 @@ Unity 侧无自定义构建脚本；示例脚本整文件 `#if UNITY_EDITOR`，�
 | `aesir-project-structure` | PC 独立游戏目录模板、按用途 + Global/Shared/Unique 分层、版本控制边界、docs 文档站与 Zensical 部署（不依赖包） |
 | `aesir-boot-scene` | 启动场景 `Bootstrap.unity` + `Bootstrap.cs` + Build Settings index 0 |
 | `aesir-ui` / `aesir-events` / `aesir-audio` / `aesir-scene` | RAM 四模块用法 |
+| `aesir-save` | SaveModule：事务写入、备份回退、三轨序列化、四扩展点 |
+| `odin-inspector` | **通用技能**：Odin Inspector 特性、Drawer、EditorWindow、序列化、跨程序集坑位 + Aesir 实战推荐（任意 Unity 工程可用） |
 
 扩展独有增量：`skills/aesir-framework/references/templates-game-skeleton.md`（完整可玩小游戏骨架）与 `templates-migration-from-mono.md`（原生 MonoBehaviour → Aesir 迁移表）；脚本 `scripts/install.py`（批量装到项目级/全局技能目录）、`scripts/validate.py`（manifest 与归属字段 / 门面文档 / frontmatter / **篇幅上限** / 相对链接 / hook 配置 / 目录洁净校验）。
 
 **门禁自动化 hook（扩展 1.4.0 起）**：`hooks/hooks.json` 在 `SessionStart` 注册 `aesir-package-gate`（`hooks/detect-packages.mjs`），纯文件系统判定 RAA/RAM 安装形态（内联 / UPM / 仅声明），注入一行 `[Aesir 依赖门禁]` 结论与可用技能范围。**只提供事实**——不自动装包、不改 `Packages/manifest.json`，读记忆与询问安装仍由 AI 在会话中执行；非 Unity 工程零注入，任何异常静默放行，零副作用（不写文件 / 不 spawn / 不联网 / 不碰编辑器）。注入是会话启动快照，中途装包后需复验。禁用：工程 `.codely-cli/settings.json` 的 `hooks.disabled` 按名加 `aesir-package-gate`。
 
-**入库策略**（`.gitignore` 白名单）：入库 `settings.json`、`memory.md` + `memory/`、`skills/`、`RESTORE.md`、`extensions/AesirFrameworkGame/`；其余扩展（TJGenerators 115M、codely-unity-lsp-server、TMPChineseFont、vtsls）、`UnityInsight/`、`auto-saves/`、`tool-outputs/`、`tmp/` 一律不入库，按 `RESTORE.md` 一条命令重装。凭证按文件名模式兜底排除（`*token*.json` / `*secret*` / `*oauth*` / `*credential*` / `.env*` / `*.pem` / `*.p12` / `*.key`）。
+**入库策略**（`.gitignore` 白名单）：入库 `settings.json`、`memory.md` + `memory/`、`skills/`、`RESTORE.md`、`extensions/RunestoneGameStudio/`；其余扩展（TJGenerators 115M、codely-unity-lsp-server、TMPChineseFont、vtsls）、`UnityInsight/`、`auto-saves/`、`tool-outputs/`、`tmp/` 一律不入库，按 `RESTORE.md` 一条命令重装。凭证按文件名模式兜底排除（`*token*.json` / `*secret*` / `*oauth*` / `*credential*` / `.env*` / `*.pem` / `*.p12` / `*.key`）。
 
-**维护约定**：技能只在扩展目录内改（包里不再有副本）；改完跑 `python3 .codely-cli/extensions/AesirFrameworkGame/scripts/validate.py`（期望"0 个错误，0 个警告"）。拆分公司原则是**一个技能只回答一类问题**——入口不写模板、模板不进核心 API、决策与陷阱各自独立，AI 按意图只加载需要的那一篇。
+**维护约定**：技能只在扩展目录内改（包里不再有副本）；改完跑 `python3 .codely-cli/extensions/RunestoneGameStudio/scripts/validate.py`（期望"0 个错误，0 个警告"）。拆分公司原则是**一个技能只回答一类问题**——入口不写模板、模板不进核心 API、决策与陷阱各自独立，AI 按意图只加载需要的那一篇。
 
 **篇幅护栏（扩展 1.4.0 起为硬约束）**：技能正文 ≤6000 字符、单条 frontmatter description ≤260、全部 description 总和 ≤2800，超限由 `validate.py` **判错**（阈值常量在脚本头部）。**结论留正文、展开进 references**——坑位与禁止项的结论（哪怕一句话）必须留在 SKILL.md，下沉的只是复现步骤、原理展开与完整代码；超标先想"这段能不能下沉"，不要靠删结论达标。压缩 description 时删能力罗列、保留 API 名与用户原话触发短语。改版本号同步扩展 `CHANGELOG.md` 顶部条目与根 `README.md` 技能一览。
 
@@ -480,28 +481,28 @@ Unity 侧无自定义构建脚本；示例脚本整文件 `#if UNITY_EDITOR`，�
 1. **立项与边界 + 提案门禁** — 一句话写清做什么 / **明确不做什么**；先问"能否用现有能力组合出来"（RAA 极简优先）；判定属 RAA 还是 RAM。**实质变更先提案**：功能级 / 完整游戏开发用 OpenSpec（`openspec-propose` 产出 proposal / specs / design / tasks，经用户确认后实施）；轻量纯代码变更走 `gamespec-code` 流（同属合规路径，不能跳过提案）；只读查询与纯对话豁免。凡修改实质面文件即视为实质变更，不得静默豁免。
 2. **建分支** — 从 `main` 拉 `feat/<name>` / `fix/<name>` / `docs/<name>` / `refactor/<name>`。本机 git 命令一律先 `export PATH=/opt/homebrew/bin:$PATH`。
 3. **落代码** — 玩家逻辑进 `Runtime/<模块>/`，编辑器工具进 `Editor/<模块>/`，第三方增强走 `OdinInspector/` + asmref；跨模块协作用 `IService`，不互相 `new`。新增跨 Play 残留的静态状态必须 `SubsystemRegistration` 归位（泛型走 `ResetStaticsAssistant.Register()`）。
-4. **补示例与测试** — 公开 API 必配能 Play 的最小示例 + `package.json.samples[]` 登记（`path` 指向 `Samples~`）；测试按三问门槛（可失败性 / 受害者 / 不可替代性），新增公开行为 1–3 例、纯重构 0 新增，需真 `Destroy`/帧/场景加载的进 PlayMode。
+4. **补示例与测试** — 公开 API 必配能 Play 的最小示例（写在 `Assets/Samples/<包>/`）+ `package.json.samples[]` 登记（`path` 指向 `Samples~`）；测试写在 `Assets/Tests/<包>/`；测试按三问门槛（可失败性 / 受害者 / 不可替代性），新增公开行为 1–3 例、纯重构 0 新增，需真 `Destroy`/帧/场景加载的进 PlayMode。
 5. **更新文档**（易漏，按下表逐项勾）：
    | 改了什么 | 必更新 |
    |---|---|
    | 公开 API / 行为变更 | `Documentation~/<module>.md` + 包根中英 README 特性表 + 示例 + 两包 CHANGELOG `[Unreleased]` + 产品站模块/API 页 |
-   | 新增示例 | `package.json.samples[]` + `Samples~/` 镜像 + 产品站示例总览 |
+   | 新增示例 | `Assets/Samples/<包>/` 主位 + `package.json.samples[]` + `Samples~/` 镜像 + 产品站示例总览 |
    | 新增模块 | 新 `Documentation~` 文档 + 包根 README + 本文件程序集/关键类型表 + 产品站 |
    | Bug 修复 | CHANGELOG `[Unreleased]` Fixed + 回归测试 |
    | 设计裁决 / 删机制 | `Aesir-Notebook` 的 `design-changelog.md` + `decisions/` + 本文件设计边界 |
    | 改 asmdef / 静态状态 | 无文档变更，但改 asmdef **必须重跑门禁**；改静态状态手动关 Domain Reload 连按两次 Play |
-   用户写法变了还要同步 AI 扩展技能（唯一主位 `.codely-cli/extensions/AesirFrameworkGame/skills/`）。产品文档只写当前行为，历史演进写笔记仓。表中「产品站」指同仓主仓根 `docs/`（2026-11-23 起）；站点版本落点随主仓发版提交。
+   用户写法变了还要同步 AI 扩展技能（唯一主位 `.codely-cli/extensions/RunestoneGameStudio/skills/`）。产品文档只写当前行为，历史演进写笔记仓。表中「产品站」指同仓主仓根 `docs/`（2026-11-23 起）；站点版本落点随主仓发版提交。
 6. **门禁** — 依次：`sync_samples.py --check`（零漂移）→ 编译预热 0 error → EditMode → PlayMode（改运行时行为才需要）；`docs/` / `zensical.toml` 变更另跑主仓根 `zensical build --strict`（0 issue）。改测试/asmdef 全跑，纯文档补丁可豁免 PlayMode；全绿 exit 0、失败 exit 2 需解析 XML。
 7. **提交与合并** — 一个功能一个 commit，Conventional Commits + message 写"为什么"；普通提交的主题/正文禁含 `[skip ci]` 等跳过标记字面量（会跳过 GitHub 同步流水线），确需跳过才用；精确路径 `git add`（勿 `-A`）。PR 提 GitHub 并正常 Merge；CNB AI 修复分支经反推按钮进 GitHub 后同样走 PR。功能迭代期只维护各包 CHANGELOG 的 `[Unreleased]`。
 
-**真源与镜像**：`Samples/` 主位 → `Samples~/` 镜像（逐文件 diff 判方向，勿凭主位硬覆盖）；技能正文只在扩展目录；发版清单只认 `sync-to-cnb.yml` / `auto-release.yml` + version-sync skill。
+**真源与镜像**：`Assets/Samples/<包>/` 主位 → 包内 `Samples~/` 镜像（逐文件 diff 判方向，勿凭主位硬覆盖）；技能正文只在扩展目录；发版清单只认 `sync-to-cnb.yml` / `auto-release.yml` + version-sync skill。
 
 ---
 
 ## 发布与分支
 
 - **`main`** — 开发主线（GitHub 主仓）。
-- **常驻分支 `AesirArchitecture-latest` / `AesirModules-latest`** — GitHub `main` 推送时由 `sync-to-cnb.yml` 按包目录 `git subtree split` 滚动更新（包内容为分支根），**并进一步裁掉开发侧 `Samples/` 与 `Documentation/`，只保留 `~` 版本**（流水线内含残留断言：残留即 `exit 1`），随后 force 同步到 CNB。分支名永久固定：Git URL 一次输入持续更新，升级 = Package Manager 移除后用同一 URL 重新 Add。钉旧版本用 Release tag（`?path=<包路径>#v<版本>`；**版本 tag 一旦发布即不可变、永久保留**，版本号 bump 后的首次推送才创建新 tag）。流水线自动清理两边废弃的 `Aesir*-v*` 版本分支。
+- **常驻分支 `AesirArchitecture-latest` / `AesirModules-latest`** — GitHub `main` 推送时由 `sync-to-cnb.yml` 按包目录 `git subtree split` 滚动更新（包内容为分支根），**并进一步裁掉开发侧 `Samples/` 与 `Documentation/`，只保留 `~` 版本**（0.39.0 起 `Samples/` 已不在包内，此裁剪对 Samples 成为空操作、对 Documentation 仍生效）（流水线内含残留断言：残留即 `exit 1`），随后 force 同步到 CNB。分支名永久固定：Git URL 一次输入持续更新，升级 = Package Manager 移除后用同一 URL 重新 Add。钉旧版本用 Release tag（`?path=<包路径>#v<版本>`；**版本 tag 一旦发布即不可变、永久保留**，版本号 bump 后的首次推送才创建新 tag）。流水线自动清理两边废弃的 `Aesir*-v*` 版本分支。
 - **`.github/workflows/sync-to-cnb.yml`（主仓流水线，唯一跨仓同步入口）** — main push：split 包分支 → `update-info.json` 回写（`[skip ci]` 提交推回 GitHub main）→ 版本 tag（远端已存在即跳过）→ 新 tag 时 `gh workflow run` 派发 auto-release → **main / 两包分支 / tags 全部 force 推 CNB**（需 Secrets `CNB_USERNAME` / `CNB_TOKEN`），并对齐 CNB 侧多余 `v*` tag。
 - **`.github/workflows/auto-release.yml`（GitHub Release）** — 主触发路径是 sync 流水线的 `workflow_dispatch` 派发（`GITHUB_TOKEN` 推的 tag 不触发 push workflow）；保留 push tags 触发给维护者手动推 tag 的场景。校验 tag 与两包 `package.json` 版本一致 → 纯 Python 构建 `AesirArchitecture` / `AesirModules` / `AesirFramework`（两包合并）→ 从根 CHANGELOG 抽该版本段落 → 滚动重建 GitHub Release（删旧 Release 保 tag）。
 - **`.github/workflows/docs.yml`（文档站）** — main push 且 `docs/**` / `zensical.toml` / workflow 自身变更触发（另含 `workflow_dispatch`）：锁 zensical 0.1.1 → `build --strict` → GitHub Pages（deploy-pages）。与 sync-to-cnb 并存：docs-only 提交照常走 sync（CNB 全量镜像含 `docs/`），包分支 split 不受影响。
@@ -512,9 +513,17 @@ Unity 侧无自定义构建脚本；示例脚本整文件 `#if UNITY_EDITOR`，�
 
 ---
 
-## 当前状态与待办（2026-12-08）
+## 当前状态与待办（2026-12-14）
 
-- 已发布 **0.38.1**（2026-12-08，面板 Inspector 补丁版）。上一稳定版 0.38.0（2026-12-08，UI 功能版，含面板层迁移的破坏性变更）。
+- 当前版本 **0.39.0**（2026-12-14，破坏性变更版）。上一稳定版 0.38.1（2026-12-08，面板 Inspector 补丁版）。
+- **0.39.0 落地内容**：
+  1. **（RAA·破坏性·Issue #7）事件模块完整迁入 RAA** —— 事件总线 / 参数 / 过滤器 / 取消传播 / 诊断 API / SO 资产化 / `UnityEventOnAesirEvent` 从 RAM 迁入 `Runtime/Modules/Event/`，命名空间 `Runestone.AesirModules` → `Runestone.AesirArchitecture`；新增 `AesirArchitecture.GetOrAddChild<T>`，日志口改 `AesirArchitectureDebug`；编辑器仅保留 `AesirEventArgsSOEditor` / `SubclassSelectorDrawer`，事件日志 / 订阅监视 / 手动触发三个窗口及 Odin 变体（7 文件）删除，运行时诊断 API `AesirEventDiagnostics` 保留。`InvokeEvent` 模块缺席由静默丢弃改为按「模块缺失期」记一条错误日志（不抛异常）。**迁移要求**：补 `using Runestone.AesirArchitecture;`；既有 `AesirEventArgsSO` 资产因 `[SerializeReference]` 按「程序集 + 命名空间 + 类名」解析，需重建或人工迁移。经 PR #8 合入，评审砍掉了原提案的整模块服务接口（`IEventBus` / `ISceneService` 等全删）。
+  2. **（RAM·破坏性）Canvas 配置合并、DestroyOnHide 可写、面板层级三字段方案** —— `UICanvasConfigSO` 删除、字段并入 `UIModuleConfigSO`（GUID 不变、等价重命名）；`IUIPanel` / `IUIWindow.DestroyOnHide` 由只读改为读写；面板层级改 `layer` + `useCustomLayer` + `customLayer`（默认 450）三字段，`PresetLayerDrawer` 绘制带层级名的预设下拉，取代 0.38.1 的 `AppendNextDrawer`；新增自定义层迁移菜单后随一次性工具一并移除。**迁移要求**：场景/预制体的 `UICanvasConfigSO` 引用改挂 `UIModuleConfigSO`，自定义 `IUIPanel` / `IUIWindow` 实现者补 `set`。
+  3. **（RAM）SceneModule 支持 Addressables 场景（独立可选程序集）** —— 核心新增窄接口 `ISceneLoadHandler` / `ISceneLoadOperation`（默认实现保持 SceneManager 行为、零 Addressables 依赖）；新程序集 `Runestone.AesirModules.Addressables`（宏 `AESIR_MODULES_ADDRESSABLES`）实现按地址加载并自行注册，可在任意时刻注册/替换。Single 加载经 `ISceneLoadHandlerDiscardListener` 丢弃被卸场景的失效句柄；`s_sceneLoadHandler` 纳入 `ResetStatics`，关闭域重载连续 Play 不再沿用上一轮实现。
+  4. **（两包·破坏性）示例与测试移出包目录** —— 示例编写主位迁到 `Assets/Samples/<包>/`、测试迁到 `Assets/Tests/<包>/`，包目录只留 `Samples~/`；Assets 形态不再随包带入示例/测试程序集。Getting Started「打开场景」改「获取案例链接」（`releases/latest`，按安装形态分流）。每版 Release 额外产出两份案例包 `*-Samples-v<版本>.unitypackage`（打包源为工程根 `Assets/Samples/<包>/`，非 `Samples~`）。移除一次性 UI 层迁移工具。
+  5. **（仓库级）AI 技能扩展改名 RunestoneGameStudio v2.0.0** —— 原 `AesirFrameworkGame` 改名，14 技能（13 `aesir-*` + 通用 `odin-inspector`），可装任意 Unity 工程；SessionStart hook 分级门禁（未检测到 AesirFramework 时 13 个 `aesir-*` 禁用，只放行 `odin-inspector`）。安装线路 GitHub 优先、CNB 兜底。
+  6. **（仓库级·裁决）AI 编码口径改 MVP 首推、MVC 备选** —— 被动 View 继承 `AesirMonoBehaviour`（编译期拿不到 Model，堵住业务逻辑糊进 UI 回调），Presenter 为纯 C# `IPresenter<T>`；刷新推荐订阅可观察源并在 `Dispose()` 退订（`ObservableValue<T>` 只是默认示例，R3 / ObservableCollections 等同类流等价，Strict 档保持 `ExecuteQuery` 拉取 + 显式推送）。MVVM 仍不提供。
+- 历史版本（0.38.1 及以前）见下方各段落。
 - **0.38.1 落地内容**：
   1. **（RAM·修复·Issue #6）面板 Inspector 可直接键入自定义整数 UI 层** —— `AesirBasePanelAttributeProcessor` 注入的预设下拉加 `AppendNextDrawer`：宽下拉收成小按钮，右侧保留可编辑的整数抽屉，两者同步同一字段，450 这类自定义层可直接在 Inspector 键入（此前只能从 100 / 200 / 300 / 400 四个预设中选，与运行时自定义层能力不一致）；补 Inspector 提示说明自定义区间 401–999。Runtime 零 Odin 依赖的边界不变，`UIRoot` 与序列化字段无改动。配套 EditMode 回归用例 `AesirBasePanelAttributeProcessorTests`（断言注入的 `ValueDropdownAttribute.AppendNextDrawer` 为 true，并经 Odin 属性树校验实际属性）。
   2. **（RAA）无运行时变更** —— 与 RAM 0.38.1 同号发版，保持两包版本同步。
@@ -563,6 +572,7 @@ Unity 侧无自定义构建脚本；示例脚本整文件 `#if UNITY_EDITOR`，�
   4. **（RAM）UI 实例化简化** —— 移除停用模板机制改 `Instantiate → SetActive(false)`，实例名去重复 `(Clone)`；`Resources.Load` 资产语义实证与文档决策复盘。
   5. **移除 Binder / SDG 的 UI Toolkit 窗口** —— 两个工具只保留原 Odin 窗口，数据层零 Odin 依赖不改。
   6. **（AI 扩展）`AesirFrameworkGame` 1.2.0 → 1.3.0** —— 新增 `aesir-project-structure` 技能（12 技能），统一资产命名去类型前缀与工程目录约定；按 PlaneWar 三篇复盘优化 boot-scene / framework / ui / router 技能。
+- **门禁基线（0.39.0 发布前实测，2026-12-14，batchmode）**：编译预热 **0 error**；EditMode 改动相关类 `-testFilter` **61/61 pass**、PlayMode 最小类 `UIRootPlayModeTests` **1/1 pass**；`sync_samples --check` 零漂移；扩展 `validate.py` 0 错 0 警；`zensical build --strict` 0 issue。**全量 EditMode / PlayMode 未取得结果**：batchmode 全量及 PlayMode 多类组合均在 Test Framework 1.1.33 的回调委托链上递归栈溢出退出（exit 132，崩溃报告 `Thread stack size exceeded due to excessive recursion`，`EXC_BAD_ACCESS/SIGILL`），属既有环境问题（0.39.0 前已记录同类 exit 132），非本版改动引入；相关类 `-testFilter` 已全部覆盖改动面并按用户裁决如实记录后勾选。裸类名管道分隔 `-testFilter 'A|B|C'` 可用，`FullyQualifiedName~X|Y` 返回 0。
 - **门禁基线（0.38.1 发布前实测，2026-12-08，Orca 工作树 batchmode）**：EditMode batchmode **959 total / 956 pass / 0 fail / 3 skip**（skip = Addressables 自适应 ×2 + batchmode 未保存场景下的预期 Ignore；新增 `AesirBasePanelAttributeProcessorTests` 2 例在列）；PlayMode batchmode **44/44**；编译预热 0 error；`sync-samples --check` 零漂移；扩展 `validate.py` 0 错 0 警；主仓文档站 `zensical build --strict` 0 issue。**改测试或 asmdef 必须重跑**。
 - **门禁基线（0.37.0 发布前实测，2026-12-08，main 工作树 batchmode）**：EditMode batchmode **947 total / 944 pass / 0 fail / 3 skip**（skip = Addressables 自适应 ×2 + batchmode 未保存场景下的预期 Ignore；新增 `ModuleDestroyGranularityGuardTests` / `OdinRuntimeAssemblyBoundaryGuardTests` 在列）；PlayMode batchmode **43/43**（新增 SaveModule / 宿主两个销毁粒度用例在列）；编译预热 0 error；`sync-samples --check` 零漂移；主仓文档站 `zensical build --strict` 0 issue。**改测试或 asmdef 必须重跑**。
 - 门禁前置校验：`sync-samples --check` 零漂移；扩展 `validate.py` 0 错 0 警；主仓根文档站与 `Aesir-Notebook` 各自 `zensical build --strict` 无 issue。**改测试或 asmdef 必须重跑。**
@@ -582,7 +592,7 @@ Unity 侧无自定义构建脚本；示例脚本整文件 `#if UNITY_EDITOR`，�
 - **manifest 本地路径依赖**：`cn.tuanjie.ai.generators` 指向 `.codely-cli/extensions/TJGenerators/`（gitignored）。新克隆未装扩展就打开 Unity → 包解析失败、相关脚本不编译。
 - **Samples 示例场景污染**：出现 `BinderTag` / `BinderCodeGenerator` / `MenuProbe` 等 RAM 专有类型即污染（RAA 无 RAM 依赖）；本仓示例场景 `GraphicRaycaster` 的 `m_Bits` 惯例值 55。
 - **PlayMode 门禁必须走 batchmode**：编辑器内跑 Test Framework 1.1.33 会误入 PlayerLauncher。
-- **unitypackage 导出必须整目录剔除 `Tests/`**（含目录 `.meta`）：只删 asmdef 会让残留 `.cs` 并入 `Assembly-CSharp` 报 `CS0246`，比不删更糟。**边界仅 unitypackage 导出线；UPM 形态有意保留 `Tests/`，不要顺手删**——已实测：使用者在自己工程 `Packages/manifest.json` 的 `testables` 数组里加入包 ID（`cn.runestone.aesir.architecture` / `cn.runestone.aesir.modules`），Package Manager 就会编译包内测试程序集，可在 Test Runner 直接跑框架用例；不加则默认不编译，不污染消费者工程。包内测试一律假定自己可能跑在 `Packages/` 只读目录里：临时夹具建在可写的 `Assets/` 或系统 `Temp/`，别用 `AssetDatabase.CreateFolder` 往测试文件所在的包目录里塞东西（immutable folder 新建文件夹拿不到 `.meta`，Unity 报 "has no meta file, but it's in an immutable folder. The asset will be ignored."）。
+- **Tests 与 Samples 已移出包目录（0.39.0 起）**：测试在 `Assets/Tests/<包>/`、示例在 `Assets/Samples/<包>/`，包目录内**没有** `Tests/` 与 `Samples/`（只有 `Samples~` 镜像）。导出脚本 `build_unitypackage.py` 仍保留 `EXCLUDED_ROOT_DIRS={"Tests"}` 作防御性守护，并新增 `assert_no_dev_assets`：打包源若是 `Assets/Runestone/<包>/` 却仍含 `Samples/` / `Tests/` 直接报错。**案例包从 `Assets/Samples/<包>/` 打包，不能用 `Samples~`**（`_is_ignored_name` 过滤 `~` 结尾成空包）。历史教训仍成立：只删 asmdef 会让残留 `.cs` 并入 `Assembly-CSharp` 报 `CS0246`，整目录移动/删除时必须连 `.meta` 一起。测试夹具建在可写的 `Assets/` 或系统 `Temp/`，别用 `AssetDatabase.CreateFolder` 往包目录塞东西（immutable folder 拿不到 `.meta`）。
 - **`GITHUB_TOKEN` 推的 tag / 分支不触发 push 触发的 workflow（GitHub 平台限制）**：`sync-to-cnb.yml` 用默认 `GITHUB_TOKEN` 推 tag，`auto-release.yml` 的 push tags 触发**不会**运行——所以 sync 流水线推完新 tag 后用 `gh workflow run auto-release.yml --ref main -f tag=v<版本>` 显式派发（`workflow_dispatch` / `repository_dispatch` 是该限制的豁免事件，需 `actions: write` 权限）。维护者用自己凭证手动推 tag 则正常触发。**手动补发 GitHub Release**：`gh workflow run auto-release.yml --ref main -f tag=v<版本>`，或本地构建三包后 `gh release create`。**验收**：`gh release view <tag> --json assets` 应有 RAA/RAM/RAF 三份。历史注：CNB 主仓时代 git-sync 推的 tag 同样不可靠触发，曾用 CNB 流水线 REST API 直发（`publish_github_release.py`），2026-11-23 反转后该 stage 已删除。
 - **版本 tag 不可变：发版后补内容一律 bump patch，不滚 tag（2026-11-20 铁律 + PR #7）**：两边 Release 正文都 checkout **tag 指向的 commit** 的 CHANGELOG 生成，与 main HEAD 无关——发版后再补 CHANGELOG 仅 push main 不会更新已发布 Release。tag 一旦推出即不可变（CNB 侧删 tag 会被后台自动 tag 规则立即重建、导致后续 push 被拒），**禁止重推同名 tag**；再小的更新也 bump patch 版本走完整发版流程，由流水线创建新 tag。GitHub 侧同 tag 重建 Release 走 `auto-release.yml` 的 `workflow_dispatch`（正文仍取自 tag commit）；CNB 侧正文只能随新 tag 更新。本地 CNB token 只有 code 权限，`PATCH /{repo}/-/releases/{id}` 需 `repo-release:rw` 会 403，别走 API 改正文。**验收**：CNB API `https://api.cnb.cool/<owner>/<repo>/-/releases`（带 `Accept: application/json`）比对 `body`，与 `gh release view` 的 GitHub 正文对齐。
 - **OAuth 令牌无 workflow scope 时推不了 workflow 文件**：GitHub 拒绝「OAuth App 在未授予 `workflow` scope 时创建/更新 `.github/workflows/*`」。本地 `origin` 已是 SSH（不受此限）；仍受影响的是 CNB 反推按钮用的 `GIT_ACCESS_TOKEN`——修复分支若改了 workflow 文件，反推会被拒（`remote rejected ... without workflow scope`），这类修复改走本地 SSH 直推 GitHub。

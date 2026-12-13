@@ -51,7 +51,9 @@ namespace Runestone.AesirModules
         /// <param name="sceneRef">场景引用；路径加载时为 <c>null</c>。</param>
         /// <param name="mode">Unity 原生加载模式。</param>
         /// <param name="resolvedKey">实现解析出的场景标识键，供事件、追踪列表与进度回调使用。</param>
-        ISceneLoadOperation BeginLoad(string scenePath, SceneAssetWrapper sceneRef, LoadSceneMode mode,
+        ISceneLoadOperation BeginLoad(string scenePath,
+            SceneAssetWrapper sceneRef,
+            LoadSceneMode mode,
             out string resolvedKey);
 
         /// <summary>
@@ -95,7 +97,9 @@ namespace Runestone.AesirModules
         public static readonly SceneManagerSceneLoadHandler Instance = new SceneManagerSceneLoadHandler();
 
         /// <inheritdoc />
-        public ISceneLoadOperation BeginLoad(string scenePath, SceneAssetWrapper sceneRef, LoadSceneMode mode,
+        public ISceneLoadOperation BeginLoad(string scenePath,
+            SceneAssetWrapper sceneRef,
+            LoadSceneMode mode,
             out string resolvedKey)
         {
             resolvedKey = scenePath;
@@ -104,7 +108,8 @@ namespace Runestone.AesirModules
         }
 
         /// <inheritdoc />
-        public ISceneLoadOperation BeginUnload(string scenePath, SceneAssetWrapper sceneRef,
+        public ISceneLoadOperation BeginUnload(string scenePath,
+            SceneAssetWrapper sceneRef,
             out string resolvedKey)
         {
             resolvedKey = scenePath;

@@ -1,26 +1,27 @@
 ---
 name: sync-samples
 description: >-
-  Sync a package's authoring samples (Samples/) to its UPM mirror (Samples~/).
+  Sync authoring samples at Assets/Samples/<package>/ to the package's UPM mirror Samples~/.
   Triggers when the user says "同步 Samples", "统一 Samples", "sync samples",
   "同步示例", "update package samples", "sync Samples~", or after editing anything
-  under Assets/Runestone/*/Samples/ that must be mirrored to Samples~/.
+  under Assets/Samples/*/ that must be mirrored to a package's Samples~/.
 ---
 
-# Sync Samples（`Samples/` → `Samples~/`）
+# Sync Samples（`Assets/Samples/<包>/` → `<包>/Samples~/`）
 
-每个包有两份示例目录，两份必须**逐字节一致**（含 `.meta`，GUID 保持一致）：
+自 0.39.0 起，示例**编写主位被移出包目录**，放到工程根；包内只保留 `Samples~/` 镜像供 UPM 的
+`package.json.samples[]` 分发。两份必须**逐字节一致**（含 `.meta`，GUID 保持一致）：
 
 | 目录 | 角色 | AssetDatabase | 随 unitypackage 导出 |
 |------|------|---------------|---------------------|
-| `Assets/Runestone/<包>/Samples/` | **编写主位**（可见、可直接运行） | 可见 | 是 |
+| `Assets/Samples/<包目录名>/` | **编写主位**（可见、可直接运行；`<包目录名>` 为 `AesirArchitecture` / `AesirModules`） | 可见 | 否（不在包目录内） |
 | `Assets/Runestone/<包>/Samples~/` | **发布镜像**（UPM 经 Package Manager 按需导入） | 不可见 | 否 |
 
-默认同步方向：**`Samples/` → `Samples~/`**。
+默认同步方向：**`Assets/Samples/<包>/` → `<包>/Samples~/`**。包目录内**没有 `Samples/`**（只有 `Samples~`）。
 
-> ⚠️ **本技能已废弃的旧工作流**：早期方向是 `Assets/Samples/<包>/<版本>/` → `Samples~/`
-> （把 Package Manager 导入副本的改动写回包内）。`Assets/Samples/` 导入副本已从仓库删除，
-> 该路径不再存在。若你看到脚本或文档里出现 `Assets/Samples/`，说明内容过时。
+> 历史口径（已作废）：早期主位在包内 `<包>/Samples/`；更早的方向 `Assets/Samples/<包>/<版本>/` → `Samples~/`
+> 指 Package Manager 导入副本的回写。两者均已作废——现在 `Assets/Samples/` 是**正式编写主位**，
+> 不再带 `<版本>` 层，也不是导入副本。脚本 / 文档里若还把 `Assets/Samples/` 说成"过时"或"导入副本"，即为过时内容。
 
 ## 工作流
 
@@ -59,13 +60,13 @@ python3 scripts/sync_samples.py             # 覆盖镜像 + 删除镜像多余�
 ### 3. 校验
 
 ```bash
-diff -rq Assets/Runestone/<包>/Samples Assets/Runestone/<包>/Samples~   # 应无输出
-python3 scripts/sync_samples.py --check                                  # 应全部 OK
+diff -rq Assets/Samples/<包>/ Assets/Runestone/<包>/Samples~   # 应无输出
+python3 scripts/sync_samples.py --check                         # 应全部 OK
 ```
 
 ### 4. 编译与回归
 
-- 主位 `Samples/` 下的脚本/场景改动需要 `unity_editor.refresh` 重新导入编译（0 错 0 警）。
+- 主位 `Assets/Samples/<包>/` 下的脚本/场景改动需要 Unity refresh 重新导入编译（0 错 0 警）。
 - 跑 EditMode 测试；**改了场景**再补一次 Play Mode 冒烟（用 `exec_runtime_script` 返回结构化事实，
   不必录像）。
 
@@ -79,17 +80,19 @@ python3 scripts/sync_samples.py --check                                  # 应�
 python3 scripts/sync_samples.py [--project-root .] [--package NAME] [--check | --dry-run]
 ```
 
-- 发现 `Assets/Runestone/*/` 下**同时**含 `Samples/` 与 `Samples~/` 的包（`--package` 可限定单个包目录名）。
+- 发现 `Assets/Runestone/*/` 下含 `Samples~/` 镜像、且工程根有 `Assets/Samples/<包名>/` 主位的包（`--package` 可限定单个包目录名）。
 - 逐示例目录同步：覆盖同名文件、删除镜像中多余的文件与空目录（跳过 `.DS_Store` 等 junk）。
-- 补齐 `Samples/*.meta` → `Samples~/*.meta`（**顶层目录级 `.meta` 最容易漏**——0.14.0 起曾缺失 12 个）。
-- 顺带校验 `package.json` 的 `samples` 清单：每条 `path` 在两处都存在，且镜像下没有未登记的示例程序集目录。
+- 补齐 `Assets/Samples/<包>/*.meta` → `<包>/Samples~/*.meta`（**顶层目录级 `.meta` 最容易漏**——0.14.0 起曾缺失 12 个）。
+- 顺带校验 `package.json` 的 `samples` 清单：每条 `path`（形如 `Samples~/Counter-Mvc-Quick`）在包内镜像与主位 `Assets/Samples/<包>/` 下都存在，且镜像下没有未登记的示例程序集目录。
 - `--check` 只读报告（含每个差异文件的 `+新增/-删除` 行数，便于判断方向）；`--dry-run` 预览动作；两者都不写文件。
 
 ## 注意
 
-- 镜像对 AssetDatabase 不可见：**同步镜像不需要 Unity refresh**，只有主位 `Samples/` 改动才需要。
+- 镜像对 AssetDatabase 不可见：**同步镜像不需要 Unity refresh**，只有主位 `Assets/Samples/<包>/` 改动才需要。
 - `.meta` 必须一起同步（GUID 是 UPM 导入链路稳定的前提）；新增/删除示例目录时，两处的**目录级 `.meta`** 要一起增删。
 - 示例脚本是**运行时程序集 + 整文件 `#if UNITY_EDITOR` 包裹**（构建整体剔除）；不要改回 Editor-only asmdef——
   那样 MonoBehaviour 会被判定为"编辑器脚本"而无法挂载到场景物体。
-- `package.json` 的 `path` 是相对**包根**的路径（形如 `Samples~/Counter-Mvc-Quick`）。
-- 删除某个功能模块时，记得连带删除其示例目录与两处 `.meta`，并清理 `package.json` 的 `samples` 条目。
+- `package.json` 的 `path` 是相对**包根**的镜像路径（形如 `Samples~/Counter-Mvc-Quick`），指向 `Samples~` 而非工程根主位。
+- 删除某个功能模块时，记得连带删除主位与镜像两处示例目录及 `.meta`，并清理 `package.json` 的 `samples` 条目。
+- **案例包**（`Aesir<包>-Samples-v<版本>.unitypackage`）从工程根主位 `Assets/Samples/<包>/` 打包——不能用 `Samples~`
+  （`build_unitypackage.py` 的 `_is_ignored_name` 会过滤 `~` 结尾目录成空包）。

@@ -20,8 +20,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 | 子包 / Sub-Package | 包名 / Package ID | 版本 / Version |
 |---|---|---|
-| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.38.1** |
-| Aesir Modules | `cn.runestone.aesir.modules` | **0.38.1** |
+| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.39.0** |
+| Aesir Modules | `cn.runestone.aesir.modules` | **0.39.0** |
 
 > **安装方式 / Installation**：本仓库作为单一 monorepo 发布，两个子包均通过 [UPM Git URL](https://github.com/yuumixcode/AesirFramework.git) 拉取（推荐常驻 `latest` 分支 `#AesirArchitecture-latest` / `#AesirModules-latest`——一次输入持续更新，升级 = 移除后用同一 URL 重新添加；钉旧版本用 Release tag），按需选用。
 > *The repository is published as a single monorepo. Both sub-packages are pulled via [UPM Git URL](https://github.com/yuumixcode/AesirFramework.git) (evergreen `latest` branches recommended — enter the URL once and re-add it to upgrade; pin older releases via Release tags) and used on demand.*
@@ -32,7 +32,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
+## [0.39.0] - 2026-12-14
+
+> **破坏性变更版本**：事件模块迁入 RAA（命名空间变更 + `AesirEventArgsSO` 资产需重建）、示例与测试移出包目录、RAM 的 Canvas 配置合并与 `DestroyOnHide` 契约变更。升级前请备份工程并阅读各条迁移要求。RAA / RAM 两包同号，均有实质变更。
 
 ### [architecture] Aesir Architecture
 
@@ -45,12 +47,20 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - `EventModule.InvokeEvent` 在模块缺席时不再静默丢弃，改为每种事件类型在一个「模块缺失期」内记录一条错误日志；应用退出与场景卸载阶段静默、不抛异常，卸载完成后重新记录。
 - 事件日志 / 订阅监视 / 手动触发三个编辑器窗口及其 Odin 变体（7 文件）整体删除；`AesirEventDiagnostics` 诊断 API 保留。
+- **BREAKING — 示例与测试移出包目录**：示例编写主位迁到工程根 `Assets/Samples/AesirArchitecture/`，测试迁到 `Assets/Tests/AesirArchitecture/`，包目录只留 `Samples~/` 镜像；Assets 包不再含 16 个示例程序集与 2 个测试程序集。Getting Started 的「打开场景」改为「获取案例链接」（跳 `releases/latest`，按安装形态分流）。案例包 `AesirArchitecture-Samples-v<版本>.unitypackage` 自 0.39.0 起随版本独立发布；需要示例的仓库开发者按新路径获取，包用户从 Release 或 Package Manager 的 Samples 导入。
 
 ### [modules] Aesir Modules
 
 **Added**
 
 - **SceneModule 支持加载 Addressables 场景（独立可选程序集）** — 核心程序集新增范围很窄的 `ISceneLoadHandler` / `ISceneLoadOperation` 入口（默认 `SceneManagerSceneLoadHandler` 保持既有 SceneManager 行为，零 Addressables 依赖）；新运行时程序集 `Runestone.AesirModules.Addressables`（`Runtime/Integration/Addressables/`，`versionDefines` + `defineConstraints` 宏 `AESIR_MODULES_ADDRESSABLES`）实现按地址加载/卸载并在程序集加载时自行注册，注册可在任意时刻进行。调用方仍用 `SceneModule.LoadSceneSingle/LoadSceneAdditive/UnloadScene/SetActiveScene/ReloadScene` 的 wrapper 与路径重载，Single/Additive、记账、事件、进度与失败回调语义不变；未安装 Addressables 或未注册实现时 Addressable 场景记录错误并走失败回调，不抛未处理异常。
+- **`DestroyOnHide` 运行时可读写（破坏性）** — `IUIPanel` / `IUIWindow` 的 `DestroyOnHide` 由只读改为读写，`AesirBasePanel` / `AesirBaseWindow` 以公开属性暴露序列化字段 `destroyOnHide`，可运行时切换销毁/隐藏复用策略；赋值只作用于当前实例、不写回预制体。自定义实现者需补 `set`，仅继承基类的业务代码无需改动。
+
+**Changed（破坏性）**
+
+- **Canvas 配置合并进 `UIModuleConfigSO`，移除 `UICanvasConfigSO`（破坏性）** — 渲染模式、缩放、密度、Raycaster 等全部 Canvas 字段统一到 `UIModuleConfigSO`；`UIRoot` / `WorldSpaceUICanvas` 的配置引用与 `CreateWorldSpaceCanvas` 参数类型一并改为新类型（`UIModuleConfigSOAttributeProcessor` 承接原 Odin 显示、GUID 不变）。迁移：场景/预制体的配置字段改挂 `UIModuleConfigSO`，代码中 `CreateWorldSpaceDefault()` / `ApplyToCanvas` / `ApplyToWorldSpaceCanvas` 调用方同步改类型。
+- **面板层级配置拆成「预设下拉 + 自定义层开关」，取代 0.38.1 的 `AppendNextDrawer`** — 三个序列化字段 `layer`（预设）/ `useCustomLayer`（开关）/ `customLayer`（默认 450），`IUIPanel.Layer` 为 `useCustomLayer ? customLayer : layer`；Odin 下由 `PresetLayerDrawer` 绘制带层级名的预设下拉（勾选开关时置灰），自定义整数由开关 + `ShowIf` 承载。`AesirBasePanelAttributeProcessor` 不再注入 `ValueDropdownAttribute`，`UIRoot` 与层 Canvas 逻辑零变更。
+- **新增面板自定义层迁移入口** — 菜单 `Tools → Aesir → Modules → Migrate Custom Panel Layers to Custom Field` 把预设层字段里遗留的自定义 sortingOrder（如 450）迁到 `customLayer` 并勾选开关、预设字段归最近预设，幂等可重复；本轮后随一次性工具一并移除，未迁移数据运行时行为不变（仅预设下拉选不到该值）。
 
 **Fixed**
 
@@ -59,6 +69,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 **Removed（破坏性）**
 
 - 事件模块迁出 RAM，RAM 主程序集不再声明事件类型；5 个事件示例条目移出 `package.json.samples[]`。迁移需补 `using Runestone.AesirArchitecture;` 并重建既有 `AesirEventArgsSO` 资产。
+- **BREAKING — 示例与测试移出包目录**：示例编写主位迁到工程根 `Assets/Samples/AesirModules/`，测试迁到 `Assets/Tests/AesirModules/`，包目录只留 `Samples~/` 镜像；Assets 包不再含 3 个示例程序集与 5 个测试程序集。案例包 `AesirModules-Samples-v<版本>.unitypackage` 自 0.39.0 起随版本独立发布。
+- **移除 UI 层迁移工具**：删除 `Migrate UI Layers to Sorting Orders` / `Migrate Custom Panel Layers to Custom Field` 两个一次性菜单项、实现与专用测试，及仅供迁移的 `UILayers.IsPreset` / `GetNearestPreset`。0.38.0 已发布的预设层常量与自定义层字段不受影响。
 
 ## [0.38.1] - 2026-12-08
 

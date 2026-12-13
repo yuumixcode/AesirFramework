@@ -1,8 +1,8 @@
+// Odin 只在编辑器侧使用：本程序集是全平台程序集，Player 构建不应依赖 Odin 运行时程序集
 using System;
 using System.Collections.Generic;
 using Runestone.AesirArchitecture;
 using UnityEngine;
-// Odin 只在编辑器侧使用：本程序集是全平台程序集，Player 构建不应依赖 Odin 运行时程序集
 #if UNITY_EDITOR && ODIN_INSPECTOR
 using Sirenix.OdinInspector;
 #endif
@@ -151,6 +151,23 @@ namespace Runestone.AesirModules
         /// <summary>当前物体在场景层级中的绝对路径。</summary>
         public string HierarchyPath => BinderHierarchyUtility.GetAbsolutePath(transform);
 
+        /// <summary>
+        /// 编辑器程序集向运行时骨架注入流程钩子的委托桥。
+        /// <para>
+        /// 两个程序集都受 <c>ODIN_INSPECTOR</c> 门控且编辑器程序集单向引用运行时程序集，
+        /// 故运行时侧只声明委托、编辑器侧在 <c>[InitializeOnLoad]</c> 时赋值。
+        /// </para>
+        /// </summary>
+        internal static class BinderEditorHooks
+        {
+            internal static Action<BinderAssistant> ApplyPersistedDefaults;
+            internal static Action<BinderAssistant> ApplyDefaultNamespace;
+            internal static Action<BinderAssistant> SaveDefaultPartialSuffix;
+            internal static Action SavePartialSuffixes;
+            internal static Func<List<string>> GetPartialSuffixes;
+            internal static Action<BinderInfo> ComposeDefaultFieldName;
+        }
+
 #if UNITY_EDITOR && ODIN_INSPECTOR
         /// <summary>当前是否为 partial 分部类模式（纯配置判断，编辑器侧共用）。</summary>
         internal bool IsPartialMode => ScriptMode == BinderScriptMode.PartialClass;
@@ -161,16 +178,19 @@ namespace Runestone.AesirModules
         /// </summary>
         internal bool IsAesirGenericUiBase =>
             BaseType != null && (BaseType.StartsWith("Runestone.AesirModules.AesirBasePanelView<") ||
-                                 BaseType.StartsWith("Runestone.AesirModules.AesirBasePanelViewController<") ||
+                                 BaseType.StartsWith(
+                                     "Runestone.AesirModules.AesirBasePanelViewController<") ||
                                  BaseType.StartsWith("Runestone.AesirModules.AesirBaseWindowView<") ||
-                                 BaseType.StartsWith("Runestone.AesirModules.AesirBaseWindowViewController<"));
+                                 BaseType.StartsWith(
+                                     "Runestone.AesirModules.AesirBaseWindowViewController<"));
 
         /// <summary>基类候选是否为用户自定义泛型基类（非 Aesir 面板 / 窗口家族的泛型占位）。</summary>
         internal bool IsUserGenericBase =>
             BaseType != null && BaseType.Contains('<') && !IsAesirGenericUiBase;
 
         /// <summary>生成时实际使用的泛型类型参数。</summary>
-        internal string EffectiveBaseTypeArguments => IsAesirGenericUiBase ? ContextTypeName : BaseTypeArguments;
+        internal string EffectiveBaseTypeArguments =>
+            IsAesirGenericUiBase ? ContextTypeName : BaseTypeArguments;
 
         /// <summary>项目中未找到 Context 派生类时的提示文案。</summary>
         internal string NoContextHint =>
@@ -187,7 +207,8 @@ namespace Runestone.AesirModules
         [LabelText("可选后缀列表（编辑器持久化）")]
         [ShowInInspector]
         [OnValueChanged(nameof(SavePartialSuffixes))]
-        public List<string> PartialSuffixList => BinderEditorHooks.GetPartialSuffixes?.Invoke() ?? new List<string>();
+        public List<string> PartialSuffixList =>
+            BinderEditorHooks.GetPartialSuffixes?.Invoke() ?? new List<string>();
 
         void Reset()
         {
@@ -231,22 +252,5 @@ namespace Runestone.AesirModules
 
         void SavePartialSuffixes() => BinderEditorHooks.SavePartialSuffixes?.Invoke();
 #endif
-
-        /// <summary>
-        /// 编辑器程序集向运行时骨架注入流程钩子的委托桥。
-        /// <para>
-        /// 两个程序集都受 <c>ODIN_INSPECTOR</c> 门控且编辑器程序集单向引用运行时程序集，
-        /// 故运行时侧只声明委托、编辑器侧在 <c>[InitializeOnLoad]</c> 时赋值。
-        /// </para>
-        /// </summary>
-        internal static class BinderEditorHooks
-        {
-            internal static Action<BinderAssistant> ApplyPersistedDefaults;
-            internal static Action<BinderAssistant> ApplyDefaultNamespace;
-            internal static Action<BinderAssistant> SaveDefaultPartialSuffix;
-            internal static Action SavePartialSuffixes;
-            internal static Func<List<string>> GetPartialSuffixes;
-            internal static Action<BinderInfo> ComposeDefaultFieldName;
-        }
     }
 }

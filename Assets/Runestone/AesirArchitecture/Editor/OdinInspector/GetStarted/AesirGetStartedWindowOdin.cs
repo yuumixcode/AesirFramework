@@ -14,7 +14,7 @@ namespace Runestone.AesirArchitecture.Editor
     /// <summary>
     /// Aesir Getting Started 窗口（Odin Inspector 版）— 框架示例导航主入口：概览页以包卡片展示本机安装的
     /// Aesir 包（未安装的已知包显示占位引导），包页按教学分组列出全部示例，点击卡片在 Project 窗口选中
-    /// 示例文件夹、有场景的示例经「打开场景」按钮直达场景，动作结果经右下角 Toast 提示。
+    /// 示例文件夹、已导入示例经「获取案例链接」按钮直达对应版本的案例发布页，动作结果经右下角 Toast 提示。
     /// <para>
     /// 结构与动效参照 Odin Inspector 自带 Getting Started 窗口：页面栈导航（顶部面包屑 + 底部返回）、
     /// 概览区随页面进出垂直收起为常驻条带（点击条带卡片可在包之间水平滑动切换）、页面内容入场渐显；
@@ -1073,7 +1073,7 @@ namespace Runestone.AesirArchitecture.Editor
             /// <summary>页脚提示（按安装形态区分动作说明：Assets 安装直读示例，UPM / 嵌入式先导入再使用）。</summary>
             static string BuildFooterText(AesirGetStartedService.AesirPackageInfo pkg) =>
                 pkg.InstallType == AesirGetStartedService.AesirInstallType.AssetsCopy
-                    ? $"共 {pkg.Samples.Count} 个示例 · 点击卡片在 Project 窗口选中示例文件夹 · 「打开场景」保存当前场景并进入示例"
+                    ? $"共 {pkg.Samples.Count} 个示例 · 点击卡片在 Project 窗口选中示例文件夹 · 「获取案例链接」打开对应版本的案例下载页"
                     : $"共 {pkg.Samples.Count} 个示例 · 未导入示例点击「导入 Sample」确认后导入到 Assets/Samples · 已导入示例点击卡片定位文件夹";
 
             public override void DrawFooter(Rect rect)
@@ -1117,7 +1117,7 @@ namespace Runestone.AesirArchitecture.Editor
 
             /// <summary>
             /// 示例卡片（照 Odin TutorialPage）：左图标 + 标题/描述 + 底部信息行（无场景提示 / 档位徽章）+
-            /// 右侧动作按钮（有场景为「打开场景」、未导入为「导入 Sample」、已导入无场景不占按钮列）。整卡点击：
+            /// 右侧动作按钮（已导入为「获取案例链接」、未导入为「导入 Sample」）。整卡点击：
             /// 已导入在 Project 窗口选中示例文件夹，未导入弹 Toast 引导导入（导入动作在右侧按钮）。
             /// 底部信息行有专属高度预算（不与描述叠字）；绘制序列恒定（不做任何早退门控）。
             /// </summary>
@@ -1126,9 +1126,9 @@ namespace Runestone.AesirArchitecture.Editor
                 const int iconWidth = 50;
                 const int textPadding = 14;
                 const float buttonHeight = 36f;
-                const float bottomLineHeight = 20f; // 底部信息行：无场景提示（左）+ 档位徽章（右）
+                const float bottomLineHeight = 20f; // 底部信息行：档位徽章（右）
 
-                // 按钮宽度按形态取值：「导入 Sample」（中文 + 空格 + Sample 拉丁词）比「打开场景」宽
+                // 按钮宽度按形态取值：「导入 Sample」（中文 + 空格 + Sample 拉丁词）比「获取案例链接」宽
                 var hasExtraAction =
                     AesirGetStartedService.TryGetExtraSampleAction(sample, out var extraAction);
                 var buttonWidth = sample.IsImported ? 80 : 96;
@@ -1139,11 +1139,11 @@ namespace Runestone.AesirArchitecture.Editor
                 }
 
                 var badge = AesirGetStartedService.GetSampleBadge(sample);
-                var hasSceneHint = sample.IsImported && !sample.HasScene;
-                var hasBottomLine = badge != null || hasSceneHint;
+                var hasBottomLine = badge != null;
                 var bottomLine = hasBottomLine ? bottomLineHeight : 0f;
 
-                var hasPrimaryAction = !sample.IsImported || sample.HasScene;
+                // 0.39.0 起每个示例都有主动作：已导入=获取案例链接，未导入=导入 Sample
+                var hasPrimaryAction = true;
                 var buttonCount = (hasPrimaryAction ? 1 : 0) + (hasExtraAction ? 1 : 0);
                 var buttonColumnWidth = buttonCount > 0 ? buttonWidth + 14f : 0f;
 
@@ -1194,15 +1194,6 @@ namespace Runestone.AesirArchitecture.Editor
                 // （rect 已被 TakeFromLeft 收窄过，提示行只补内边距、不再叠加图标宽度）
                 if (hasBottomLine)
                 {
-                    var bottomRect = rect.AlignBottom(bottomLineHeight);
-
-                    if (hasSceneHint)
-                    {
-                        bottomRect.xMin += textPadding;
-                        GUI.Label(bottomRect, "代码示例 · 无独立场景，组件可挂到任意场景",
-                            SirenixGUIStyles.LeftAlignedGreyMiniLabel);
-                    }
-
                     if (badge != null)
                     {
                         var badgeRect = rect.AlignBottom(bottomLineHeight);
@@ -1236,20 +1227,27 @@ namespace Runestone.AesirArchitecture.Editor
                     {
                         var primaryRect = new Rect(columnRect.x, columnRect.y + slot * slotHeight,
                             columnRect.width, slotHeight).AlignCenterY(buttonHeight);
-                        if (GUI.Button(primaryRect, sample.IsImported ? "打开场景" : "导入 Sample",
-                                SirenixGUIStyles.Button))
+                        var primaryAction = AesirGetStartedService.GetSampleAction(sample);
+                        if (GUI.Button(primaryRect,
+                                AesirGetStartedService.GetSampleActionLabel(sample), SirenixGUIStyles.Button))
                         {
-                            if (sample.IsImported)
+                            switch (primaryAction)
                             {
-                                if (AesirGetStartedService.OpenSampleScene(sample))
-                                {
+                                case AesirGetStartedService.AesirSampleActionKind.ReleaseLink:
+                                    Application.OpenURL(AesirGetStartedService.GetSampleReleaseUrl(sample));
                                     Window.ShowBottomRightToast(SdfIconType.CheckCircleFill,
-                                        AesirGetStartedService.BuildOpenSceneToastMessage(sample));
-                                }
-                            }
-                            else
-                            {
-                                ImportSampleWithConfirm(sample);
+                                        AesirGetStartedService.BuildReleaseLinkToastMessage(sample));
+                                    break;
+                                case AesirGetStartedService.AesirSampleActionKind.Import:
+                                    ImportSampleWithConfirm(sample);
+                                    break;
+                                case AesirGetStartedService.AesirSampleActionKind.Locate:
+                                    if (AesirGetStartedService.PingSample(sample))
+                                    {
+                                        Window.ShowBottomRightToast(SdfIconType.CheckCircleFill,
+                                            AesirGetStartedService.BuildPingToastMessage(sample));
+                                    }
+                                    break;
                             }
                         }
                     }

@@ -9,7 +9,5 @@ namespace Runestone.AesirModules.Editor.OdinInspector
     /// 纯编辑器表现，由 <c>PresetLayerDrawer</c> 绘制；字段本身仍是普通整数，运行时零 Odin 依赖不变。
     /// </remarks>
     [AttributeUsage(AttributeTargets.Field)]
-    public sealed class PresetLayerAttribute : Attribute
-    {
-    }
+    public sealed class PresetLayerAttribute : Attribute { }
 }

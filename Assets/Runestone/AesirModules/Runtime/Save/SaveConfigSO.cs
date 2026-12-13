@@ -20,6 +20,8 @@ namespace Runestone.AesirModules
         /// <summary>Resources 兜底路径（相对任意 Resources 根，不含扩展名）。</summary>
         public const string ResourcePath = "SaveModuleConfig/SaveModuleConfig";
 
+        static SaveConfigSO _instance;
+
         [Tooltip("存储目录名 — 位于 Application.persistentDataPath 下；首次写入时懒创建")]
         [SerializeField]
         internal string saveDirectory = "Saves";
@@ -39,8 +41,6 @@ namespace Runestone.AesirModules
         [Tooltip("退出自动保存 — OnApplicationQuit 时触发已注册的自动保存回调")]
         [SerializeField]
         internal bool saveOnApplicationQuit = true;
-
-        static SaveConfigSO _instance;
 
         /// <summary>
         /// 全局单例：Resources 兜底命中则用资产，否则以代码默认值创建内存实例（不落盘）。

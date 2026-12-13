@@ -9,23 +9,23 @@ namespace Runestone.AesirArchitecture.Samples.MvpStrict
     /// MVP-3 严格档示例 —— 计数器主面板（被动视图）。
     /// </summary>
     /// <remarks>
-    /// 严格档（第三课）：View 仍为被动视图——不继承任何能力基类
-    /// （对比 MVC 的 View 继承 <see cref="Runestone.AesirArchitecture.MonoView{T}" /> 自行订阅 Model），
-    /// 仅实现 <see cref="ISampleMvpStrictCounterView" /> 契约；Start 中按接口类型
+    /// 严格档（第三课）：View 仍为被动视图——继承 <see cref="AesirMonoBehaviour" />，只按宏选序列化后端、
+    /// 不提供任何 Model 访问能力（对比 MVC 的 View 继承 <see cref="Runestone.AesirArchitecture.MonoView{T}" /> 自行订阅 Model），
+    /// 仅实现 <see cref="ISampleMvpStrictCounterView" /> 契约；Awake 中按接口类型
     /// <see cref="ISampleMvpStrictCounterPresenter" /> 存储 Presenter——
     /// 经接口仅可触达生命周期入口，类型层面拿不到 ExecuteCommand 等框架能力。
     /// <para>
-    /// 对照：快捷档（Counter-Mvp-Quick）Presenter 直改可写 ObservableValue；
-    /// 标准档（Counter-Mvp-Standard）写方法直调 + Model 直读——与 MVC 三档分级一致，差异仅在刷新路径。
+    /// 对照：快捷档（Counter-Mvp-Quick）Presenter 直改可写 ObservableValue 并订阅刷新；
+    /// 标准档（Counter-Mvp-Standard）写方法直调 + 订阅只读可观察源——与 MVC 三档分级一致，差异在 View 边界。
     /// </para>
     /// <para>
     /// 数据流：按钮点击 → View 事件 → Presenter → Command → Model →
-    /// Query 拉取 → Presenter 推送 View 刷新。
+    /// Query 拉取 → Presenter 推送 View 刷新（本档不订阅，保持 CQRS 读取经 Query）。
     /// </para>
     /// </remarks>
     /// <seealso cref="ISampleMvpStrictCounterView" />
     /// <seealso cref="ISampleMvpStrictCounterPresenter" />
-    public sealed class SampleMvpStrictCounterMainPanel : MonoBehaviour, ISampleMvpStrictCounterView
+    public sealed class SampleMvpStrictCounterMainPanel : AesirMonoBehaviour, ISampleMvpStrictCounterView
     {
         /// <summary>
         /// 显示当前计数值的 UI 文本组件。
@@ -100,7 +100,7 @@ namespace Runestone.AesirArchitecture.Samples.MvpStrict
         public event Action ResetClicked;
 
         /// <summary>
-        /// 由 Presenter 调用，将最新计数值更新到 UI 文本。
+        /// 由 Presenter 调用，将最新计数值机械赋值到 UI 文本。
         /// </summary>
         public void UpdateCount(int count)
         {

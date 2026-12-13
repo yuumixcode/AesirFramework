@@ -11,7 +11,7 @@ namespace Runestone.AesirArchitecture.Samples.MvpStrict
     /// 对照：快捷档（Counter-Mvp-Quick）可写 ObservableValue 直接暴露、Presenter 直改；
     /// 标准档（Counter-Mvp-Standard）具体类注册 + 写方法直调。
     /// </para>
-    /// <para>与 MVC-3（Counter-Mvc-Strict）分级一致，差异仅在刷新路径（Presenter 推送 vs View 订阅）。</para>
+    /// <para>与 MVC-3（Counter-Mvc-Strict）分级一致，差异在 View 边界（被动视图 vs 自订阅）；本档保持 Query 拉取、不订阅可观察源。</para>
     /// </remarks>
     /// <seealso cref="Runestone.AesirArchitecture.AbstractContext{T}" />
     [InternalContext]

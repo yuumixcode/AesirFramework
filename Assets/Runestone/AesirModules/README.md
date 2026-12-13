@@ -1,25 +1,26 @@
 # Aesir Modules
 
-Aesir Architecture (RAA) 的功能模块包。当前提供 UI 框架（单门面 + 多注册表）、音频管理、场景管理、保存模块与脚本文档生成工具。事件模块已迁入 Aesir Architecture。
+Aesir Architecture (RAA) 的功能模块包。当前提供 UI 框架（单门面 + 多注册表）、音频管理、场景管理、保存模块与脚本文档生成工具。事件模块已迁入
+Aesir Architecture。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE.md)
-[![Version](https://img.shields.io/badge/version-0.38.1-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.39.0-blue.svg)](./CHANGELOG.md)
 [![Unity](https://img.shields.io/badge/Unity-2022.3%2B-black.svg)](https://unity.com/)
 [![Install via Git URL](https://img.shields.io/badge/UPM-Git%20URL-blueviolet.svg)](#安装)
 [![English](https://img.shields.io/badge/README-English-blue.svg)](./README_EN.md)
 
 > 📦 **本包是 [AesirFramework](https://github.com/yuumixcode/AesirFramework) monorepo 的一部分**。本包**依赖**：
-> - **[Aesir Architecture](https://github.com/yuumixcode/AesirFramework)**（`>= 0.38.1`）
+> - **[Aesir Architecture](https://github.com/yuumixcode/AesirFramework)**（`>= 0.39.0`）
 
 ## 模块总览
 
-| 模块               | 状态              | 说明                                                                                                                                                                                                                                                                                                         |
-|--------------------|-------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| UI                 | 已实现            | `UIModule` 单例（Panel/Window partial 门面 + 多注册表）+ `UIRoot` 预设与自定义整数 Canvas 层 + 面板/窗口生命周期 + 批量关闭白名单 + 完整只读状态快照 + 蒙版单遮/叠遮 + 可插拔资源加载 |
-| Audio              | 已实现            | `AudioModule` 单例（2D 音频极简门面）+ SFX 独占音源轮询 + BGM 淡入淡出 + 三通道音量/静音持久化                                                                                                                                                                                                               |
-| Scene              | 已实现            | `SceneModule` 静态门面（加载/叠加/卸载/激活场景切换 + 场景事件广播，直接 `SceneModule.xxx` 调用）+ UniTask 适配程序集（可选，宏自动维护，含 UniTask 时协程实现自动替换为 UniTask 驱动并提供可 await API）+ `SceneAssetWrapper` 可序列化场景引用 + 编辑器工具（BootstrapSceneHelper / Scene Module Settings） |
+| 模块               | 状态              | 说明                                                                                                                                                                                                                                                                                                                                                                 |
+|--------------------|-------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| UI                 | 已实现            | `UIModule` 单例（Panel/Window partial 门面 + 多注册表）+ `UIRoot` 预设与自定义整数 Canvas 层 + 面板/窗口生命周期 + 批量关闭白名单 + 完整只读状态快照 + 蒙版单遮/叠遮 + 可插拔资源加载                                                                                                                                                                                |
+| Audio              | 已实现            | `AudioModule` 单例（2D 音频极简门面）+ SFX 独占音源轮询 + BGM 淡入淡出 + 三通道音量/静音持久化                                                                                                                                                                                                                                                                       |
+| Scene              | 已实现            | `SceneModule` 静态门面（加载/叠加/卸载/激活场景切换 + 场景事件广播，直接 `SceneModule.xxx` 调用）+ UniTask 适配程序集（可选，宏自动维护，含 UniTask 时协程实现自动替换为 UniTask 驱动并提供可 await API）+ `SceneAssetWrapper` 可序列化场景引用 + 编辑器工具（BootstrapSceneHelper / Scene Module Settings）                                                         |
 | Save               | 已实现            | `SaveModule` 静态门面（存档槽 Save/Load + 事务式写入崩溃不丢档 + CRC32 校验与备份回退）+ 批量原子会话（一组条目一次事务提交）+ 默认值加载 + 存档时间戳 + 三轨序列化（JsonUtility 默认 / Odin / Newtonsoft 可选）+ 四扩展点（序列化器 / 存储 / 保存管理器 / 变换链，实现 `ISaveManager` 可整体接入云存档等自定义方案）+ 版本迁移 + 自动保存（周期 + 切后台/退出钩子） |
-| ScriptDocGenerator | 已实现（需 Odin） | 反射分析 C# 类型生成结构化 API 文档（增量保留手写内容）+ Summary 工具（XML `<summary>` 与 `[Summary]` 特性同步，特性优先）                                                                                                                                                                                   |
+| ScriptDocGenerator | 已实现（需 Odin） | 反射分析 C# 类型生成结构化 API 文档（增量保留手写内容）+ Summary 工具（XML `<summary>` 与 `[Summary]` 特性同步，特性优先）                                                                                                                                                                                                                                           |
 
 > 另有两项可选能力：**Binder 组件绑定**（组件骨架在 `Runtime/UI/OdinInspector/Binder/`，编辑器工具链在
 > `Editor/UI/OdinInspector/Binder/`，需 Odin Inspector）与 **Input System
@@ -27,7 +28,7 @@ Aesir Architecture (RAA) 的功能模块包。当前提供 UI 框架（单门面
 
 ## 依赖
 
-- **Aesir Architecture (RAA)** `cn.runestone.aesir.architecture` >= 0.38.1（必需）
+- **Aesir Architecture (RAA)** `cn.runestone.aesir.architecture` >= 0.39.0（必需）
 - **Odin Inspector**（可选）：仅通过 `#if ODIN_INSPECTOR` 条件编译参与，未导入时自动排除。Odin 只负责面板样式增强：
   **Scene 模块的 `SceneAssetWrapper` 拖拽赋值、着色与一键修复按钮**，装 Odin 时由 Processor 面板提供，未装时由原生
   PropertyDrawer 兜底（等价信息量）；`SceneModuleConfigSO` 的配置项在两种环境下都可编辑（未装 Odin 走原生
@@ -99,7 +100,8 @@ Assets 形态的安装副本）。
 > **缺依赖时的一键补装**：本包安装后 Aesir Architecture 缺失时（unitypackage 只导入本包、或 UPM
 > 单独添加本包），本包核心程序集无法编译（Console 报 `Runestone.AesirArchitecture` 程序集缺失）。此时菜单
 > `Tools → Aesir → Modules → Install Dependencies` 会出现（该菜单所在程序集零依赖，其余程序集编译失败时仍可用），点击后经确认窗口（列明将安装的包名与
-> Git URL）以 Git URL 自动安装 Aesir Architecture（常驻 `latest` 分支最新版，与本包同号发版）——安装至 `Packages/` 下由
+> Git URL）以 Git URL 自动安装 Aesir Architecture（常驻 `latest` 分支最新版，与本包同号发版）——安装至 `Packages/`
+> 下由
 > Package Manager 管理，本包核心程序集随即恢复编译；该依赖包的后续更新 = Package Manager 移除后用同一 URL 重新
 > Add。安装了 Aesir Architecture 后此菜单自动隐藏。
 
@@ -107,23 +109,23 @@ Assets 形态的安装副本）。
 
 ### 核心类型
 
-| 类型                                   | 层        | 说明                                                                                                                                                                                                                 |
-|----------------------------------------|-----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `UIModule`                             | Component | UI 管理器单例：Panel/Window 分部类、注册/显示/隐藏/预热、批量关闭白名单、完整只读状态与静态快捷 API |
-| `UIRoot`                               | Component | UI 根节点：构建四个预设 Canvas 层（100 / 200 / 300 / 400）+ UICamera + EventSystem；`EnsureLayer(int)` 幂等创建自定义排序层；提供世界空间 Canvas 创建入口与配置引用 |
-| `WorldSpaceUICanvas`                   | Component | 世界空间 UI Canvas 预设组件：挂在场景物体上即获得 `RenderMode.WorldSpace` 渲染根，随世界对象移动 / 可面向相机；不进 UIModule 注册表                                                                                  |
-| `IUIPanel`                             | Engine    | 面板契约：生命周期 `Initialize → Show(payload) → Hide → DestroyPanel`；属性 `Layer` / `IsOpen`（只读）、`DestroyOnHide`（运行时可读写）                                                                                                     |
-| `AesirBasePanel`                       | Component | 面板抽象基类：虚方法 `OnInit` / `OnShow` / `OnHide` / `OnClose`，序列化字段 `layer` / `destroyOnHide`，便捷方法 `HideSelf()`                                                                                         |
-| `AesirBasePanelView<T>`                | Component | MVP 模式面板视图基类：继承 `AesirBasePanel` 并按 Context 类型绑定（`IView`），经 Context 访问 Model / Service                                                                                                        |
-| `AesirBasePanelViewController<T>`      | Component | MVC 模式面板控制器基类：继承 `AesirBasePanel` 并按 Context 类型绑定（`IController`），经 Context 访问 Model / Service 并可执行 Command / Query                                                                       |
-| `IUIWindow`                            | Engine    | Canvas 根窗口契约：生命周期与面板同构（`Initialize → Show(payload) → Hide → DestroyWindow`），属性 `SortingOrder` / `IsOpen`（只读）、`DestroyOnHide`（运行时可读写）+ 蒙版调度 `SetMaskVisible`                                           |
-| `AesirBaseWindow`                      | Component | 窗口抽象基类：与 `AesirBasePanel` 同构的生命周期虚方法，序列化字段 `sortingOrder`（默认 2000，高于面板推荐自定义区间）/ `destroyOnHide` / `closeOnMaskClick`，蒙版点击虚方法 `OnMaskClicked()`，便捷方法 `CloseSelf()`       |
-| `AesirBaseWindowView<T>`               | Component | MVP 模式窗口视图基类：继承 `AesirBaseWindow` 并按 Context 类型绑定（`IView`）                                                                                                                                        |
-| `AesirBaseWindowViewController<T>`     | Component | MVC 模式窗口控制器基类：继承 `AesirBaseWindow` 并按 Context 类型绑定（`IController`），可执行 Command / Query                                                                                                        |
-| `UIMaskMode`                           | Engine    | 窗口蒙版调度模式：单遮（仅最高层可见窗口的蒙版生效）/ 叠遮（各窗口蒙版独立生效），初始值配置于 `UIModuleConfigSO`、运行时可切换                                                                                      |
-| `IUIAssetLoader` / `ResourcesUILoader` | Engine    | 可插拔资源加载契约与默认实现（Resources 目录）。加载契约为**同步语义**：适用于 Resources、同步缓存等管线；Addressables 等异步管线需自行预加载后同步返回                                                              |
+| 类型                                   | 层        | 说明                                                                                                                                                                                                                                                                                                                                               |
+|----------------------------------------|-----------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `UIModule`                             | Component | UI 管理器单例：Panel/Window 分部类、注册/显示/隐藏/预热、批量关闭白名单、完整只读状态与静态快捷 API                                                                                                                                                                                                                                                |
+| `UIRoot`                               | Component | UI 根节点：构建四个预设 Canvas 层（100 / 200 / 300 / 400）+ UICamera + EventSystem；`EnsureLayer(int)` 幂等创建自定义排序层；提供世界空间 Canvas 创建入口与配置引用                                                                                                                                                                                |
+| `WorldSpaceUICanvas`                   | Component | 世界空间 UI Canvas 预设组件：挂在场景物体上即获得 `RenderMode.WorldSpace` 渲染根，随世界对象移动 / 可面向相机；不进 UIModule 注册表                                                                                                                                                                                                                |
+| `IUIPanel`                             | Engine    | 面板契约：生命周期 `Initialize → Show(payload) → Hide → DestroyPanel`；属性 `Layer` / `IsOpen`（只读）、`DestroyOnHide`（运行时可读写）                                                                                                                                                                                                            |
+| `AesirBasePanel`                       | Component | 面板抽象基类：虚方法 `OnInit` / `OnShow` / `OnHide` / `OnClose`，序列化字段 `layer` / `destroyOnHide`，便捷方法 `HideSelf()`                                                                                                                                                                                                                       |
+| `AesirBasePanelView<T>`                | Component | MVP 模式面板视图基类：继承 `AesirBasePanel` 并按 Context 类型绑定（`IView`），经 Context 访问 Model / Service                                                                                                                                                                                                                                      |
+| `AesirBasePanelViewController<T>`      | Component | MVC 模式面板控制器基类：继承 `AesirBasePanel` 并按 Context 类型绑定（`IController`），经 Context 访问 Model / Service 并可执行 Command / Query                                                                                                                                                                                                     |
+| `IUIWindow`                            | Engine    | Canvas 根窗口契约：生命周期与面板同构（`Initialize → Show(payload) → Hide → DestroyWindow`），属性 `SortingOrder` / `IsOpen`（只读）、`DestroyOnHide`（运行时可读写）+ 蒙版调度 `SetMaskVisible`                                                                                                                                                   |
+| `AesirBaseWindow`                      | Component | 窗口抽象基类：与 `AesirBasePanel` 同构的生命周期虚方法，序列化字段 `sortingOrder`（默认 2000，高于面板推荐自定义区间）/ `destroyOnHide` / `closeOnMaskClick`，蒙版点击虚方法 `OnMaskClicked()`，便捷方法 `CloseSelf()`                                                                                                                             |
+| `AesirBaseWindowView<T>`               | Component | MVP 模式窗口视图基类：继承 `AesirBaseWindow` 并按 Context 类型绑定（`IView`）                                                                                                                                                                                                                                                                      |
+| `AesirBaseWindowViewController<T>`     | Component | MVC 模式窗口控制器基类：继承 `AesirBaseWindow` 并按 Context 类型绑定（`IController`），可执行 Command / Query                                                                                                                                                                                                                                      |
+| `UIMaskMode`                           | Engine    | 窗口蒙版调度模式：单遮（仅最高层可见窗口的蒙版生效）/ 叠遮（各窗口蒙版独立生效），初始值配置于 `UIModuleConfigSO`、运行时可切换                                                                                                                                                                                                                    |
+| `IUIAssetLoader` / `ResourcesUILoader` | Engine    | 可插拔资源加载契约与默认实现（Resources 目录）。加载契约为**同步语义**：适用于 Resources、同步缓存等管线；Addressables 等异步管线需自行预加载后同步返回                                                                                                                                                                                            |
 | `UIModuleConfigSO`                     | Asset     | UI 模块单例配置资产：蒙版调度模式 + 全部 Canvas 配置（渲染模式 / 缩放 / 密度 / Raycaster）；`ApplyToCanvas` 配置屏幕空间层 / 窗口根 Canvas，`ApplyToWorldSpaceCanvas` 配置世界空间 Canvas，`CreateWorldSpaceDefault()` 生成世界空间内存预设。可显式创建于 Resources（`UIModuleConfig/UIModuleConfig`），可注册自定义加载器；缺资产时用内存默认配置 |
-| `UILayers`                             | Engine    | 预设层 sortingOrder 常量：Background 100 / Normal 200 / Popup 300 / Top 400；面板层字段接受任意整数，Inspector 分「预设下拉（文案为名字-数值）」与「使用自定义层级」开关 + 整数框，勾选开关时自定义整数覆盖预设、预设下拉置灰                                                                                                                                                                          |
+| `UILayers`                             | Engine    | 预设层 sortingOrder 常量：Background 100 / Normal 200 / Popup 300 / Top 400；面板层字段接受任意整数，Inspector 分「预设下拉（文案为名字-数值）」与「使用自定义层级」开关 + 整数框，勾选开关时自定义整数覆盖预设、预设下拉置灰                                                                                                                      |
 
 ### 快速开始
 
@@ -157,7 +159,13 @@ UIModule.Hide<ConfirmDialogPanel>();
 UIModule.Prewarm<MainMenuPanel>();
 ```
 
-面板的 `layer` 字段就是所属层 Canvas 的 `sortingOrder`。Odin 下预设层由「预设下拉」绘制（选项带层级名，如 Popup-300），自定义整数（推荐 401–999）由「使用自定义层级」开关 + 条件显示的整数框承载：勾选开关后 `Layer` 取自定义值覆盖预设、预设下拉置灰，取消勾选保留已填数值但不生效；`Show` / `Prewarm` 会自动建层，无需注册。也可提前调用 `UIRoot.Instance.EnsureLayer(450)`。从旧版升级时，先执行一次 `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`，再执行 `Tools → Aesir → Modules → Migrate Custom Panel Layers to Custom Field`（把旧自定义值迁到 `customLayer` 并勾选开关），然后开始使用。
+面板的 `layer` 字段就是所属层 Canvas 的 `sortingOrder`。Odin 下预设层由「预设下拉」绘制（选项带层级名，如
+Popup-300），自定义整数（推荐 401–999）由「使用自定义层级」开关 + 条件显示的整数框承载：勾选开关后 `Layer`
+取自定义值覆盖预设、预设下拉置灰，取消勾选保留已填数值但不生效；`Show` / `Prewarm` 会自动建层，无需注册。也可提前调用
+`UIRoot.Instance.EnsureLayer(450)`。从旧版升级时，先执行一次
+`Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`，再执行
+`Tools → Aesir → Modules → Migrate Custom Panel Layers to Custom Field`（把旧自定义值迁到 `customLayer`
+并勾选开关），然后开始使用。
 
 需要自定义资源加载时替换默认加载器：
 
@@ -182,7 +190,8 @@ public class MainMenuPanel : AesirBasePanel
 
 > **生命周期细节**：面板以停用状态实例化（Awake / OnEnable 推迟到 Show 激活时才触发，保证 OnEnable 可安全访问
 > OnInit 之后才有值的引用），按 挂层 → `Initialize` → `Show` 顺序驱动；面板注册以实例的**实际类型**
-> 为键——预制体上挂载的脚本是注册类型的派生类时，以基类类型操作会命中键语义诊断（重复 Show 报错拒绝、Hide/Get 警告提示），
+> 为键——预制体上挂载的脚本是注册类型的派生类时，以基类类型操作会命中键语义诊断（重复 Show 报错拒绝、Hide/Get
+> 警告提示），
 > **注册、显示、关闭、获取请统一使用同一类型**（面板内 `HideSelf()` 始终使用实际类型，安全）。`OnClose` 仅在受控销毁路径（
 > `HidePanel` 且 `DestroyOnHide=true`）调用；**场景卸载、外部 `Destroy` 等非受控销毁只触发 `OnDestroy`**
 > ，事件解绑与订阅释放请放在 `OnDestroy`（或两处都写），仅写在 `OnClose` 会在场景切换时泄漏。
@@ -235,9 +244,14 @@ var prefabs = module.RegisteredPrefabs;
 var paths = module.PrefabSourcePaths;
 ```
 
-实例侧长名为 `HideAllPanels` / `CloseAllWindows`。白名单支持基类/接口；返回实际关闭的开放实例数，仅预热或已隐藏实例不计数。批次固定调用时“类型 + 实例”快照，回调中重建的新实例不被误关；窗口蒙版整批统一结算。无模块时静态入口返回 0 且不创建宿主。
+实例侧长名为 `HideAllPanels` / `CloseAllWindows`
+。白名单支持基类/接口；返回实际关闭的开放实例数，仅预热或已隐藏实例不计数。批次固定调用时“类型 +
+实例”快照，回调中重建的新实例不被误关；窗口蒙版整批统一结算。无模块时静态入口返回 0 且不创建宿主。
 
-只读数据还包括 `AssetLoader`、`Root`、`DontDestroyOnLoadEnabled`、`HasInstance`、`TryGetExisting` 及完整 Get/TryGet 查询。集合不直接暴露内部字典：避免调用方强转后写回，也避免枚举期间 UI 回调改字典导致 `InvalidOperationException`。快照读取为 O(n) 冷路径，逐帧单实例查询用 Get/TryGet；详见 [UI 模块详细文档](./Documentation~/ui-module.md#batch-close-readonly)。
+只读数据还包括 `AssetLoader`、`Root`、`DontDestroyOnLoadEnabled`、`HasInstance`、`TryGetExisting` 及完整
+Get/TryGet 查询。集合不直接暴露内部字典：避免调用方强转后写回，也避免枚举期间 UI 回调改字典导致
+`InvalidOperationException`。快照读取为 O(n) 冷路径，逐帧单实例查询用
+Get/TryGet；详见 [UI 模块详细文档](./Documentation~/ui-module.md#batch-close-readonly)。
 
 **Panel 与 Window 的选型**：常驻 HUD、非模态并存的信息/列表面板用 **Panel**（共享层
 Canvas，同图集合批友好，项目默认主形态）；模态弹窗、全屏流转页（设置/暂停/结算/加载）、需要独立排序或渲染隔离的浮层用
@@ -293,12 +307,15 @@ Editor/UI/                         # 汇入核心编辑器程序集（层根锚�
 ```
 
 > **设计边界**：
-> - **层标识就是 sortingOrder** — 默认构建 Background / Normal / Popup / Top 四个预设层（100 / 200 / 300 / 400）；
->   面板可声明任意整数层并由 Show / Prewarm 自动创建。401–999 是推荐自定义区间而非硬限制，业务需自行规划与 Window / WorldSpace 的排序关系。
+> - **层标识就是 sortingOrder** — 默认构建 Background / Normal / Popup / Top 四个预设层（100 / 200 / 300 /
+>   400）；
+>   面板可声明任意整数层并由 Show / Prewarm 自动创建。401–999 是推荐自定义区间而非硬限制，业务需自行规划与
+>   Window / WorldSpace 的排序关系。
 > - **面板根节点直接挂层 Canvas 下（无独立 Canvas）** — 同层多面板共享层 Canvas：同图集合批友好，代价是同层穿插打断
 >   batch、无 per-panel Canvas / 独立 sortingOrder 配置位。需要独立 Canvas（动画隔离、渲染特效）请在面板预制体内自行添加子
 >   Canvas（不归 UIModuleConfigSO 统一配置管理）；需要独立 Canvas、独立排序或蒙版挡输入的**完整界面**
->   请升格为窗口形态（Canvas 根 UI，默认 sortingOrder 2000）。同层内渲染顺序仅由 Show 顺序（`SetAsLastSibling`）决定。
+>   请升格为窗口形态（Canvas 根 UI，默认 sortingOrder 2000）。同层内渲染顺序仅由 Show 顺序（`SetAsLastSibling`
+>   ）决定。
 > - **世界空间 UI 不进注册表** — `WorldSpaceUICanvas` 只提供随世界对象移动的渲染根，生命周期随宿主场景物体，不经
 >   UIModule 的 Show / Hide / 蒙版调度；需要完整生命周期请按 Panel / Window 形态接入。
 > - **蒙版只服务窗口形态** — 单遮/叠遮调度只作用于窗口的 `Mask` 子物体；面板不提供蒙版，需要遮挡输入的面板应改为窗口。窗口导航栈/返回与
@@ -314,7 +331,8 @@ Editor/UI/                         # 汇入核心编辑器程序集（层根锚�
 ## 事件模块（已迁入 Aesir Architecture）
 
 事件模块的运行时、编辑器、示例与文档已整体迁入 **Aesir Architecture**（命名空间 `Runestone.AesirArchitecture`），
-RAM 不再声明任何事件类型。完整用法见 RAA 包的 [Documentation~/event-module.md](../AesirArchitecture/Documentation~/event-module.md)。
+RAM 不再声明任何事件类型。完整用法见 RAA
+包的 [Documentation~/event-module.md](../AesirArchitecture/Documentation~/event-module.md)。
 
 - 迁移后需补一行 `using Runestone.AesirArchitecture;`（RAM 其余模块仍在原命名空间，两个 using 都要保留）。
 - 既有 `AesirEventArgsSO` 资产因 `[SerializeReference]` 按「程序集 + 命名空间 + 类名」解析，需重建或人工迁移。
@@ -374,12 +392,12 @@ Editor/Audio/                     # 汇入核心编辑器程序集（层根锚�
 | 类型                                                       | 说明                                                                                                                                                                                                                                                                                                                                                      |
 |------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `SceneModule`                                              | 场景管理单例：Single/Additive 加载（完成/失败/进度回调）、卸载、重载、激活场景切换、`SceneLoadedEvent` / `SceneUnloadedEvent` 场景事件广播、DDOL 序列化配置                                                                                                                                                                                               |
-| `ISceneLoadHandler` / `ISceneLoadOperation`                | 场景加载/卸载实现入口与异步操作视图（核心程序集，只表达"加载和卸载一个场景"）：默认 `SceneManagerSceneLoadHandler` 为纯 SceneManager 逻辑，可经 `SceneModule.RegisterSceneLoadHandler` 在任意时刻替换                                                                                                                              |
+| `ISceneLoadHandler` / `ISceneLoadOperation`                | 场景加载/卸载实现入口与异步操作视图（核心程序集，只表达"加载和卸载一个场景"）：默认 `SceneManagerSceneLoadHandler` 为纯 SceneManager 逻辑，可经 `SceneModule.RegisterSceneLoadHandler` 在任意时刻替换                                                                                                                                                     |
 | `SceneModuleConfigSO`                                      | 模块全局配置资产（单例）：全局启动场景兜底 + 加载进度归一化上限；可显式创建于 Resources（`SceneModuleConfig/SceneModuleConfig`，菜单 `Tools/Aesir/Modules/Create Module Config Assets`），可注册自定义加载器替代 Resources 兜底；缺资产时用内存默认配置                                                                                                   |
 | `SceneAssetWrapper`                                        | 可序列化场景引用：GUID 锚点自愈（移动/重命名免疫、断链自恢复）、状态机校验（`State` / `UnsafeReason`）、`TryGet` 安全读取家族；安装 Addressables 时自动扩展地址查询能力。Inspector 面板效果（拖拽/着色/一键修复）需 Odin Inspector，未安装时仅保证 API 可用。功能设计参考 [Eflatun.SceneReference](https://github.com/starikcetin/Eflatun.SceneReference) |
 | `SceneAssetWrapperState` / `SceneAssetWrapperUnsafeReason` | 引用状态（Regular/Addressable/Unsafe）与不安全原因枚举                                                                                                                                                                                                                                                                                                    |
 | `SceneAssetWrapperAddressablesBridge`                      | Addressables 编辑器能力静态桥（核心程序集零 Addressables 依赖，未装包自动隐藏）                                                                                                                                                                                                                                                                           |
-| `AddressablesSceneLoadHandler`                             | Addressables 运行时实现（独立程序集 `Runestone.AesirModules.Addressables`，安装 `com.unity.addressables` 时自动编译并由 Hook 自行注册）：按地址加载/卸载 Addressable 场景，常规场景委托默认实现                                                                                                                                                              |
+| `AddressablesSceneLoadHandler`                             | Addressables 运行时实现（独立程序集 `Runestone.AesirModules.Addressables`，安装 `com.unity.addressables` 时自动编译并由 Hook 自行注册）：按地址加载/卸载 Addressable 场景，常规场景委托默认实现                                                                                                                                                           |
 | `SceneAssetWrapperException` 异常族                        | 空引用 / 创建失败 / 未装包 / 不可寻址四类专用异常，消息均带"修复 / 规避"双指引                                                                                                                                                                                                                                                                            |
 
 `SceneModule` 主要 API（公开 API 全部为静态成员，直接 `SceneModule.xxx` 调用，无需写 `Instance`）：
@@ -429,7 +447,8 @@ await SceneModuleUniTask.UnloadAllAddedScenesAsync();
 
 工程安装 `com.unity.addressables` 时，宏 `AESIR_MODULES_ADDRESSABLES` 经 versionDefines 生效，运行时程序集
 `Runestone.AesirModules.Addressables`（`Runtime/Integration/Addressables/`）参与编译，并在加载时自行注册实现
-（编辑器 `[InitializeOnLoad]` + 运行时 `RuntimeInitializeOnLoadMethod(BeforeSceneLoad)`，与 InputSystemModuleHook 同款）；
+（编辑器 `[InitializeOnLoad]` + 运行时 `RuntimeInitializeOnLoadMethod(BeforeSceneLoad)`，与
+InputSystemModuleHook 同款）；
 未安装 Addressables 时该程序集整体不编译，核心主程序集零 Addressables 依赖、行为不变。
 
 注册可在任意时刻进行，调用方仍用同一套 API：
@@ -530,7 +549,8 @@ Editor/UniTask/
 
 ## Binder 组件绑定（Odin 可选）
 
-组件骨架（`BinderAssistant` / `BinderTag` / `BinderInfo` / `[BinderBaseType]`）位于 `Runtime/UI/OdinInspector/Binder/`，经 asmref
+组件骨架（`BinderAssistant` / `BinderTag` / `BinderInfo` / `[BinderBaseType]`）位于
+`Runtime/UI/OdinInspector/Binder/`，经 asmref
 汇入全平台的 `Runestone.AesirModules.OdinInspector`、随玩家包编译；代码生成、校验与 Inspector 工具链位于
 `Editor/UI/OdinInspector/Binder/`，经 asmref 汇入仅编辑器的 `Runestone.AesirModules.Editor.OdinInspector`、不进玩家包
 （需 Odin Inspector，未安装时两个程序集整体排除）。其类型选择器（组件 / 基类的 ValueDropdown）强依赖 Odin Inspector。
@@ -580,11 +600,12 @@ Editor/UniTask/
 ## AI 技能包（团结 Cowork / Codely CLI）
 
 Aesir 的 AI 技能统一放在仓库根的整包扩展 [
-`.codely-cli/extensions/AesirFrameworkGame/`](../../../.codely-cli/extensions/AesirFrameworkGame/)（
+`.codely-cli/extensions/RunestoneGameStudio/`](../../../.codely-cli/extensions/RunestoneGameStudio/)（
 `AesirArchitecture` 与 `AesirModules` 共用一个扩展），不再随单个包分发。与本包相关的五个模块技能：`aesir-ui`
 （面板/窗口/蒙版/世界空间 UI）、`aesir-events`（Script 订阅/优先级/过滤）、`aesir-audio`（SFX/BGM/音量持久化）、
-`aesir-scene`（场景切换/进度/叠加追踪）、`aesir-save`（存档槽/事务写入/备份回退/版本迁移）；同一扩展里还有支撑写法的架构技能与入口路由 `aesir-router`。**依赖门禁**
-：工程缺 RAM 或 RAA 时，AI 会先读记忆、再询问是否经 Git URL 安装（CNB 优先、GitHub 兜底），不会用原生 API 顶替。
+`aesir-scene`（场景切换/进度/叠加追踪）、`aesir-save`（存档槽/事务写入/备份回退/版本迁移）；同一扩展里还有支撑写法的架构技能与入口路由
+`aesir-router`。**依赖门禁**
+：工程缺 RAM 或 RAA 时，AI 会先读记忆、再询问是否经 Git URL 安装（GitHub 优先、CNB 兜底），不会用原生 API 顶替。
 
 下载与安装方式见 [`TuanjieCowork~/README.md`](./TuanjieCowork~/README.md)。
 
@@ -593,16 +614,16 @@ Aesir 的 AI 技能统一放在仓库根的整包扩展 [
 
 ## 示例
 
-- 本仓库直接浏览 / 下载源码：示例位于包内 `Samples/` 文件夹，可直接查看运行。
+- 本仓库直接浏览 / 下载源码：示例编写主位在 `Assets/Samples/AesirModules/`，可直接查看运行。
 - Git URL 安装：Package Manager → 选中本包 → `Samples` 标签页按需导入（源在包内 `Samples~/` 隐藏目录，构建时自动剔除）。
-- unitypackage 导入：示例随包内含，导入后即可运行。
+- unitypackage 导入：包不含示例；从对应版本 Release 下载 `AesirModules-Samples-v<版本>.unitypackage` 案例包导入，或经 Package Manager 的 Samples 标签页获取。
 
 当前提供：
 
-| 示例                  | 说明                                                                                                                                                              |
-|-----------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `Audio/01_BasicUsage` | 音频模块基础用法示例：SFX 播放（含音调抖动）、BGM 淡入淡出切歌、三通道音量与静音持久化                                                                            |
-| `UI/01_BasicUsage`    | UI 模块基础用法示例：面板与 Canvas 根窗口两种形态协作、蒙版单遮/叠遮运行时切换对照、点击蒙版关闭、全屏加载窗口 payload 自动关闭                                   |
+| 示例                  | 说明                                                                                                                            |
+|-----------------------|---------------------------------------------------------------------------------------------------------------------------------|
+| `Audio/01_BasicUsage` | 音频模块基础用法示例：SFX 播放（含音调抖动）、BGM 淡入淡出切歌、三通道音量与静音持久化                                          |
+| `UI/01_BasicUsage`    | UI 模块基础用法示例：面板与 Canvas 根窗口两种形态协作、蒙版单遮/叠遮运行时切换对照、点击蒙版关闭、全屏加载窗口 payload 自动关闭 |
 
 ## 许可证
 

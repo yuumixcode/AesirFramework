@@ -5,24 +5,47 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+## [0.39.0] - 2026-12-14
 
-### Added
-
-- **事件模块完整迁入 RAA（Issue #7，破坏性）** — 事件总线、事件参数、订阅者过滤器、取消传播、诊断 API、SO 资产化与 `UnityEventOnAesirEvent` 桥接从 Aesir Modules 整体迁入 `Runestone.AesirArchitecture`（`Runtime/Modules/Event/`），编辑器保留 `SubclassSelectorDrawer` / `AesirEventArgsSOEditor`，测试、5 个示例与 `Documentation~/event-module.md` 一并迁入。宿主由 `AesirModules.GetOrAddChild` 改为 `AesirArchitecture.GetOrAddChild`（新增同构实现）。**迁移要求**：使用者补一行 `using Runestone.AesirArchitecture;`（RAM 其余模块仍在原命名空间，两个 using 都要保留）；既有 `AesirEventArgsSO` 资产因 `[SerializeReference]` 按「程序集 + 命名空间 + 类名」解析，需重建或人工迁移（本批最重的数据侧破坏）。
+> **破坏性变更版本**：事件模块从 Aesir Modules 整体迁入本包（命名空间 `Runestone.AesirModules` → `Runestone.AesirArchitecture`，既有 `AesirEventArgsSO` 资产需重建）；示例与测试移出包目录。升级前请备份工程，详见下方各条迁移要求。
 
 ### Changed
 
-- **`EventModule.InvokeEvent` 缺席语义改为记录日志** — 事件模块不存在时不再静默 `return`，改为每种事件类型在一个「模块缺失期」内通过 `AesirArchitectureDebug.LogError` 记录一条错误日志（避免逐帧刷屏）；应用退出与场景卸载阶段保持静默、不抛异常，卸载完成后若仍无模块则重新记录。
-- **事件编辑器面板族整体移除（行为变更）** — 事件日志 / 订阅监视 / 手动触发三个窗口及其 Odin 变体（7 文件）删除，`Tools → Aesir → Modules` 下对应菜单项消失；运行时诊断 API `AesirEventDiagnostics`、`AesirEventArgsSOEditor` 与 `SubclassSelectorDrawer` 保留，诊断数据仍可据此自建 HUD。
+- **BREAKING — 示例与测试移出包目录（0.39.0）**：示例编写主位从包内 `Samples/` 迁到工程根
+  `Assets/Samples/AesirArchitecture/`，测试整目录迁到 `Assets/Tests/AesirArchitecture/`；包目录只保留
+  `Samples~/` 镜像供 UPM 的 `samples[]` 分发。Assets 形态安装的包不再含 16 个示例程序集与 2 个测试程序集。
+  Getting Started 的「打开场景」改为「获取案例链接」（跳 `releases/latest`）——案例包自 0.39.0 起随每个版本
+  独立发布（`AesirArchitecture-Samples-v<版本>.unitypackage`）；Assets 形态卡片恒显示该链接，UPM 形态未导入显示
+  「导入 Sample」、已导入显示「定位」。**迁移要求**：需要示例的仓库开发者按新路径 `Assets/Samples/<包>/` 获取；
+  包用户从 Release 下载案例包或经 Package Manager 的 Samples 导入。
+
+### Added
+
+- **事件模块完整迁入 RAA（Issue #7，破坏性）** — 事件总线、事件参数、订阅者过滤器、取消传播、诊断 API、SO 资产化与
+  `UnityEventOnAesirEvent` 桥接从 Aesir Modules 整体迁入 `Runestone.AesirArchitecture`（
+  `Runtime/Modules/Event/`），编辑器保留 `SubclassSelectorDrawer` / `AesirEventArgsSOEditor`，测试、5 个示例与
+  `Documentation~/event-module.md` 一并迁入。宿主由 `AesirModules.GetOrAddChild` 改为
+  `AesirArchitecture.GetOrAddChild`（新增同构实现）。**迁移要求**：使用者补一行
+  `using Runestone.AesirArchitecture;`（RAM 其余模块仍在原命名空间，两个 using 都要保留）；既有 `AesirEventArgsSO`
+  资产因 `[SerializeReference]` 按「程序集 + 命名空间 + 类名」解析，需重建或人工迁移（本批最重的数据侧破坏）。
+
+### Changed
+
+- **`EventModule.InvokeEvent` 缺席语义改为记录日志** — 事件模块不存在时不再静默 `return`，改为每种事件类型在一个「模块缺失期」内通过
+  `AesirArchitectureDebug.LogError` 记录一条错误日志（避免逐帧刷屏）；应用退出与场景卸载阶段保持静默、不抛异常，卸载完成后若仍无模块则重新记录。
+- **事件编辑器面板族整体移除（行为变更）** — 事件日志 / 订阅监视 / 手动触发三个窗口及其 Odin 变体（7 文件）删除，
+  `Tools → Aesir → Modules` 下对应菜单项消失；运行时诊断 API `AesirEventDiagnostics`、`AesirEventArgsSOEditor` 与
+  `SubclassSelectorDrawer` 保留，诊断数据仍可据此自建 HUD。
 
 ## [0.38.1] - 2026-12-08
 
-同步版本号，无运行时变更。本包与 Aesir Modules 0.38.1 同号发版。Aesir Modules 修复了面板 Inspector 无法键入自定义整数 UI 层的问题（Issue #6），详见 RAM 的本版本条目。
+同步版本号，无运行时变更。本包与 Aesir Modules 0.38.1 同号发版。Aesir Modules 修复了面板 Inspector 无法键入自定义整数
+UI 层的问题（Issue #6），详见 RAM 的本版本条目。
 
 ## [0.38.0] - 2026-12-08
 
-同步版本号，无运行时变更。本包与 Aesir Modules 0.38.0 同号发版。Aesir Modules 的 UI 面板层改为整数 sortingOrder 并支持自定义动态层，详见 RAM 的本版本条目。
+同步版本号，无运行时变更。本包与 Aesir Modules 0.38.0 同号发版。Aesir Modules 的 UI 面板层改为整数 sortingOrder
+并支持自定义动态层，详见 RAM 的本版本条目。
 
 ## [0.37.0] - 2026-12-08
 
@@ -30,11 +53,13 @@
 
 - **Runtime 注释精简：接口承载契约、实现类继承、非公开成员不写 XML 文档** — 消除三类结构性冗余：
   复述型文档（标识符 / 签名直译、summary 与 remarks 表述同一句、编译器已保证的事实）删除；
-  非公开成员（internal / private）的 XML 文档删除，存在非显然约束的转为行内 `//`（如 `AbstractTimer.TickOnce` 两阶段分离、
+  非公开成员（internal / private）的 XML 文档删除，存在非显然约束的转为行内 `//`（如 `AbstractTimer.TickOnce`
+  两阶段分离、
   `AesirPlayerLoop.Reset` 域重载语义、`AbstractContext.Unregister*` 为何收窄为 internal）;
   实现类成员改 `<inheritdoc />` 继承接口文档（`ObservableValue` / `GenericLocator` / 集合类可继承成员），
   仅保留实现独有的额外说明（`EqualityComparer<T>.Default` 装箱注记、`SetValueSilently` 值未变跳过赋值）。
-  公开 API 签名与运行时行为零变化。**文档站 RAA API 页仅四页已重生成**（`AbstractContext<T>` / `AesirTimerState` /
+  公开 API 签名与运行时行为零变化。**文档站 RAA API 页仅四页已重生成**（`AbstractContext<T>` /
+  `AesirTimerState` /
   `Editor/AesirTimerSnapshot` / `CapabilityExtensions`——即被撤销项波及的页面），其余 RAA API 页仍反映精简前的注释；
   下次运行 Script Doc Generator 时，改用 `<inheritdoc />` 或已删除注释的成员摘要会显示为空（`—`）。
 - **Runtime 注释二次收口：消除同一文件内的重复表述** — 由 `AesirArchitectureDebug.cs` 复核出的重复项同类排查：
@@ -49,67 +74,74 @@
   文档站 API 页覆盖情况同上。
 - **注释口径收紧为「非必要不注释，代码本身即文档」** — 取代上一版"接口承载完整契约文档"的表述：
   只写签名看不出的契约（异常 / 不变量 / 顺序 / 副作用）、非显然的取舍与代价、容易踩错的边界；
-  不写签名直译、`<param>` / `<returns>` 的参数名转述、语言已保证的事实（`bool Initialized` 不需要"是否已初始化"注释）、
+  不写签名直译、`<param>` / `<returns>` 的参数名转述、语言已保证的事实（`bool Initialized`
+  不需要"是否已初始化"注释）、
   "常见场景 / 典型用法"式教程段落、设计历史。口径落到 `CodeStyle/AesirCodeStyle.cs`。
   覆盖范围：`MonoLifecycleEvent`、`ICustomLifecycle`、定位器与可观察集合的全部接口、
-  `MiniEvent` / `CollectionChangedEventArgs`、可观察集合四个实现、`RemoveListener*` 六件、`AutoRemoveListenerHandle`、
+  `MiniEvent` / `CollectionChangedEventArgs`、可观察集合四个实现、`RemoveListener*` 六件、
+  `AutoRemoveListenerHandle`、
   `CloneCollection`、`AbstractTimer` 与六个具体计时器、`AbstractContext` / `IContext`、
   角色接口与 `AbstractModel` / `Service` / `Command` / `Query`、组件适配四件、`AesirArchitecture`、
-  `ResetStaticsAssistant`、`MonoLifecycleProxy`、`AesirPlayerLoop`、`PlayerLoopUtility`。
-  **RAA Runtime 合计 7026 → 5097 行（−1929 / −27%）**，注释与文档行剩余 1333 行；
+  `ResetStaticsAssistant`、`MonoLifecycleProxy`、`AesirPlayerLoop`、`PlayerLoopUtility`。 **RAA Runtime 合计
+  7026 → 5097 行（−1929 / −27%）**，注释与文档行剩余 1333 行；
   公开 API 签名与运行时行为零变化，文档站 API 页覆盖情况同上。
-- **撤销三项过度防御（审查 A1 / A2 / A3）** — 三项修复防御的是正确用法下不可能发生的场景，改由文档与 fail-fast 承担：
-  - **A1 初始化跨容器收敛**：`Initialize` 恢复为顺序两阶段（先 `InitializePendingModules(_modelLocator)`、
-    后 `InitializePendingModules(_serviceLocator)`，无外层收敛循环），`InitializePendingModules` 恢复返回 `void`。
-    **所有模块注册必须在 `Configure()` 中完成；在模块 `OnInitialize` 中注册新模块不是受支持的场景**
-    （此时 `GetAll()` 快照已取定、`Initialized` 仍为 `false`，落在另一容器的新模块不会被本轮初始化覆盖）。
-  - **A2 批量操作按自报 Count 结算**：`CloneCollection` 恢复 `ICollection<T>.CopyTo` 分支并以源自报 `Count` 结算
-    （集合契约保证 `CopyTo` 写入 `Count` 个元素；直接按自报 `Count` 向 `ArrayPool<T>.Shared` 租借，
-    不再对 0 或不足值做夹取）。自报 `Count` 与枚举结果不一致属源集合自身的实现缺陷（调用方错误），
-    框架不为破坏契约的源兜底——租借容量不足时由 `CopyTo` / 逐项写入直接抛出（fail-fast）。
-  - **A3 释放链异常隔离**：`AbstractContext.Dispose` 移除逐模块 `try/catch`、`ExceptionDispatchInfo` 与失败记账，
-    恢复为简单 fail-fast 释放链（收尾不变量 `Initialized = false` / 解除单例缓存仍在 `finally`）；
-    `AbstractSubmodule` 移除公开的 `DisposeFailureModuleKey` 常量、`Disposed` 属性与异常打标 `catch`
-    （保留 `finally` 收尾）。相关回归用例同步删除。
+- **撤销三项过度防御（审查 A1 / A2 / A3）** — 三项修复防御的是正确用法下不可能发生的场景，改由文档与 fail-fast
+  承担：
+    - **A1 初始化跨容器收敛**：`Initialize` 恢复为顺序两阶段（先 `InitializePendingModules(_modelLocator)`、
+      后 `InitializePendingModules(_serviceLocator)`，无外层收敛循环），`InitializePendingModules` 恢复返回
+      `void`。 **所有模块注册必须在 `Configure()` 中完成；在模块 `OnInitialize` 中注册新模块不是受支持的场景**
+      （此时 `GetAll()` 快照已取定、`Initialized` 仍为 `false`，落在另一容器的新模块不会被本轮初始化覆盖）。
+    - **A2 批量操作按自报 Count 结算**：`CloneCollection` 恢复 `ICollection<T>.CopyTo` 分支并以源自报 `Count`
+      结算
+      （集合契约保证 `CopyTo` 写入 `Count` 个元素；直接按自报 `Count` 向 `ArrayPool<T>.Shared` 租借，
+      不再对 0 或不足值做夹取）。自报 `Count` 与枚举结果不一致属源集合自身的实现缺陷（调用方错误），
+      框架不为破坏契约的源兜底——租借容量不足时由 `CopyTo` / 逐项写入直接抛出（fail-fast）。
+    - **A3 释放链异常隔离**：`AbstractContext.Dispose` 移除逐模块 `try/catch`、`ExceptionDispatchInfo` 与失败记账，
+      恢复为简单 fail-fast 释放链（收尾不变量 `Initialized = false` / 解除单例缓存仍在 `finally`）；
+      `AbstractSubmodule` 移除公开的 `DisposeFailureModuleKey` 常量、`Disposed` 属性与异常打标 `catch`
+      （保留 `finally` 收尾）。相关回归用例同步删除。
 - **撤销四项过度防御（审查 F1 / F3 / F4 / F7）** — 同一判据的延续：防御的是不受支持的用法或不可达的状态，
   一律删除，改由文档与 fail-fast 承担：
-  - **F1 初始化期注册补齐循环**：`InitializePendingModules` 删除「重复取快照直到没有未初始化模块」的
-    `while (true)` 循环与 `if (module.Initialized) continue;` 跳过守卫，恢复为对 `GetAll()` 物化快照的单趟
-    `foreach`。被防御的场景是「模块在 `OnInitialize` 中注册新模块」——不受支持的用法（A1 已写明注册一律在
-    `Configure()` 中完成）；撤销后该文档字面为真，同时省掉每容器一次多余的 `List<T>` 快照分配。
-  - **F3 计时器幽灵态 `AesirTimerState.Uninitialized`**：删除该枚举成员及其文档、`AbstractTimer.State` 的
-    `if (_totalTicks == 0) return Uninitialized;`、`AesirTimerText.UninitializedColor` 与 `DescribeState` /
-    `StateColor` 的 `default:` 分支（两处 switch 收敛为穷尽 switch 表达式）、`AesirTimerSnapshot` 中
-    「`default` 与 `Uninitialized` 是两件事」的文档区分。该状态不可达：具体计时器类型全部 `internal` 构造且无
-    `[Serializable]` / `[SerializeReference]` 使用方，Unity 无法反序列化出「从未真正构造」的残影实例；
-    允许执行次数为 0 的实例同样无法构造。**`HasTimer` 保留**——它守卫真实可达的空字段。
-  - **F4「已注册但未初始化」二线守卫**：`CapabilityExtensions.GetModel` / `GetService` 删除
-    `if (!model.Initialized)` / `if (!service.Initialized)` 守卫与两段式诊断消息，恢复为直接返回
-    `IContext.GetModel` / `IContext.GetService` 的结果（表达式体），`<returns>` / `<exception>` 注释同步收窄。
-    在既有抛出（未注册即抛）之上再叠第二道诊断，且落在热路径；未注册时的清晰异常仍由 `IContext` 抛出，
-    未新增任何守卫。
-  - **F7 `CloneCollection` 的 null 数组兜底**：`EnumerableCollection` 构造函数删除 `array == null` 退化为空集合的
-    分支（参数改 `T[]`，调用点用 `array!`；字段保持可空，`Dispose` 置空）。全部 `AsEnumerable()` 调用点都在
-    `using` 块内、`Dispose` 之前，`null` 只可能出现在 `Dispose` 之后——为「已释放的克隆再被枚举」兜底属对
-    调用方错误的防御。
-  - 相关回归用例同步调整：`ModelWithServiceCapability_DuringInit_ThrowsWithTwoPhaseHint` 及其夹具
-    （`ServiceHungryModel` / `NeverInitializedService` / `HungryContext`）删除——它断言的正是被删除的诊断；
-    `Context_Initialize_RegisterDuringOnInitialize_*` 改名并改为断言新契约（初始化期注册的新模块不在本轮快照内、
-    不被初始化）。未注册抛出仍由 `AbstractContextInitializationTests.GetModel_NotRegistered_*` /
-    `GetService_NotRegistered_*` 覆盖。
-  - 文档站 `AesirTimerState` / `Editor/AesirTimerSnapshot` / `CapabilityExtensions` 三页 API 文档已用
-    Script Doc Generator 同步重生成（此前三页仍在描述已删除的 `Uninitialized` 成员与两段式诊断）。
+    - **F1 初始化期注册补齐循环**：`InitializePendingModules` 删除「重复取快照直到没有未初始化模块」的
+      `while (true)` 循环与 `if (module.Initialized) continue;` 跳过守卫，恢复为对 `GetAll()` 物化快照的单趟
+      `foreach`。被防御的场景是「模块在 `OnInitialize` 中注册新模块」——不受支持的用法（A1 已写明注册一律在
+      `Configure()` 中完成）；撤销后该文档字面为真，同时省掉每容器一次多余的 `List<T>` 快照分配。
+    - **F3 计时器幽灵态 `AesirTimerState.Uninitialized`**：删除该枚举成员及其文档、`AbstractTimer.State` 的
+      `if (_totalTicks == 0) return Uninitialized;`、`AesirTimerText.UninitializedColor` 与 `DescribeState` /
+      `StateColor` 的 `default:` 分支（两处 switch 收敛为穷尽 switch 表达式）、`AesirTimerSnapshot` 中
+      「`default` 与 `Uninitialized` 是两件事」的文档区分。该状态不可达：具体计时器类型全部 `internal` 构造且无
+      `[Serializable]` / `[SerializeReference]` 使用方，Unity 无法反序列化出「从未真正构造」的残影实例；
+      允许执行次数为 0 的实例同样无法构造。**`HasTimer` 保留**——它守卫真实可达的空字段。
+    - **F4「已注册但未初始化」二线守卫**：`CapabilityExtensions.GetModel` / `GetService` 删除
+      `if (!model.Initialized)` / `if (!service.Initialized)` 守卫与两段式诊断消息，恢复为直接返回
+      `IContext.GetModel` / `IContext.GetService` 的结果（表达式体），`<returns>` / `<exception>` 注释同步收窄。
+      在既有抛出（未注册即抛）之上再叠第二道诊断，且落在热路径；未注册时的清晰异常仍由 `IContext` 抛出，
+      未新增任何守卫。
+    - **F7 `CloneCollection` 的 null 数组兜底**：`EnumerableCollection` 构造函数删除 `array == null` 退化为空集合的
+      分支（参数改 `T[]`，调用点用 `array!`；字段保持可空，`Dispose` 置空）。全部 `AsEnumerable()` 调用点都在
+      `using` 块内、`Dispose` 之前，`null` 只可能出现在 `Dispose` 之后——为「已释放的克隆再被枚举」兜底属对
+      调用方错误的防御。
+    - 相关回归用例同步调整：`ModelWithServiceCapability_DuringInit_ThrowsWithTwoPhaseHint` 及其夹具
+      （`ServiceHungryModel` / `NeverInitializedService` / `HungryContext`）删除——它断言的正是被删除的诊断；
+      `Context_Initialize_RegisterDuringOnInitialize_*` 改名并改为断言新契约（初始化期注册的新模块不在本轮快照内、
+      不被初始化）。未注册抛出仍由 `AbstractContextInitializationTests.GetModel_NotRegistered_*` /
+      `GetService_NotRegistered_*` 覆盖。
+    - 文档站 `AesirTimerState` / `Editor/AesirTimerSnapshot` / `CapabilityExtensions` 三页 API 文档已用
+      Script Doc Generator 同步重生成（此前三页仍在描述已删除的 `Uninitialized` 成员与两段式诊断）。
 
 ### Fixed
 
-- **子模块释放收尾移入 `finally`（审查 A3）** — `AbstractSubmodule` 异常路径此前留下"已标记释放却仍持有 Context 图"
+- **子模块释放收尾移入 `finally`（审查 A3）** — `AbstractSubmodule` 异常路径此前留下"已标记释放却仍持有 Context
+  图"
   的孤儿模块。`AbstractSubmodule.Dispose` 的收尾（断开上下文引用、重置 `Initialized`）移入 `finally`，
-  `_disposed` 保持前置保幂等。回归用例 `ContextLifecycleBoundaryTests.Submodule_Dispose_OnDisposeThrows_DetachesContextAndResetsState`
+  `_disposed` 保持前置保幂等。回归用例
+  `ContextLifecycleBoundaryTests.Submodule_Dispose_OnDisposeThrows_DetachesContextAndResetsState`
   与 `Submodule_Dispose_RetryAfterThrowingDispose_DoesNotRerunOnDispose`。
 
 ## [0.36.2] - 2026-11-27
 
-本包无运行时变更，与 Aesir Modules 0.36.2 同号发版。随包 AI 技能扩展同步升级至 1.6.0（`aesir-project-structure` 目录结构规范增补），详见根 CHANGELOG 与 Aesir Modules CHANGELOG 本版本条目。
+本包无运行时变更，与 Aesir Modules 0.36.2 同号发版。随包 AI 技能扩展同步升级至 1.6.0（`aesir-project-structure`
+目录结构规范增补），详见根 CHANGELOG 与 Aesir Modules CHANGELOG 本版本条目。
 
 ## [0.36.1] - 2026-11-27
 

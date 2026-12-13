@@ -83,8 +83,12 @@ namespace Runestone.AesirModules
         /// <summary>是否加载成功。</summary>
         public bool IsSuccess => Status == LoadStatus.Success;
 
-        LoadResult(LoadStatus status, T value, LoadSource source, string error,
-            int savedVersion = 0, int currentVersion = 0)
+        LoadResult(LoadStatus status,
+            T value,
+            LoadSource source,
+            string error,
+            int savedVersion = 0,
+            int currentVersion = 0)
         {
             Status = status;
             Value = value;
@@ -114,8 +118,7 @@ namespace Runestone.AesirModules
         /// <param name="currentVersion">加载声明的当前版本。</param>
         public static LoadResult<T> VersionMismatch(int savedVersion, int currentVersion) =>
             new LoadResult<T>(LoadStatus.VersionMismatch, default, LoadSource.Primary,
-                $"存档版本 {savedVersion} 与当前版本 {currentVersion} 不一致，且未提供迁移器",
-                savedVersion, currentVersion);
+                $"存档版本 {savedVersion} 与当前版本 {currentVersion} 不一致，且未提供迁移器", savedVersion, currentVersion);
 
         /// <summary>序列化器未注册结果。</summary>
         /// <param name="serializerId">存档记录的序列化器标识。</param>

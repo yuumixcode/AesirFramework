@@ -25,7 +25,8 @@ Modules 依赖 Architecture(必需),而 UPM 不会自动解析包内的 Git URL 
 ### 示例怎么导入?会进构建吗?
 
 - **Git URL 安装**:Package Manager → 选中包 → `Samples` 标签页按需 Import
-- **unitypackage 导入 / 本仓库浏览**:示例随包内含,位于各包 `Samples/` 目录
+- **unitypackage 导入**:包不含示例;从对应版本 Release 下载 `*-Samples-v<版本>.unitypackage` 案例包导入,或先在 Getting Started 点「获取案例链接」直达 Release
+- **本仓库浏览**:示例编写主位在 `Assets/Samples/<包目录名>/`,可直接打开运行
 - 示例程序集为运行时程序集 + 整文件 `#if UNITY_EDITOR`:编辑器内可运行,**玩家构建整体剔除**(示例类型 0 入包)
 
 ### 示例场景打开后脚本 Missing / 无法挂载?
@@ -73,7 +74,7 @@ Modules 依赖 Architecture(必需),而 UPM 不会自动解析包内的 Git URL 
 
 ## 高频陷阱与修法
 
-> 完整 10 条陷阱清单见 AI 技能 `aesir-pitfalls`(仓库根 `.codely-cli/extensions/AesirFrameworkGame/skills/aesir-pitfalls/SKILL.md`)。异常消息已含修复指引(fail-fast)。
+> 完整 10 条陷阱清单见 AI 技能 `aesir-pitfalls`(仓库根 `.codely-cli/extensions/RunestoneGameStudio/skills/aesir-pitfalls/SKILL.md`)。异常消息已含修复指引(fail-fast)。
 
 ### `GetModel<T>()` 抛"未注册"异常
 

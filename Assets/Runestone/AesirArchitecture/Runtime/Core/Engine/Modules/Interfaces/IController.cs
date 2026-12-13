@@ -7,7 +7,8 @@ namespace Runestone.AesirArchitecture
         ICanExecuteQuery { }
 
     /// <summary>
-    /// 泛型控制器接口：经默认接口实现把 <see cref="IContextHolder.Context" /> 绑定到 <see cref="AbstractContext{T}.Instance" />，机制同 <see cref="IView{T}" />。
+    /// 泛型控制器接口：经默认接口实现把 <see cref="IContextHolder.Context" /> 绑定到 <see cref="AbstractContext{T}.Instance" />，机制同
+    /// <see cref="IView{T}" />。
     /// </summary>
     public interface IController<T> : IController where T : AbstractContext<T>, new()
     {

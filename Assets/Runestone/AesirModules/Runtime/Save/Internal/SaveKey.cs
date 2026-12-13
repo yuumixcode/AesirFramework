@@ -28,8 +28,7 @@ namespace Runestone.AesirModules
                     continue;
                 }
 
-                throw new ArgumentException(
-                    $"存档键含非法字符 '{c}'（键='{key}'）：仅允许字母、数字、下划线与连字符，防止路径穿越",
+                throw new ArgumentException($"存档键含非法字符 '{c}'（键='{key}'）：仅允许字母、数字、下划线与连字符，防止路径穿越",
                     nameof(key));
             }
         }

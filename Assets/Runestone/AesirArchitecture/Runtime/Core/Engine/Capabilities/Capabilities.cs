@@ -66,7 +66,8 @@ namespace Runestone.AesirArchitecture
     /// 执行命令的能力接口
     /// </summary>
     /// <remarks>
-    /// 标记接口——<c>ExecuteCommand</c> 能力由 <see cref="CapabilityExtensions.ExecuteCommand{T}(ICanExecuteCommand, T)" /> 扩展方法提供，
+    /// 标记接口——<c>ExecuteCommand</c> 能力由 <see cref="CapabilityExtensions.ExecuteCommand{T}(ICanExecuteCommand, T)" />
+    /// 扩展方法提供，
     /// 仅声明此接口的类型可调用（编译期访问控制）。
     /// </remarks>
     public interface ICanExecuteCommand : IContextHolder { }
@@ -75,7 +76,8 @@ namespace Runestone.AesirArchitecture
     /// 执行查询的能力接口
     /// </summary>
     /// <remarks>
-    /// 标记接口——<c>ExecuteQuery</c> 能力由 <see cref="CapabilityExtensions.ExecuteQuery{TResult}(ICanExecuteQuery, IQuery{TResult})" /> 扩展方法提供，
+    /// 标记接口——<c>ExecuteQuery</c> 能力由
+    /// <see cref="CapabilityExtensions.ExecuteQuery{TResult}(ICanExecuteQuery, IQuery{TResult})" /> 扩展方法提供，
     /// 仅声明此接口的类型可调用（编译期访问控制）。
     /// </remarks>
     public interface ICanExecuteQuery : IContextHolder { }

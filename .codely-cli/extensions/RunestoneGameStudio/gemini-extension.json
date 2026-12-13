@@ -1,0 +1,27 @@
+{
+  "name": "RunestoneGameStudio",
+  "version": "2.0.0",
+  "description": "符文石游戏工作室（Runestone Game Studio）——任意 Unity／团结引擎项目可装的 AI 编码技能扩展，共 14 个技能：13 个 AesirFramework 技能（路由 / 架构 / 六档 / 核心 API / 决策 / 陷阱 / 工程结构 / 启动场景 / UI·事件·音频·场景·保存）+ 通用 Odin Inspector 技能 + 技能路由。Aesir 技能覆盖 Context/Model/View/Controller（默认 Quick 档）、面板与弹窗、事件解耦、音效音乐、场景切换、存档读档、原生代码迁移；Odin 技能覆盖特性速查、Drawer、EditorWindow、PropertyTree、序列化、跨程序集解析与性能坑位，并附 Aesir 项目实战推荐用法。SessionStart 分级门禁：未检测到 AesirFramework 时 13 个 aesir-* 技能不激活、只放行通用技能；检测到后按 RAA/RAM 实际安装形态注入可用范围。缺包先读记忆、再询问安装（GitHub 优先、CNB 兜底，GitHub 连不上再走 CNB），不用原生 API 顶替。",
+  "author": {
+    "name": "yuumixcode"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/yuumixcode/AesirFramework",
+  "keywords": [
+    "unity",
+    "tuanjie",
+    "runestone",
+    "aesir",
+    "mvc",
+    "mvp",
+    "architecture",
+    "ui",
+    "events",
+    "audio",
+    "scene",
+    "save",
+    "odin",
+    "sirenix",
+    "indie-game"
+  ]
+}

@@ -163,8 +163,7 @@ namespace Runestone.AesirModules
             for (var i = 0; i < snapshot.Count; i++)
             {
                 var pair = snapshot[i];
-                if (IsExcepted(pair.Key, exceptTypes) ||
-                    !_panelDict.TryGetValue(pair.Key, out var current) ||
+                if (IsExcepted(pair.Key, exceptTypes) || !_panelDict.TryGetValue(pair.Key, out var current) ||
                     !ReferenceEquals(current, pair.Value))
                 {
                     continue;

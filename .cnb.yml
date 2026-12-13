@@ -36,6 +36,13 @@
               --package Assets/Runestone/AesirArchitecture \
               --package Assets/Runestone/AesirModules \
               --output "dist/AesirFramework-v${VERSION}.unitypackage"
+            # 案例包从工程根编写主位打包；不能用 Samples~（_is_ignored_name 会过滤成空包）
+            python3 .github/scripts/build_unitypackage.py \
+              --package Assets/Samples/AesirArchitecture \
+              --output "dist/AesirArchitecture-Samples-v${VERSION}.unitypackage"
+            python3 .github/scripts/build_unitypackage.py \
+              --package Assets/Samples/AesirModules \
+              --output "dist/AesirModules-Samples-v${VERSION}.unitypackage"
             python3 .github/scripts/extract_release_notes.py \
               --changelog CHANGELOG.md --version "$VERSION" > release_notes.md
             ls -lh dist/

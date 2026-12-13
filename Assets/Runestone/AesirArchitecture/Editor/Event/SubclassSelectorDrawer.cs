@@ -67,7 +67,7 @@ namespace Runestone.AesirArchitecture.Editor
         /// <summary>
         /// 选定类型：写入 managedReferenceValue 并重建子字段视图。
         /// </summary>
-        void SelectType(SerializedProperty property, Type type, Button button, VisualElement childContainer)
+        static void SelectType(SerializedProperty property, Type type, Button button, VisualElement childContainer)
         {
             property.serializedObject.Update();
             property.managedReferenceValue = Activator.CreateInstance(type);

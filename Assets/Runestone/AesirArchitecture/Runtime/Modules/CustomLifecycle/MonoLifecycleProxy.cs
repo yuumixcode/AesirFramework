@@ -22,7 +22,8 @@ namespace Runestone.AesirArchitecture
     ///     经 <see cref="Register(object)" /> 注册的返回组合句柄，由调用方管理生命周期。
     ///     </para>
     ///     <para>
-    ///     <b>PlayerLoop 集成</b>：<see cref="MonoLifecycleEvent.BeforeUpdate" /> / <see cref="MonoLifecycleEvent.AfterUpdate" />
+    ///     <b>PlayerLoop 集成</b>：<see cref="MonoLifecycleEvent.BeforeUpdate" /> /
+    ///     <see cref="MonoLifecycleEvent.AfterUpdate" />
     ///     由 <see cref="AesirPlayerLoop" /> 驱动，Awake 时注册、OnDestroy 时注销。
     ///     </para>
     /// </remarks>

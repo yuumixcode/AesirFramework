@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""同步包内示例：主位 Samples/ → 发布镜像 Samples~/。
+"""同步示例：工程根主位 Assets/Samples/<包名>/ → 包内发布镜像 Samples~/。
 
 用法：
     python3 scripts/sync_samples.py --check       # 只报告差异（先跑这个判断方向）
     python3 scripts/sync_samples.py --dry-run     # 预览将执行的动作
     python3 scripts/sync_samples.py               # 执行同步并校验
 
-约定、方向判断要点与历史事故见同目录 SKILL.md。
+主位自 0.39.0 起从包内迁到工程根 Assets/Samples/<包名>/，包内只留 Samples~ 镜像
+供 UPM 的 samples[] 分发。约定、方向判断要点与历史事故见同目录 SKILL.md。
 """
 
 from __future__ import annotations
@@ -29,19 +30,25 @@ def _is_junk(name: str) -> bool:
 
 
 def find_packages(project_root: Path):
-    """返回同时含 Samples/ 与 Samples~/ 的包目录。"""
+    """返回含 Samples~/ 镜像、且工程根有对应 Samples/<包名>/ 主位的包目录。"""
     root = project_root / "Assets" / "Runestone"
+    samples_root = project_root / "Assets" / "Samples"
     if not root.is_dir():
         return []
     return [
         d
         for d in sorted(root.iterdir())
-        if d.is_dir() and (d / "Samples").is_dir() and (d / "Samples~").is_dir()
+        if d.is_dir() and (d / "Samples~").is_dir() and (samples_root / d.name).is_dir()
     ]
 
 
-def sample_names(pkg_dir: Path):
-    return sorted(d.name for d in (pkg_dir / "Samples").iterdir() if d.is_dir() and not _is_junk(d.name))
+def main_root(project_root: Path, pkg_dir: Path) -> Path:
+    """示例编写主位：工程根 Assets/Samples/<包名>/。"""
+    return project_root / "Assets" / "Samples" / pkg_dir.name
+
+
+def sample_names(main: Path):
+    return sorted(d.name for d in main.iterdir() if d.is_dir() and not _is_junk(d.name))
 
 
 def rel_files(root: Path):
@@ -103,12 +110,12 @@ def sync_dir(src: Path, dst: Path, dry_run: bool):
     return actions
 
 
-def sync_dir_metas(pkg_dir: Path, dry_run: bool):
+def sync_dir_metas(main: Path, pkg_dir: Path, dry_run: bool):
     """补齐/清理顶层目录级 .meta（最容易漏的一环）。"""
     actions = []
-    main_metas = {m.name for m in (pkg_dir / "Samples").glob("*.meta")}
+    main_metas = {m.name for m in main.glob("*.meta")}
     mirror_root = pkg_dir / "Samples~"
-    for meta in sorted((pkg_dir / "Samples").glob("*.meta")):
+    for meta in sorted(main.glob("*.meta")):
         target = mirror_root / meta.name
         if not target.is_file() or not filecmp.cmp(meta, target, shallow=False):
             actions.append(("copy", meta.name))
@@ -122,8 +129,8 @@ def sync_dir_metas(pkg_dir: Path, dry_run: bool):
     return actions
 
 
-def check_package_json(pkg_dir: Path):
-    """校验 package.json 的 samples 清单与两处目录是否一一对应。"""
+def check_package_json(project_root: Path, pkg_dir: Path):
+    """校验 package.json 的 samples 清单与工程根主位、包内镜像是否一一对应。"""
     pkg_json = pkg_dir / "package.json"
     if not pkg_json.is_file():
         return ["缺少 package.json"]
@@ -132,6 +139,7 @@ def check_package_json(pkg_dir: Path):
     except json.JSONDecodeError as exc:
         return [f"package.json 解析失败：{exc}"]
 
+    main = main_root(project_root, pkg_dir)
     declared = []
     problems = []
     for entry in data.get("samples", []):
@@ -140,8 +148,8 @@ def check_package_json(pkg_dir: Path):
         if not path.startswith("Samples~/"):
             problems.append(f"samples 条目的 path 应以 'Samples~/' 开头：{path!r}")
             continue
-        if not (pkg_dir / path.replace("Samples~/", "Samples/", 1)).is_dir():
-            problems.append(f"samples 条目缺主位目录：{path}")
+        if not (main / path[len("Samples~/"):]).is_dir():
+            problems.append(f"samples 条目缺工程根主位目录：Assets/Samples/{pkg_dir.name}/{path[len('Samples~/'):]}")
         if not (pkg_dir / path).is_dir():
             problems.append(f"samples 条目缺镜像目录：{path}")
 
@@ -173,9 +181,10 @@ def main():
     drift = 0
     for pkg_dir in packages:
         print(f"===== {pkg_dir.name}")
+        main = main_root(project_root, pkg_dir)
 
-        for name in sample_names(pkg_dir):
-            src, dst = pkg_dir / "Samples" / name, pkg_dir / "Samples~" / name
+        for name in sample_names(main):
+            src, dst = main / name, pkg_dir / "Samples~" / name
             only_main, only_mirror, changed = diff_summary(src, dst)
             if not (only_main or only_mirror or changed):
                 print(f"  OK    {name}")
@@ -199,7 +208,7 @@ def main():
                 deleted = sum(1 for kind, _ in actions if kind == "delete")
                 print(f"        {'DRY  ' if args.dry_run else 'SYNC '} 覆盖 {copied} · 删除 {deleted}")
 
-        meta_actions = sync_dir_metas(pkg_dir, dry_run=not write)
+        meta_actions = sync_dir_metas(main, pkg_dir, dry_run=not write)
         if meta_actions:
             drift += len(meta_actions)
             for kind, name in meta_actions:
@@ -207,7 +216,7 @@ def main():
         else:
             print("  OK    顶层目录 .meta")
 
-        for problem in check_package_json(pkg_dir):
+        for problem in check_package_json(project_root, pkg_dir):
             print(f"  WARN  {problem}")
 
     print()
@@ -223,9 +232,10 @@ def main():
 
     residual = 0
     for pkg_dir in packages:
-        for name in sample_names(pkg_dir):
+        main = main_root(project_root, pkg_dir)
+        for name in sample_names(main):
             only_main, only_mirror, changed = diff_summary(
-                pkg_dir / "Samples" / name, pkg_dir / "Samples~" / name
+                main / name, pkg_dir / "Samples~" / name
             )
             residual += len(only_main) + len(only_mirror) + len(changed)
     if residual:

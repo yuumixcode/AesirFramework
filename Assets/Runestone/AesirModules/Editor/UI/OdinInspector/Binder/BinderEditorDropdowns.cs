@@ -148,7 +148,8 @@ namespace Runestone.AesirModules.Editor.OdinInspector
             var baseType = type.BaseType;
             while (baseType != null)
             {
-                if (baseType.IsGenericType && baseType.GetGenericTypeDefinition() == typeof(AbstractContext<>))
+                if (baseType.IsGenericType &&
+                    baseType.GetGenericTypeDefinition() == typeof(AbstractContext<>))
                 {
                     return true;
                 }
@@ -179,11 +180,12 @@ namespace Runestone.AesirModules.Editor.OdinInspector
         public static bool IsAesirGenericUiBase(BinderAssistant assistant)
         {
             var baseType = assistant?.BaseType;
-            return baseType != null &&
-                   (baseType.StartsWith("Runestone.AesirModules.AesirBasePanelView<") ||
-                    baseType.StartsWith("Runestone.AesirModules.AesirBasePanelViewController<") ||
-                    baseType.StartsWith("Runestone.AesirModules.AesirBaseWindowView<") ||
-                    baseType.StartsWith("Runestone.AesirModules.AesirBaseWindowViewController<"));
+            return baseType != null && (baseType.StartsWith("Runestone.AesirModules.AesirBasePanelView<") ||
+                                        baseType.StartsWith(
+                                            "Runestone.AesirModules.AesirBasePanelViewController<") ||
+                                        baseType.StartsWith("Runestone.AesirModules.AesirBaseWindowView<") ||
+                                        baseType.StartsWith(
+                                            "Runestone.AesirModules.AesirBaseWindowViewController<"));
         }
 
         /// <summary>基类候选是否为用户自定义泛型基类（非 Aesir 面板 / 窗口家族的泛型占位）。</summary>

@@ -12,27 +12,32 @@ namespace Runestone.AesirModules
     /// <para>公开 API 全部为静态成员，经 <see cref="Instance" /> 单例转发。</para>
     /// </summary>
     /// <remarks>
-    /// <para>
-    /// 是否加入 DontDestroyOnLoad 场景由序列化字段 <see cref="dontDestroyOnLoad" /> 控制，
-    /// 仅在本物体为根物体（场景预放置）时生效；运行时自动创建的实例挂载在 <see cref="AesirModules" /> 宿主下，
-    /// 实际是否 DDOL 跟随宿主的 <c>dontDestroyOnLoad</c> 决策。
-    /// </para>
-    /// <para>
-    /// 默认路径一行可用：<c>SaveModule.Save("slot0", data)</c> / <c>SaveModule.Load&lt;T&gt;("slot0")</c>。
-    /// 保存经「序列化 → 变换链 → 信封封装 → 临时文件 + 刷盘 + 双 rename 备份轮换 + 原子提交」落盘，
-    /// 任意崩溃点至少一份完整可读存档；加载校验失败自动回退备份。扩展点见
-    /// <see cref="ISaveSerializer" /> / <see cref="ISaveStorage" /> / <see cref="ISaveManager" /> / <see cref="ISaveTransform" />。
-    /// </para>
-    /// <para>
-    /// 设计边界：全同步契约（KB 级存档无感；大存档主线程捕获后自行后台写入）；不做 Unity 对象引用序列化、
-    /// 云存档实现（留扩展点）、多代备份轮换、存档槽 UI。安全边界：CRC32 防意外损坏不防篡改，
-    /// AES 防 casual 修改不防逆向（密钥在客户端可被提取）。
-    /// </para>
+    ///     <para>
+    ///     是否加入 DontDestroyOnLoad 场景由序列化字段 <see cref="dontDestroyOnLoad" /> 控制，
+    ///     仅在本物体为根物体（场景预放置）时生效；运行时自动创建的实例挂载在 <see cref="AesirModules" /> 宿主下，
+    ///     实际是否 DDOL 跟随宿主的 <c>dontDestroyOnLoad</c> 决策。
+    ///     </para>
+    ///     <para>
+    ///     默认路径一行可用：<c>SaveModule.Save("slot0", data)</c> / <c>SaveModule.Load&lt;T&gt;("slot0")</c>。
+    ///     保存经「序列化 → 变换链 → 信封封装 → 临时文件 + 刷盘 + 双 rename 备份轮换 + 原子提交」落盘，
+    ///     任意崩溃点至少一份完整可读存档；加载校验失败自动回退备份。扩展点见
+    ///     <see cref="ISaveSerializer" /> / <see cref="ISaveStorage" /> / <see cref="ISaveManager" /> /
+    ///     <see cref="ISaveTransform" />。
+    ///     </para>
+    ///     <para>
+    ///     设计边界：全同步契约（KB 级存档无感；大存档主线程捕获后自行后台写入）；不做 Unity 对象引用序列化、
+    ///     云存档实现（留扩展点）、多代备份轮换、存档槽 UI。安全边界：CRC32 防意外损坏不防篡改，
+    ///     AES 防 casual 修改不防逆向（密钥在客户端可被提取）。
+    ///     </para>
     /// </remarks>
     [DisallowMultipleComponent]
     [DefaultExecutionOrder(-999)]
     public class SaveModule : AesirMonoBehaviour
     {
+        internal const string DontDestroyOnLoadFieldName = nameof(dontDestroyOnLoad);
+
+        static SaveModule _instance;
+
         /// <summary>
         /// 是否将本物体加入 DontDestroyOnLoad 场景。仅在本物体为根物体（场景预放置）时生效。
         /// </summary>
@@ -45,8 +50,6 @@ namespace Runestone.AesirModules
         [SerializeField]
         bool dontDestroyOnLoad = true;
 
-        internal const string DontDestroyOnLoadFieldName = nameof(dontDestroyOnLoad);
-
         /// <summary>
         /// 可选的模块配置资产（预放置实例拖入）。未指定时回退 <see cref="SaveConfigSO.Instance" />
         /// （Resources 兜底 → 内存默认值）。
@@ -55,22 +58,39 @@ namespace Runestone.AesirModules
         [SerializeField]
         SaveConfigSO config;
 
-        static SaveModule _instance;
-
         #region 运行时状态
 
         // 显式非序列化：Odin 环境下基类为 SerializedMonoBehaviour（默认序列化私有字段），
         // 运行状态落场景残留会导致域重载后 _initialized 与注册表不一致
-        [NonSerialized] Dictionary<string, ISaveSerializer> _serializers;
-        [NonSerialized] ISaveStorage _storage;
-        [NonSerialized] ISaveManager _manager;
-        [NonSerialized] List<ISaveTransform> _transforms;
-        [NonSerialized] SaveConfigSO _activeConfig;
-        [NonSerialized] bool _initialized;
-        [NonSerialized] RepeatingTimer _autoSaveTimer;
-        [NonSerialized] Action _autoSaveAction;
-        [NonSerialized] bool _saveOnPause;
-        [NonSerialized] bool _saveOnQuit;
+        [NonSerialized]
+        Dictionary<string, ISaveSerializer> _serializers;
+
+        [NonSerialized]
+        ISaveStorage _storage;
+
+        [NonSerialized]
+        ISaveManager _manager;
+
+        [NonSerialized]
+        List<ISaveTransform> _transforms;
+
+        [NonSerialized]
+        SaveConfigSO _activeConfig;
+
+        [NonSerialized]
+        bool _initialized;
+
+        [NonSerialized]
+        RepeatingTimer _autoSaveTimer;
+
+        [NonSerialized]
+        Action _autoSaveAction;
+
+        [NonSerialized]
+        bool _saveOnPause;
+
+        [NonSerialized]
+        bool _saveOnQuit;
 
         #endregion
 
@@ -235,7 +255,8 @@ namespace Runestone.AesirModules
         /// <param name="currentVersion">当前数据版本号（与存档记录比对）。</param>
         /// <param name="migrator">版本不匹配时的迁移器（可选）。</param>
         /// <returns>加载结果（状态 / 值 / 来源 / 错误描述）。</returns>
-        public static LoadResult<T> Load<T>(string key, int currentVersion = 0,
+        public static LoadResult<T> Load<T>(string key,
+            int currentVersion = 0,
             ISaveMigrator<T> migrator = null) =>
             Ready()._manager.Load(key, currentVersion, migrator);
 
@@ -292,12 +313,13 @@ namespace Runestone.AesirModules
         /// <param name="batchKey">批次存档键。</param>
         /// <param name="currentVersion">当前批次数据版本号。</param>
         /// <param name="migrator">版本不匹配时的批次迁移器（可选）。</param>
-        public static LoadResult<SaveBatch> LoadBatch(string batchKey, int currentVersion = 0,
+        public static LoadResult<SaveBatch> LoadBatch(string batchKey,
+            int currentVersion = 0,
             ISaveMigrator<SaveBatch> migrator = null)
         {
             SaveKey.Validate(batchKey);
             var m = Ready();
-            var result = m._manager.Load<SaveBatch>(batchKey, currentVersion, migrator);
+            var result = m._manager.Load(batchKey, currentVersion, migrator);
             if (result.Status == LoadStatus.Success && result.Value != null)
             {
                 result.Value.Bind(m._serializers, m._activeConfig.defaultSerializerId);
@@ -316,10 +338,12 @@ namespace Runestone.AesirModules
         /// <param name="defaultValue">加载失败时返回的默认值。</param>
         /// <param name="currentVersion">当前数据版本号。</param>
         /// <param name="migrator">版本迁移器（可选）。</param>
-        public static T LoadOrDefault<T>(string key, T defaultValue, int currentVersion = 0,
+        public static T LoadOrDefault<T>(string key,
+            T defaultValue,
+            int currentVersion = 0,
             ISaveMigrator<T> migrator = null)
         {
-            var result = Load<T>(key, currentVersion, migrator);
+            var result = Load(key, currentVersion, migrator);
             return result.Status == LoadStatus.Success ? result.Value : defaultValue;
         }
 
@@ -341,7 +365,7 @@ namespace Runestone.AesirModules
             var storage = m._storage;
             return storage is ISaveStorageTimestamp timestampStorage
                 ? timestampStorage.GetLastWriteTimeUtc(key)
-                : (DateTime?)null;
+                : null;
         }
 
         #endregion

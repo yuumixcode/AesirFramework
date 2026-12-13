@@ -222,30 +222,12 @@ namespace Runestone.AesirArchitecture.Editor
                         b.AddToClassList("aesir-button")));
             }
 
-            if (sample.IsImported && sample.HasScene)
-            {
-                actions.Add(
-                    new Button(() => OpenScene(sample)) { text = "打开场景" }.Also(b =>
-                        b.AddToClassList("aesir-button")));
-                actions.Add(
-                    new Button(() => Ping(sample)) { text = "定位" }.Also(b =>
-                        b.AddToClassList("aesir-button")));
-            }
-            else if (sample.IsImported)
-            {
-                var hint = new Label("无独立场景");
-                hint.AddToClassList("aesir-empty");
-                actions.Add(hint);
-                actions.Add(
-                    new Button(() => Ping(sample)) { text = "定位" }.Also(b =>
-                        b.AddToClassList("aesir-button")));
-            }
-            else
-            {
-                actions.Add(
-                    new Button(() => Import(sample)) { text = "导入 Sample" }.Also(b =>
-                        b.AddToClassList("aesir-button")));
-            }
+            var action = AesirGetStartedService.GetSampleAction(sample);
+            actions.Add(
+                new Button(() => DispatchSampleAction(sample, action))
+                {
+                    text = AesirGetStartedService.GetSampleActionLabel(sample)
+                }.Also(b => b.AddToClassList("aesir-button")));
 
             card.Add(actions);
             return card;
@@ -290,12 +272,22 @@ namespace Runestone.AesirArchitecture.Editor
             return "★";
         }
 
-        static void OpenScene(AesirGetStartedService.AesirSampleInfo sample)
+        void DispatchSampleAction(AesirGetStartedService.AesirSampleInfo sample,
+            AesirGetStartedService.AesirSampleActionKind action)
         {
-            if (AesirGetStartedService.OpenSampleScene(sample))
+            switch (action)
             {
-                AesirArchitectureDebug.Log("AesirGetStarted",
-                    AesirGetStartedService.BuildOpenSceneToastMessage(sample));
+                case AesirGetStartedService.AesirSampleActionKind.ReleaseLink:
+                    Application.OpenURL(AesirGetStartedService.GetSampleReleaseUrl(sample));
+                    AesirArchitectureDebug.Log("AesirGetStarted",
+                        AesirGetStartedService.BuildReleaseLinkToastMessage(sample));
+                    break;
+                case AesirGetStartedService.AesirSampleActionKind.Import:
+                    Import(sample);
+                    break;
+                case AesirGetStartedService.AesirSampleActionKind.Locate:
+                    Ping(sample);
+                    break;
             }
         }
 
