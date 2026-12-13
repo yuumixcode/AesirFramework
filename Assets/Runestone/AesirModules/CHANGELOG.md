@@ -9,6 +9,7 @@
 
 ### Added
 
+- **SceneModule 支持加载 Addressables 场景（独立可选程序集）** — 核心 `Runestone.AesirModules` 只新增一个很窄的加载入口：`ISceneLoadHandler` / `ISceneLoadOperation`（默认 `SceneManagerSceneLoadHandler` 即原 SceneManager 逻辑），场景记账仍全部由 `SceneModule` 负责；`SceneModule.RegisterSceneLoadHandler` / `UnregisterSceneLoadHandler` 可在任意时刻注册/替换/恢复实现，不存在「首次使用前必须注册」的顺序约束。新程序集 `Runestone.AesirModules.Addressables`（`Runtime/Integration/Addressables/`，宏 `AESIR_MODULES_ADDRESSABLES` 由 `versionDefines` 提供、`defineConstraints` 门控）实现 `AddressablesSceneLoadHandler`，经 `[InitializeOnLoad]` + `[RuntimeInitializeOnLoadMethod(BeforeSceneLoad)]` 自行注册：wrapper 为 Addressable 状态时按缓存地址加载，路径入参不在 BuildSettings 时按地址处理；常规场景委托默认实现，安装该程序集不改变既有路径加载行为。Single/Additive 加载、卸载、重载、设置激活场景、进度与失败回调均沿用同一套静态 API。未安装 Addressables 或未注册实现时，Addressable 场景记录错误并调用 `onFailed`，不抛未处理异常；核心主程序集零 Addressables 依赖，未装包工程照常编译且行为不变。
 - **`DestroyOnHide` 支持运行时修改（破坏性）** — `IUIPanel.DestroyOnHide` / `IUIWindow.DestroyOnHide` 契约由只读改为可读写，`AesirBasePanel` / `AesirBaseWindow` 以公开属性暴露序列化字段 `destroyOnHide`。可在运行时按性能需要切换销毁/隐藏复用策略，下一次 `HidePanel` / `CloseWindow` 按当时取值决定分叉；赋值只作用于当前实例，不写回预制体资产。**迁移要求**：自定义 `IUIPanel` / `IUIWindow` 实现者需补 `set` 访问器；仅继承 `AesirBasePanel` / `AesirBaseWindow` 的业务代码无需改动。
 
 ### Changed
@@ -22,6 +23,11 @@
 - **事件模块整体迁出 RAM（Issue #7，破坏性）** — 事件总线、事件参数、订阅者过滤器、取消传播、诊断 API、SO 资产化与 `UnityEventOnAesirEvent` 全部迁入 Aesir Architecture（命名空间 `Runestone.AesirArchitecture`），RAM 主程序集不再声明任何事件类型。编辑器侧事件日志 / 订阅监视 / 手动触发三个窗口及 Odin 变体（7 文件）一并删除。**迁移要求**：补 `using Runestone.AesirArchitecture;`；既有 `AesirEventArgsSO` 资产按新程序集 / 命名空间重建或人工迁移；`EventModule.InvokeEvent` 在模块缺席时改为按缺失期记录一条错误日志（退出 / 卸载阶段静默）。示例与 `Documentation~/event-module.md` 已迁入 RAA，RAM 的 5 个事件示例条目从 `package.json.samples[]` 移除。
 - `AesirBasePanelAttributeProcessor` 不再给 `layer` 注入 `ValueDropdownAttribute`（含 `AppendNextDrawer`）；配套 EditMode 用例 `AesirBasePanelAttributeProcessorTests` 改断言 `layer` 上的 `PresetLayerAttribute` / `DisableIfAttribute` 与 `customLayer` 上的 `ShowIfAttribute`。`AesirBasePanel.GetPresetLayers()` 保留供既有断言取值。
 - `UICanvasConfigSO` / `UICanvasConfigSOAttributeProcessor` 随 Canvas 配置合并移除，职责并入 `UIModuleConfigSO` / `UIModuleConfigSOAttributeProcessor`。
+
+### Fixed
+
+- **SceneModule 关闭域重载时沿用上一轮注册实现** — 新增的静态字段 `s_sceneLoadHandler` 未纳入 `ResetStatics`，关闭 Domain Reload 连续进入 Play 模式时会保留上一轮注册的实现（可能是已销毁的测试替身或旧程序集实例）。现与既有静态字段一起在 `RuntimeInitializeOnLoadMethod(SubsystemRegistration)` 中清空；注册程序集仍在更晚的 `BeforeSceneLoad` 阶段自行注册，每次进入运行时都是「先重置、再注册」。`AddressablesSceneLoadHandler.Instance` 的句柄表同步在 `SubsystemRegistration` 清空，不残留上一轮的场景句柄。新增 EditMode 用例：重置后回到默认 `SceneManagerSceneLoadHandler`，重新注册后恢复路由到注册实现。
+- **Single 加载后 Addressables 失效句柄未清理** — Single 加载由引擎卸掉先前场景（旧 Single 场景与其他叠加场景），该过程不经过 `BeginUnload`，`AddressablesSceneLoadHandler._handles` 中的旧条目残留；之后按这些路径卸载会对已失效句柄调用 `Addressables.UnloadSceneAsync`。现 `SceneModule` 在发起 Single 加载前快照将被卸掉的场景键（旧 Single 场景 + 叠加追踪，排除本次加载键），加载成功后经独立旁路接口 `ISceneLoadHandlerDiscardListener` 通知当前实现丢弃；`AddressablesSceneLoadHandler` 实现该接口移除对应句柄，加载失败时保留（旧场景仍存活）。新增 EditMode 替身用例覆盖 Single 收到丢弃通知、Additive 与失败路径不通知。
 
 ## [0.38.1] - 2026-12-08
 

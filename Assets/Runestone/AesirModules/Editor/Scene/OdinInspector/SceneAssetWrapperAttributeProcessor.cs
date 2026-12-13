@@ -46,9 +46,9 @@ namespace Runestone.AesirModules.Editor.OdinInspector
             attributes.Add(new InfoBoxAttribute("此场景在 BuildSettings 中被禁用，运行时无法加载！", InfoMessageType.Warning,
                 $"@$value.{nameof(SceneAssetWrapper.CanEnableInBuild)}"));
 
-            // Addressable 场景 → 说明（SceneModule 无法加载，需走 Addressables API）
+            // Addressable 场景 → 说明（安装 Addressables 包时 SceneModule 可直接加载）
             attributes.Add(new InfoBoxAttribute(
-                "此场景为 Addressable 场景：运行时请通过 Addressables API（如 Addressables.LoadSceneAsync(wrapper.Address)）加载，SceneModule 无法加载它。",
+                "此场景为 Addressable 场景：安装 Addressables 包后，SceneModule 可按同一套 API 加载/卸载它（如 SceneModule.LoadSceneSingle(wrapper)）；未安装时仍需直接调用 Addressables API。",
                 InfoMessageType.Info, $"@$value.{nameof(SceneAssetWrapper.IsAddressable)}"));
         }
 

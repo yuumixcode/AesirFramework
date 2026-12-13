@@ -20,8 +20,10 @@ namespace Runestone.AesirModules
     /// <para>
     /// 语义对齐 Unity 原生 LoadSceneMode：Single 卸载全部场景并重设激活场景；
     /// Additive 纯叠加、不改变激活场景，叠加场景统一记入追踪列表（UnloadScene 卸载时自动移出）。
-    /// Addressable 场景（<see cref="SceneAssetWrapperState.Addressable" />）不归本模块加载，
-    /// 请通过 Addressables API 加载。
+    /// 具体加载/卸载动作由 <see cref="ISceneLoadHandler" /> 承担：默认是纯 SceneManager 实现；
+    /// 工程安装 Addressables 包时，<c>Runestone.AesirModules.Addressables</c> 程序集在加载时自行注册实现，
+    /// 本模块即可按同一套 API 加载 Addressable 场景（含路径入参）。注册可在任意时刻进行，
+    /// 未注册时 Addressable 场景仍按既有语义记录错误并走失败回调。
     /// </para>
     /// <para>
     /// 加载/卸载完成会同步广播 <see cref="SceneLoadedEvent" /> / <see cref="SceneUnloadedEvent" />
@@ -59,6 +61,12 @@ namespace Runestone.AesirModules
         /// 静态共享的理由同 <see cref="_sceneLoadedEvent" />。
         /// </summary>
         static readonly MiniEvent<string> _sceneUnloadedEvent = new MiniEvent<string>();
+
+        /// <summary>
+        /// 当前场景加载实现。null 表示走默认 <see cref="SceneManagerSceneLoadHandler.Instance" />。
+        /// 静态字段：注册、注销与读取都不依赖模块实例，也不要求在任何「首次使用」之前完成。
+        /// </summary>
+        static ISceneLoadHandler s_sceneLoadHandler;
 
         /// <summary>
         /// 是否将本物体加入 DontDestroyOnLoad 场景。仅在本物体为根物体（场景预放置）时生效；
@@ -100,11 +108,54 @@ namespace Runestone.AesirModules
         string _pendingSingleLoadPath;
 
         /// <summary>
+        /// 当前 Single 场景的标识键（null = 尚未经本模块加载过 Single 场景）。
+        /// Addressables 场景的 <see cref="Scene.path" /> 可能为空（Bundle 内场景），无法从
+        /// <see cref="_lastLoadedScene" /> 反查键，故单独保存；Single 加载完成后用它通知实现丢弃旧句柄。
+        /// </summary>
+        string _currentSingleSceneKey;
+
+        /// <summary>
+        /// 进行中的 Single 加载会卸掉的场景键快照。在 <see cref="BeginLoad" /> 发起加载前采集：
+        /// Single 的卸载由引擎在加载内部完成，加载期间 <see cref="ReconcileUnloadedScene" /> 就会把
+        /// 叠加追踪移空，完成时再读 <see cref="_addedScenePaths" /> 已经拿不到这些键。
+        /// </summary>
+        readonly List<string> _pendingSingleDiscardKeys = new List<string>();
+
+        /// <summary>
         /// 批量卸载重入深度。<see cref="SceneUnloadedEvent" /> 的监听者回调内再调 UnloadAllAddedScenes 时，
         /// 内层改用局部快照迭代——复用缓冲是单实例资源，两层流程共用同一 List 会让内层 finally Clear
         /// 清空外层正在迭代的列表（外层提前退出、剩余场景漏卸而 onAllUnloaded 仍误报完成）。
         /// </summary>
         int _unloadDepth;
+
+        #region 公开 API — 加载实现注册
+
+        /// <summary>
+        /// 注册场景加载实现，接管后续所有加载/卸载动作（含 Addressable 场景）。
+        /// <para>
+        /// 可在任意时刻调用：注册前的加载走默认 SceneManager 实现，注册后的加载自动走新实现；
+        /// 不存在「必须在首次使用前注册」的顺序约束。重复注册覆盖前一个实现。
+        /// </para>
+        /// 通常由可选程序集 <c>Runestone.AesirModules.Addressables</c> 在加载时自行调用，业务代码无需关心。
+        /// </summary>
+        public static void RegisterSceneLoadHandler(ISceneLoadHandler handler)
+        {
+            s_sceneLoadHandler = handler;
+        }
+
+        /// <summary>
+        /// 注销场景加载实现，恢复到默认 SceneManager 实现。用于测试隔离与可选程序集卸载场景。
+        /// </summary>
+        public static void UnregisterSceneLoadHandler()
+        {
+            s_sceneLoadHandler = null;
+        }
+
+        /// <summary>当前生效的加载实现（未注册时为默认 SceneManager 实现）。</summary>
+        static ISceneLoadHandler ActiveSceneLoadHandler =>
+            s_sceneLoadHandler ?? SceneManagerSceneLoadHandler.Instance;
+
+        #endregion
 
         #region 公开 API — 场景加载与卸载
 
@@ -117,18 +168,25 @@ namespace Runestone.AesirModules
             Action onFailed = null,
             Action<float> onProgress = null)
         {
-            Instance.LoadScene(scenePath, onCompleted, onFailed, onProgress, LoadSceneMode.Single);
+            Instance.LoadScene(scenePath, null, onCompleted, onFailed, onProgress, LoadSceneMode.Single);
         }
 
         /// <summary>
         /// 加载场景（静态门面）。Single 模式。通过 <see cref="SceneAssetWrapper" /> 指定场景。
-        /// 引用无效（空/不在 BuildSettings）或为 Addressable 场景时走失败回调。
+        /// 引用无效（空/不在 BuildSettings）走失败回调；Addressable 场景在注册了加载实现时按地址加载，
+        /// 未注册时保持既有语义（记录错误并走失败回调）。
         /// </summary>
         public static void LoadSceneSingle(SceneAssetWrapper sceneRef,
             Action onCompleted = null,
             Action onFailed = null,
             Action<float> onProgress = null)
         {
+            if (sceneRef != null && sceneRef.State == SceneAssetWrapperState.Addressable)
+            {
+                LoadAddressable(sceneRef, onCompleted, onFailed, onProgress, LoadSceneMode.Single);
+                return;
+            }
+
             if (!TryGetLoadablePath(sceneRef, onFailed, out var path))
             {
                 return;
@@ -150,18 +208,25 @@ namespace Runestone.AesirModules
             Action onFailed = null,
             Action<float> onProgress = null)
         {
-            Instance.LoadScene(scenePath, onCompleted, onFailed, onProgress, LoadSceneMode.Additive);
+            Instance.LoadScene(scenePath, null, onCompleted, onFailed, onProgress, LoadSceneMode.Additive);
         }
 
         /// <summary>
         /// 加载场景（静态门面）。Additive 模式。通过 <see cref="SceneAssetWrapper" /> 指定场景。
-        /// 引用无效（空/不在 BuildSettings）或为 Addressable 场景时走失败回调。
+        /// 引用无效（空/不在 BuildSettings）走失败回调；Addressable 场景在注册了加载实现时按地址加载，
+        /// 未注册时保持既有语义（记录错误并走失败回调）。
         /// </summary>
         public static void LoadSceneAdditive(SceneAssetWrapper sceneRef,
             Action onCompleted = null,
             Action onFailed = null,
             Action<float> onProgress = null)
         {
+            if (sceneRef != null && sceneRef.State == SceneAssetWrapperState.Addressable)
+            {
+                LoadAddressable(sceneRef, onCompleted, onFailed, onProgress, LoadSceneMode.Additive);
+                return;
+            }
+
             if (!TryGetLoadablePath(sceneRef, onFailed, out var path))
             {
                 return;
@@ -175,7 +240,7 @@ namespace Runestone.AesirModules
         /// </summary>
         public static void UnloadScene(string scenePath, Action onUnloaded = null, Action onFailed = null)
         {
-            Instance.UnloadSceneCore(scenePath, onUnloaded, onFailed);
+            Instance.UnloadSceneCore(scenePath, null, onUnloaded, onFailed);
         }
 
         /// <summary>
@@ -185,7 +250,29 @@ namespace Runestone.AesirModules
             Action onUnloaded = null,
             Action onFailed = null)
         {
-            if (sceneRef == null || !sceneRef.TryGetScenePath(out var path))
+            if (sceneRef == null)
+            {
+                AesirModulesDebug.LogError(AesirModulesDebug.SceneModuleTag, "场景引用为空，无法卸载。");
+                onFailed?.Invoke();
+                return;
+            }
+
+            if (sceneRef.State == SceneAssetWrapperState.Addressable)
+            {
+                if (s_sceneLoadHandler == null)
+                {
+                    AesirModulesDebug.LogError(AesirModulesDebug.SceneModuleTag,
+                        $"场景 {sceneRef} 为 Addressable 场景，未注册加载实现，无法卸载。");
+                    onFailed?.Invoke();
+                    return;
+                }
+
+                sceneRef.TryGetScenePath(out var addressablePath);
+                Instance.UnloadSceneCore(addressablePath, sceneRef, onUnloaded, onFailed);
+                return;
+            }
+
+            if (!sceneRef.TryGetScenePath(out var path))
             {
                 AesirModulesDebug.LogError(AesirModulesDebug.SceneModuleTag, "场景引用为空，无法卸载。");
                 onFailed?.Invoke();
@@ -417,11 +504,17 @@ namespace Runestone.AesirModules
         /// <remarks>
         /// 共享事件只清空监听者、不重建对象——保持「同一次 Play 内事件对象恒定」不变，
         /// 同时避免上一轮 Play 的监听者泄漏到本轮（对齐重建实例时的清零效果）。
+        /// <para>
+        /// 注册的实现也是静态字段，关闭域重载时不会回落到初始值，必须在此显式清空；
+        /// 注册程序集在 <c>RuntimeInitializeOnLoadMethod(BeforeSceneLoad)</c> 阶段重新注册，
+        /// 该阶段晚于本方法的 <c>SubsystemRegistration</c>，因此每次进入运行时都先重置再注册。
+        /// </para>
         /// </remarks>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
             _instance = null;
+            s_sceneLoadHandler = null;
             _sceneLoadedEvent.Dispose();
             _sceneUnloadedEvent.Dispose();
         }
@@ -461,6 +554,7 @@ namespace Runestone.AesirModules
             _unloadDepth = 0;
             _unloadSnapshotBuffer.Clear();
             _pendingSingleLoadPath = null;
+            _pendingSingleDiscardKeys.Clear();
         }
 
         /// <summary>
@@ -531,32 +625,55 @@ namespace Runestone.AesirModules
         }
 
         /// <summary>
+        /// Addressable 场景的加载路由。未注册实现时保持既有语义（错误 + 失败回调）；
+        /// 已注册时把场景引用交给实现解析地址并启动加载，记账仍由本模块的加载流程统一完成。
+        /// </summary>
+        static void LoadAddressable(SceneAssetWrapper sceneRef,
+            Action onCompleted,
+            Action onFailed,
+            Action<float> onProgress,
+            LoadSceneMode mode)
+        {
+            if (s_sceneLoadHandler == null)
+            {
+                AesirModulesDebug.LogError(AesirModulesDebug.SceneModuleTag,
+                    $"场景 {sceneRef} 为 Addressable 场景，SceneModule 无法加载，请通过 Addressables API 加载。");
+                onFailed?.Invoke();
+                return;
+            }
+
+            sceneRef.TryGetScenePath(out var path);
+            Instance.LoadScene(path, sceneRef, onCompleted, onFailed, onProgress, mode);
+        }
+
+        /// <summary>
         /// 校验加载入参并取得异步操作，加载流程的公共入口。
         /// 游戏工程包含 UniTask 时（<c>AESIR_MODULES_UNITASK</c>）由 UniTask 驱动逐帧等待与完成回调，
         /// 否则回退为协程驱动——两者共享校验与完成记账，公开 API 与回调语义完全一致。
         /// </summary>
         void LoadScene(string scenePath,
+            SceneAssetWrapper sceneRef,
             Action onCompleted,
             Action onFailed,
             Action<float> onProgress,
             LoadSceneMode mode)
         {
 #if AESIR_MODULES_UNITASK
-            LoadSceneAsyncInternal(scenePath, onCompleted, onFailed, onProgress, mode).Forget();
+            LoadSceneAsyncInternal(scenePath, sceneRef, onCompleted, onFailed, onProgress, mode).Forget();
 #else
-            StartCoroutine(LoadSceneInternal(scenePath, onCompleted, onFailed, onProgress, mode));
+            StartCoroutine(LoadSceneInternal(scenePath, sceneRef, onCompleted, onFailed, onProgress, mode));
 #endif
         }
 
         /// <summary>
         /// 卸载场景流程的公共入口（异步驱动的选择同 <see cref="LoadScene" />）。
         /// </summary>
-        void UnloadSceneCore(string scenePath, Action onUnloaded, Action onFailed)
+        void UnloadSceneCore(string scenePath, SceneAssetWrapper sceneRef, Action onUnloaded, Action onFailed)
         {
 #if AESIR_MODULES_UNITASK
-            UnloadSceneAsyncInternal(scenePath, onUnloaded, onFailed).Forget();
+            UnloadSceneAsyncInternal(scenePath, sceneRef, onUnloaded, onFailed).Forget();
 #else
-            StartCoroutine(UnloadSceneInternal(scenePath, onUnloaded, onFailed));
+            StartCoroutine(UnloadSceneInternal(scenePath, sceneRef, onUnloaded, onFailed));
 #endif
         }
 
@@ -579,12 +696,15 @@ namespace Runestone.AesirModules
         static float ProgressCap => Mathf.Clamp(SceneModuleConfigSO.Instance.progressCap, 0.01f, 1f);
 
         /// <summary>
-        /// 校验加载入参并取得 <see cref="AsyncOperation" />（协程与 UniTask 两条驱动路径共用）。
-        /// Single 模式带并发互斥：进行中时同路径请求幂等忽略（回调交给进行中的那次）、异路径请求拒绝并走失败回调。
+        /// 校验加载入参并取得 <see cref="ISceneLoadOperation" />（协程与 UniTask 两条驱动路径共用）。
+        /// 具体动作交给 <see cref="ActiveSceneLoadHandler" />；Single 模式带并发互斥：
+        /// 进行中时同路径请求幂等忽略（回调交给进行中的那次）、异路径请求拒绝并走失败回调。
         /// </summary>
-        bool BeginLoad(string scenePath, LoadSceneMode mode, Action onFailed, out AsyncOperation operation)
+        bool BeginLoad(string scenePath, SceneAssetWrapper sceneRef, LoadSceneMode mode,
+            Action onFailed, out ISceneLoadOperation operation, out string resolvedKey)
         {
-            if (string.IsNullOrEmpty(scenePath))
+            resolvedKey = scenePath;
+            if (string.IsNullOrEmpty(scenePath) && sceneRef == null)
             {
                 AesirModulesDebug.LogError(AesirModulesDebug.SceneModuleTag, $"无效场景路径: {scenePath}");
                 onFailed?.Invoke();
@@ -611,28 +731,33 @@ namespace Runestone.AesirModules
                 return false;
             }
 
-            operation = SceneManager.LoadSceneAsync(scenePath, mode);
+            operation = ActiveSceneLoadHandler.BeginLoad(scenePath, sceneRef, mode, out resolvedKey);
             if (operation == null)
             {
-                AesirModulesDebug.LogError(AesirModulesDebug.SceneModuleTag, $"无法加载场景: {scenePath}");
+                AesirModulesDebug.LogError(AesirModulesDebug.SceneModuleTag,
+                    $"无法加载场景: {resolvedKey ?? scenePath}");
                 onFailed?.Invoke();
                 return false;
             }
 
             if (mode == LoadSceneMode.Single)
             {
-                _pendingSingleLoadPath = scenePath;
+                _pendingSingleLoadPath = resolvedKey;
+                CaptureSingleLoadDiscardKeys(resolvedKey);
             }
 
             return true;
         }
 
         /// <summary>
-        /// 校验卸载入参并取得 <see cref="AsyncOperation" />（协程与 UniTask 两条驱动路径共用）。
+        /// 校验卸载入参并取得 <see cref="ISceneLoadOperation" />（协程与 UniTask 两条驱动路径共用）。
+        /// 具体动作交给 <see cref="ActiveSceneLoadHandler" />。
         /// </summary>
-        static bool BeginUnload(string scenePath, Action onFailed, out AsyncOperation operation)
+        bool BeginUnload(string scenePath, SceneAssetWrapper sceneRef, Action onFailed,
+            out ISceneLoadOperation operation, out string resolvedKey)
         {
-            if (string.IsNullOrEmpty(scenePath))
+            resolvedKey = scenePath;
+            if (string.IsNullOrEmpty(scenePath) && sceneRef == null)
             {
                 AesirModulesDebug.LogError(AesirModulesDebug.SceneModuleTag, $"无效场景路径: {scenePath}");
                 onFailed?.Invoke();
@@ -645,7 +770,8 @@ namespace Runestone.AesirModules
             // 注意不能直接用 SceneManager.sceneCount：它把 DontDestroyOnLoad 伪场景计入，
             // 而本框架默认 DDOL 常驻（AesirModules / EventModule / AudioModule 均在 DDOL），
             // 真实场景只剩一个时 sceneCount 通常为 2，直接比较会漏判。
-            if (CountLoadedRealScenes() <= 1)
+            // Addressable 场景卸载走实现自己的句柄，不受 SceneManager「至少保留一个场景」限制。
+            if (sceneRef == null && CountLoadedRealScenes() <= 1)
             {
                 AesirModulesDebug.LogWarning(AesirModulesDebug.SceneModuleTag,
                     $"当前仅剩一个已加载场景，无法卸载: {scenePath}（请改用 Single 模式加载目标场景完成切换）");
@@ -654,10 +780,11 @@ namespace Runestone.AesirModules
                 return false;
             }
 
-            operation = SceneManager.UnloadSceneAsync(scenePath);
+            operation = ActiveSceneLoadHandler.BeginUnload(scenePath, sceneRef, out resolvedKey);
             if (operation == null)
             {
-                AesirModulesDebug.LogWarning(AesirModulesDebug.SceneModuleTag, $"场景卸载失败或场景不存在: {scenePath}");
+                AesirModulesDebug.LogWarning(AesirModulesDebug.SceneModuleTag,
+                    $"场景卸载失败或场景不存在: {resolvedKey ?? scenePath}");
                 onFailed?.Invoke();
                 return false;
             }
@@ -692,21 +819,78 @@ namespace Runestone.AesirModules
         }
 
         /// <summary>
+        /// 采集本次 Single 加载会卸掉的场景键：先前的叠加追踪场景 + 当前 Single 场景，
+        /// 排除本次正在加载的键（同路径重载时实现会为该键存入新句柄）。
+        /// 必须在发起加载前采集——引擎在 Single 加载内部卸旧场景时，场景卸载回调会先把追踪列表清空。
+        /// </summary>
+        void CaptureSingleLoadDiscardKeys(string loadedKey)
+        {
+            _pendingSingleDiscardKeys.Clear();
+
+            for (var i = 0; i < _addedScenePaths.Count; i++)
+            {
+                AddStaleKey(_addedScenePaths[i]);
+            }
+
+            AddStaleKey(_currentSingleSceneKey);
+
+            void AddStaleKey(string key)
+            {
+                if (string.IsNullOrEmpty(key) ||
+                    string.Equals(key, loadedKey, StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+
+                // 与实现侧句柄表的键比较口径一致（OrdinalIgnoreCase），避免大小写差异导致重复或误删
+                for (var i = 0; i < _pendingSingleDiscardKeys.Count; i++)
+                {
+                    if (string.Equals(_pendingSingleDiscardKeys[i], key, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return;
+                    }
+                }
+
+                _pendingSingleDiscardKeys.Add(key);
+            }
+        }
+
+        /// <summary>
+        /// 把已失效的场景键交给支持清理的实现。只有额外实现 <see cref="ISceneLoadHandlerDiscardListener" />
+        /// 的实现会收到通知；无状态实现（含默认 SceneManager 实现）不承担该职责。
+        /// </summary>
+        void NotifyHandlerDiscardUnloadedScenes()
+        {
+            if (_pendingSingleDiscardKeys.Count > 0 &&
+                ActiveSceneLoadHandler is ISceneLoadHandlerDiscardListener listener)
+            {
+                listener.DiscardUnloadedScenes(_pendingSingleDiscardKeys);
+            }
+        }
+
+        /// <summary>
         /// 加载完成后的统一记账：进度收尾到 1.0、LastLoadedScene 更新、Single 清空叠加追踪并重设激活场景
         /// / Additive 登记追踪、广播 SceneLoadedEvent、触发 onCompleted。
         /// </summary>
-        void CompleteLoad(string scenePath, LoadSceneMode mode, Action<float> onProgress, Action onCompleted)
+        void CompleteLoad(string scenePath, LoadSceneMode mode, Action<float> onProgress, Action onCompleted,
+            Scene loadedScene)
         {
             onProgress?.Invoke(1f);
 
             if (mode == LoadSceneMode.Single)
             {
-                // Single 加载已卸载全部旧场景，叠加追踪随之失效——加载成功后才清空（失败时保留旧追踪）
+                // Single 加载已卸载全部旧场景，叠加追踪随之失效——加载成功后才清空（失败时保留旧追踪）；
+                // 带缓存的实现在此之前收到丢弃通知（旧句柄已随场景卸载失效，不能再对它发起卸载）。
+                NotifyHandlerDiscardUnloadedScenes();
+                _currentSingleSceneKey = scenePath;
                 _addedScenePaths.Clear();
                 _pendingSingleLoadPath = null;
+                _pendingSingleDiscardKeys.Clear();
             }
 
-            _lastLoadedScene = ResolveLoadedScene(scenePath);
+            // Addressables 实现可直接给出真实 Scene（Bundle 内场景按路径查不回来），此处优先采纳；
+            // 默认 SceneManager 实现给回的场景无效时保留既有路径/名称回退逻辑。
+            _lastLoadedScene = loadedScene.IsValid() ? loadedScene : ResolveLoadedScene(scenePath);
             if (mode == LoadSceneMode.Single)
             {
                 if (_lastLoadedScene.IsValid())
@@ -768,12 +952,13 @@ namespace Runestone.AesirModules
         #region 协程驱动（默认实现）
 
         IEnumerator LoadSceneInternal(string scenePath,
+            SceneAssetWrapper sceneRef,
             Action onCompleted,
             Action onFailed,
             Action<float> onProgress,
             LoadSceneMode mode)
         {
-            if (!BeginLoad(scenePath, mode, onFailed, out var operation))
+            if (!BeginLoad(scenePath, sceneRef, mode, onFailed, out var operation, out var resolvedKey))
             {
                 yield break;
             }
@@ -782,13 +967,20 @@ namespace Runestone.AesirModules
             // 逐帧轮询而非 yield return op：onProgress 需要每帧报告归一化进度
             try
             {
-                while (!operation.isDone)
+                while (!operation.IsDone)
                 {
-                    onProgress?.Invoke(Mathf.Min(operation.progress / ProgressCap, 1f));
+                    onProgress?.Invoke(Mathf.Min(operation.Progress / ProgressCap, 1f));
                     yield return null;
                 }
 
-                CompleteLoad(scenePath, mode, onProgress, onCompleted);
+                if (!operation.Succeeded)
+                {
+                    AesirModulesDebug.LogError(AesirModulesDebug.SceneModuleTag, $"场景加载失败: {resolvedKey}");
+                    onFailed?.Invoke();
+                    yield break;
+                }
+
+                CompleteLoad(resolvedKey, mode, onProgress, onCompleted, operation.LoadedScene);
             }
             finally
             {
@@ -797,19 +989,25 @@ namespace Runestone.AesirModules
                 if (mode == LoadSceneMode.Single)
                 {
                     _pendingSingleLoadPath = null;
+                    _pendingSingleDiscardKeys.Clear();
                 }
             }
         }
 
-        IEnumerator UnloadSceneInternal(string scenePath, Action onUnloaded, Action onFailed)
+        IEnumerator UnloadSceneInternal(string scenePath, SceneAssetWrapper sceneRef,
+            Action onUnloaded, Action onFailed)
         {
-            if (!BeginUnload(scenePath, onFailed, out var operation))
+            if (!BeginUnload(scenePath, sceneRef, onFailed, out var operation, out var resolvedKey))
             {
                 yield break;
             }
 
-            yield return operation;
-            CompleteUnload(scenePath, onUnloaded);
+            while (!operation.IsDone)
+            {
+                yield return null;
+            }
+
+            CompleteUnload(resolvedKey, onUnloaded);
         }
 
         IEnumerator UnloadAllAddedScenesInternal(Action onAllUnloaded)
@@ -824,7 +1022,7 @@ namespace Runestone.AesirModules
                 for (var i = 0; i < snapshot.Count; i++)
                 {
                     var scenePath = snapshot[i];
-                    var operation = SceneManager.UnloadSceneAsync(scenePath);
+                    var operation = ActiveSceneLoadHandler.BeginUnload(scenePath, null, out var unloadedKey);
                     if (operation == null)
                     {
                         // 单个场景已被外部卸载（或不存在）时跳过，不影响其余场景；
@@ -835,9 +1033,13 @@ namespace Runestone.AesirModules
                         continue;
                     }
 
-                    yield return operation;
+                    while (!operation.IsDone)
+                    {
+                        yield return null;
+                    }
+
                     // 每卸一个即移出追踪：批量卸载期间 AddedScenePaths 始终反映真实状态
-                    CompleteUnload(scenePath, null);
+                    CompleteUnload(unloadedKey ?? scenePath, null);
                 }
             }
             finally
@@ -862,12 +1064,13 @@ namespace Runestone.AesirModules
         CancellationToken HostDestroyToken => destroyCancellationToken;
 
         async UniTaskVoid LoadSceneAsyncInternal(string scenePath,
+            SceneAssetWrapper sceneRef,
             Action onCompleted,
             Action onFailed,
             Action<float> onProgress,
             LoadSceneMode mode)
         {
-            if (!BeginLoad(scenePath, mode, onFailed, out var operation))
+            if (!BeginLoad(scenePath, sceneRef, mode, onFailed, out var operation, out var resolvedKey))
             {
                 return;
             }
@@ -876,13 +1079,20 @@ namespace Runestone.AesirModules
             try
             {
                 // 逐帧轮询：onProgress 需要每帧报告归一化进度（与协程实现逐帧等价）
-                while (!operation.isDone)
+                while (!operation.IsDone)
                 {
-                    onProgress?.Invoke(Mathf.Min(operation.progress / ProgressCap, 1f));
+                    onProgress?.Invoke(Mathf.Min(operation.Progress / ProgressCap, 1f));
                     await UniTask.NextFrame(HostDestroyToken);
                 }
 
-                CompleteLoad(scenePath, mode, onProgress, onCompleted);
+                if (!operation.Succeeded)
+                {
+                    AesirModulesDebug.LogError(AesirModulesDebug.SceneModuleTag, $"场景加载失败: {resolvedKey}");
+                    onFailed?.Invoke();
+                    return;
+                }
+
+                CompleteLoad(resolvedKey, mode, onProgress, onCompleted, operation.LoadedScene);
             }
             catch (OperationCanceledException)
             {
@@ -895,21 +1105,27 @@ namespace Runestone.AesirModules
                 if (mode == LoadSceneMode.Single)
                 {
                     _pendingSingleLoadPath = null;
+                    _pendingSingleDiscardKeys.Clear();
                 }
             }
         }
 
-        async UniTaskVoid UnloadSceneAsyncInternal(string scenePath, Action onUnloaded, Action onFailed)
+        async UniTaskVoid UnloadSceneAsyncInternal(string scenePath, SceneAssetWrapper sceneRef,
+            Action onUnloaded, Action onFailed)
         {
             try
             {
-                if (!BeginUnload(scenePath, onFailed, out var operation))
+                if (!BeginUnload(scenePath, sceneRef, onFailed, out var operation, out var resolvedKey))
                 {
                     return;
                 }
 
-                await operation.ToUniTask(cancellationToken: HostDestroyToken);
-                CompleteUnload(scenePath, onUnloaded);
+                while (!operation.IsDone)
+                {
+                    await UniTask.NextFrame(HostDestroyToken);
+                }
+
+                CompleteUnload(resolvedKey, onUnloaded);
             }
             catch (OperationCanceledException)
             {
@@ -931,7 +1147,7 @@ namespace Runestone.AesirModules
                     for (var i = 0; i < snapshot.Count; i++)
                     {
                         var scenePath = snapshot[i];
-                        var operation = SceneManager.UnloadSceneAsync(scenePath);
+                        var operation = ActiveSceneLoadHandler.BeginUnload(scenePath, null, out var unloadedKey);
                         if (operation == null)
                         {
                             // 单个场景已被外部卸载（或不存在）时跳过，不影响其余场景；
@@ -942,9 +1158,13 @@ namespace Runestone.AesirModules
                             continue;
                         }
 
-                        await operation.ToUniTask(cancellationToken: HostDestroyToken);
+                        while (!operation.IsDone)
+                        {
+                            await UniTask.NextFrame(HostDestroyToken);
+                        }
+
                         // 每卸一个即移出追踪：批量卸载期间 AddedScenePaths 始终反映真实状态
-                        CompleteUnload(scenePath, null);
+                        CompleteUnload(unloadedKey ?? scenePath, null);
                     }
                 }
                 finally

@@ -40,7 +40,7 @@ IReadOnlyList<string> added = SceneModule.AddedScenePaths;   // 叠加追踪
 Scene last = SceneModule.LastLoadedScene;
 ```
 
-所有加载方法均支持路径字符串或 `SceneAssetWrapper` 重载。引用无效(空 / 不在 BuildSettings)或 Addressable 场景走 `onFailed`,不抛异常。
+所有加载方法均支持路径字符串或 `SceneAssetWrapper` 重载。引用无效(空 / 不在 BuildSettings)走 `onFailed`,不抛异常;Addressable 场景在注册了 Addressables 加载实现(见下节)后按同一套 API 加载,未注册时保持拒绝并走 `onFailed`。
 
 ### 启动场景(Bootstrap)分工
 
@@ -78,7 +78,25 @@ Scene last = SceneModule.LastLoadedScene;
 - 卸包自动隐藏:相关 API 运行期访问才抛 `AddressablesSupportDisabledException`(API 始终可见可编译,最小惊讶)
 - 核心程序集零 Addressables 依赖,经 `SceneAssetWrapperAddressablesBridge` 静态委托桥接
 
-> **Addressable 场景不经 SceneModule 加载** —— wrapper 提供地址后,加载 / 卸载请直接调用 Addressables API(如 `Addressables.LoadSceneAsync(wrapper.Address)`)。
+### 用 SceneModule 加载 Addressable 场景
+
+安装 `com.unity.addressables` 后,宏 `AESIR_MODULES_ADDRESSABLES` 经 versionDefines 生效,运行时程序集 `Runestone.AesirModules.Addressables` 参与编译,并在加载时自行注册 `ISceneLoadHandler` 实现(编辑器 `[InitializeOnLoad]` + 运行时 `RuntimeInitializeOnLoadMethod(BeforeSceneLoad)`,与 InputSystemModuleHook 同款)。注册可在任意时刻进行,默认实现始终是纯 SceneManager 逻辑,注册前后常规场景行为不变。
+
+```csharp
+// SceneAssetWrapper:State == Addressable 时按缓存地址加载
+SceneModule.LoadSceneSingle(wrapper, onFailed: () => { });
+SceneModule.LoadSceneAdditive(wrapper);
+SceneModule.UnloadScene(wrapper);
+SceneModule.SetActiveScene(wrapper);
+
+// 路径参数:不在 BuildSettings 的路径(含目录分隔或 .unity 后缀)视为 Addressables 地址
+SceneModule.LoadSceneSingle("Scenes/Gameplay");
+SceneModule.LoadSceneAdditive("Scenes/Overlay");
+```
+
+记账(追踪列表 / `LastLoadedScene` / 加载卸载事件 / Single 与 Additive 语义 / 进度归一化 / 失败回调)仍全部由 `SceneModule` 负责,实现只做加载与卸载动作。未安装 Addressables 或未注册实现时,遇到 Addressable 场景记录错误并调用 `onFailed`,不抛未处理异常。需要自定义实现时可随时调用 `SceneModule.RegisterSceneLoadHandler(ISceneLoadHandler)` / `UnregisterSceneLoadHandler()`,重复注册覆盖前一个。
+
+关闭域重载时,静态注册字段与 Addressables 句柄表会在每次进入运行时重置(`SubsystemRegistration`),集成程序集随后在 `BeforeSceneLoad` 重新注册,连续进入 Play 模式不残留上一轮的实现与句柄。Single 加载经引擎内部卸掉旧场景后,带句柄缓存的实现会经旁路接口 `ISceneLoadHandlerDiscardListener` 收到被卸场景键并丢弃失效句柄,不会对已失效句柄发起卸载。
 
 ## 编辑器工具
 

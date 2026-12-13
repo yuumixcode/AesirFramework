@@ -9,7 +9,7 @@ description: "Runestone.AesirModules 系列命名空间的 Scripting API 参考"
 
 ## Runestone.AesirModules
 
-命名空间 `Runestone.AesirModules` · 程序集 `Runestone.AesirModules`、`Runestone.AesirModules.Editor.OdinInspector`、`Runestone.AesirModules.OdinInspector`、`Runestone.AesirModules.UniTask` · 共 56 个类型。
+命名空间 `Runestone.AesirModules` · 程序集 `Runestone.AesirModules`、`Runestone.AesirModules.Editor.OdinInspector`、`Runestone.AesirModules.OdinInspector`、`Runestone.AesirModules.UniTask` · 共 61 个类型。
 
 ### 类
 
@@ -47,6 +47,8 @@ description: "Runestone.AesirModules 系列命名空间的 Scripting API 参考"
 | [`SceneAssetWrapperAddressablesBridge`](<Runestone/AesirModules/SceneAssetWrapperAddressablesBridge.md>) | Addressables 编辑器能力的静态桥。 核心程序集不引用任何 Addressables 程序集；由可选程序集 Runestone.AesirModules.Editor… |
 | [`SceneAssetWrapperCreationException`](<Runestone/AesirModules/SceneAssetWrapperCreationException.md>) | 通过工厂或构造方法创建 SceneAssetWrapper 时入参无效。 |
 | [`SceneAssetWrapperException`](<Runestone/AesirModules/SceneAssetWrapperException.md>) | 所有 SceneAssetWrapper 相关异常的基类，便于调用方统一捕获。 |
+| [`SceneManagerLoadOperation`](<Runestone/AesirModules/SceneManagerLoadOperation.md>) | SceneManager 异步操作的适配：仅转发进度与完成状态，场景按路径回查。 |
+| [`SceneManagerSceneLoadHandler`](<Runestone/AesirModules/SceneManagerSceneLoadHandler.md>) | 默认场景加载实现：纯 SceneManager 逻辑，与引入本接口之前的行为逐字一致。 核心程序集未安装任何可选包时使用本实现。 |
 | [`SceneModule`](<Runestone/AesirModules/SceneModule.md>) | 场景加载与叠加管理模块（MonoBehaviour 单例）—— 公开 API 全部为静态成员，经 Instance 单例转发。 语义对齐 Unity 原生 LoadSceneM… |
 | [`SceneModuleConfigSO`](<Runestone/AesirModules/SceneModuleConfigSO.md>) | 场景模块全局配置（单例资产）。承载无需预放置 [SceneModule] 即可调整的模块级配置： 在 Project 窗口直接编辑本资产即可生效，不再要求预放置 SceneMo… |
 | [`SceneModuleUniTask`](<Runestone/AesirModules/SceneModuleUniTask.md>) | SceneModule 的 UniTask 适配 API——游戏工程包含 UniTask 时（宏 AESIR_MODULES_UNITASK 自动维护）， 提供可 await … |
@@ -82,6 +84,9 @@ description: "Runestone.AesirModules 系列命名空间的 Scripting API 参考"
 | 名称 | 描述 |
 | :--- | :--- |
 | [`IComponentBinder`](<Runestone/AesirModules/IComponentBinder.md>) | 绑定引用接口。由 BinderAssistant 生成的脚本实现，用于自动绑定场景中的组件引用。 生成脚本在「绑定字段（自动生成）」region 之后实现 BindCompon… |
+| [`ISceneLoadHandler`](<Runestone/AesirModules/ISceneLoadHandler.md>) | 场景加载/卸载实现入口。职责严格限定为「加载和卸载一个场景」这一个入口， 场景记账（追踪列表、最后加载场景、事件、Single/Additive 语义、进度收尾与失败回调）全部留在 SceneModule。 |
+| [`ISceneLoadHandlerDiscardListener`](<Runestone/AesirModules/ISceneLoadHandlerDiscardListener.md>) | 可选的场景句柄清理能力（旁路接口）：加载实现按需实现本接口，接收「这些场景已被引擎卸掉」的通知，丢弃对应的句柄 / 缓存。 |
+| [`ISceneLoadOperation`](<Runestone/AesirModules/ISceneLoadOperation.md>) | 一次场景加载/卸载产出的异步操作统一视图。屏蔽 Unity AsyncOperation 与 Addressables AsyncOperationHandle 的差异： 核心程序集只依赖本接口驱动进度轮询与完成回调。 |
 | [`IUIAssetLoader`](<Runestone/AesirModules/IUIAssetLoader.md>) | 面板加载器契约。加载语义为同步：适用于 Resources、同步缓存等管线； Addressables 等异步管线需自行预加载后同步返回，无法在接口内表达等待。 |
 | [`IUIPanel`](<Runestone/AesirModules/IUIPanel.md>) | UI 面板契约。生命周期：Initialize → Show → Hide → DestroyPanel。 |
 | [`IUIWindow`](<Runestone/AesirModules/IUIWindow.md>) | Canvas 根 UI 窗口契约。生命周期：Initialize → Show → Hide → DestroyWindow，与 IUIPanel 平行。 窗口预制体根节点自带… |
@@ -100,6 +105,20 @@ description: "Runestone.AesirModules 系列命名空间的 Scripting API 参考"
 | [`SceneAssetWrapperUnsafeReason`](<Runestone/AesirModules/SceneAssetWrapperUnsafeReason.md>) | 描述 SceneAssetWrapper 不安全的具体原因。 |
 | [`UIMaskMode`](<Runestone/AesirModules/UIMaskMode.md>) | 窗口蒙版调度模式，初始值配置于 UIModuleConfigSO（Resources 兜底资产， 可显式创建；缺资产时用内存默认配置），运行时可经 MaskMode 切换。 |
 | [`WorldSpaceUICanvas.WorldSpaceBillboardMode`](<Runestone/AesirModules/WorldSpaceUICanvas.WorldSpaceBillboardMode.md>) | 世界空间 UI 的朝向模式。 |
+
+</div>
+
+## Runestone.AesirModules.Addressables
+
+命名空间 `Runestone.AesirModules.Addressables` · 程序集 `Runestone.AesirModules.Addressables` · 共 1 个类型。
+
+### 类
+
+<div class="api-summary-table" markdown="1">
+
+| 名称 | 描述 |
+| :--- | :--- |
+| [`AddressablesSceneLoadHandler`](<Runestone/AesirModules/Addressables/AddressablesSceneLoadHandler.md>) | 基于 Addressables 的场景加载实现。位于可选程序集，仅当工程安装 Addressables 包时参与编译； Addressable 场景经 Addressables API 加载卸载，常规场景委托核心默认实现。 |
 
 </div>
 

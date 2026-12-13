@@ -420,10 +420,12 @@ with the native Unity `LoadSceneMode` semantics:
 | Type                                                       | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 |------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `SceneModule`                                              | Scene management singleton: Single/Additive loading (completion/failure/progress callbacks), unloading, reload, active-scene switching, `SceneLoadedEvent` / `SceneUnloadedEvent` lifecycle broadcast, DDOL serialized setting                                                                                                                                                                                                                                                                                                      |
+| `ISceneLoadHandler` / `ISceneLoadOperation`                | Narrow load/unload entry and async-operation view in the core assembly: the default `SceneManagerSceneLoadHandler` is pure SceneManager logic, replaceable at any time via `SceneModule.RegisterSceneLoadHandler`                                                                                                                                                                                            |
 | `SceneModuleConfigSO`                                      | Module-global config asset (singleton): global bootstrap-scene fallback + load-progress normalization cap; create it explicitly under Resources (`SceneModuleConfig/SceneModuleConfig`, menu `Tools/Aesir/Modules/Create Module Config Assets`) or register a custom loader; falls back to an in-memory default when absent                                                                                                                                                                                                         |
 | `SceneAssetWrapper`                                        | Serializable scene reference: GUID-anchor self-healing (rename/move immune, broken-ref recovery), state-machine validation (`State` / `UnsafeReason`), `TryGet` safe-read family; address-query capability extends automatically when Addressables is installed. Inspector experience (drag-assign, coloring, one-click fixes): Odin processor panel when Odin is installed, native PropertyDrawer fallback otherwise. Functional design references [Eflatun.SceneReference](https://github.com/starikcetin/Eflatun.SceneReference) |
 | `SceneAssetWrapperState` / `SceneAssetWrapperUnsafeReason` | Reference state (Regular/Addressable/Unsafe) and unsafe-reason enums                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `SceneAssetWrapperAddressablesBridge`                      | Addressables editor capability static bridge (zero Addressables dependency in the core assembly; hidden automatically when the package is absent)                                                                                                                                                                                                                                                                                                                                                                                   |
+| `AddressablesSceneLoadHandler`                             | Addressables runtime implementation (separate assembly `Runestone.AesirModules.Addressables`, compiled and self-registered when `com.unity.addressables` is installed): loads/unloads Addressable scenes by address, delegates regular scenes to the default handler                                                                                                                                                                                                                                                                 |
 | `SceneAssetWrapperException` family                        | Four dedicated exceptions (empty reference / creation failure / package absent / not addressable), each message carries "fix / avoid" guidance                                                                                                                                                                                                                                                                                                                                                                                      |
 
 Main `SceneModule` API (the public API is all static — call `SceneModule.xxx` directly, no `Instance` needed):
@@ -476,6 +478,34 @@ await SceneModuleUniTask.UnloadSceneAsync(scenePath);
 await SceneModuleUniTask.UnloadAllAddedScenesAsync();
 ```
 
+### Loading Addressable Scenes (optional, automatic)
+
+When `com.unity.addressables` is installed, the `AESIR_MODULES_ADDRESSABLES` symbol takes effect via
+versionDefines, the runtime assembly `Runestone.AesirModules.Addressables` (`Runtime/Integration/Addressables/`)
+compiles in, and it registers its load handler on load (editor `[InitializeOnLoad]` plus runtime
+`RuntimeInitializeOnLoadMethod(BeforeSceneLoad)`, the same pattern as `InputSystemModuleHook`). Without
+Addressables that assembly is excluded entirely and the core assembly keeps zero Addressables dependency.
+
+Registration may happen at any time; callers keep using the same API:
+
+```csharp
+// SceneAssetWrapper: Addressable state loads by cached address; unload/activate/reload work too
+SceneModule.LoadSceneSingle(wrapper);
+SceneModule.LoadSceneAdditive(wrapper);
+SceneModule.UnloadScene(wrapper);
+SceneModule.SetActiveScene(wrapper);
+
+// Path overload: a path absent from Build Settings (with a separator or .unity suffix) is an Addressables address
+SceneModule.LoadSceneSingle("Scenes/Gameplay");
+SceneModule.LoadSceneAdditive("Scenes/Overlay");
+```
+
+Tracking, `LastLoadedScene`, events, Single/Additive semantics, progress normalization and failure callbacks
+stay entirely in `SceneModule`; the registered handler only performs the load/unload action. Without
+Addressables or without a registered handler, an Addressable scene logs an error and calls `onFailed`
+without throwing. For advanced use, call `SceneModule.RegisterSceneLoadHandler(ISceneLoadHandler)` /
+`UnregisterSceneLoadHandler()` at any time (re-registering overwrites the previous handler).
+
 ### Quick Start
 
 1. Pre-place (recommended): attach `SceneModule` to an object in the bootstrap scene (or skip pre-placement —
@@ -496,7 +526,7 @@ public class LevelFlow : MonoBehaviour
 
     void Start()
     {
-        // Invalid refs (empty / not in Build Settings) and Addressable scenes route to onFailed, never throw
+        // Invalid refs (empty / not in Build Settings) route to onFailed; Addressable scenes load by address once Addressables is installed, otherwise they also route to onFailed
         SceneModule.LoadSceneSingle(gameplayScene,
             onCompleted: () => Debug.Log("Level entered"),
             onProgress: p => Debug.Log($"Loading {p:P0}"));
@@ -519,9 +549,10 @@ public class LevelFlow : MonoBehaviour
   the native PropertyDrawer fallback (`SceneAssetWrapperDrawer`) otherwise; `SceneModuleConfigSO` settings
   remain editable in both environments (native `SceneModuleConfigSOEditor` fallback without Odin). The
   pure-code path (`FromScenePath` construction, `SceneAsset` code assignment, TryGet family) always works.
-- **Addressable scenes are not loaded by SceneModule** — with Addressables installed the wrapper provides the
-  address (`Address` / `TryGetAddress`); load and unload directly through the Addressables API
-  (`Addressables.LoadSceneAsync(wrapper.Address)`).
+- **Addressable scenes can be loaded by SceneModule once Addressables is installed** — the optional
+  `Runestone.AesirModules.Addressables` assembly registers its handler automatically. Without the package or
+  without a registered handler the module still rejects them and calls the failure callback; calling the
+  Addressables API directly remains fully supported.
 - **Do not additive-load the same path twice** — Unity loads two scene instances while tracking records one
   path; `UnloadScene` unloads only one of them and the leftover instance escapes tracking.
 - **Bootstrap split of duties** — at runtime `SceneModule` only holds the `bootstrapScene` reference for user

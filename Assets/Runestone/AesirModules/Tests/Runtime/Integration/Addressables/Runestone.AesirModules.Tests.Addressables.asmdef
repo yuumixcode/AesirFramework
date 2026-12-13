@@ -1,0 +1,35 @@
+{
+  "name": "Runestone.AesirModules.Tests.Addressables",
+  "rootNamespace": "Runestone.AesirModules.Tests",
+  "references": [
+    "Runestone.AesirArchitecture",
+    "Runestone.AesirModules",
+    "Runestone.AesirModules.Addressables",
+    "Unity.Addressables",
+    "UnityEngine.TestRunner"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": true,
+  "precompiledReferences": [
+    "nunit.framework.dll",
+    "Sirenix.OdinInspector.Attributes.dll",
+    "Sirenix.Serialization.dll",
+    "Sirenix.Serialization.Config.dll",
+    "Sirenix.Utilities.dll"
+  ],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS",
+    "AESIR_MODULES_ADDRESSABLES"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.unity.addressables",
+      "expression": "",
+      "define": "AESIR_MODULES_ADDRESSABLES"
+    }
+  ],
+  "noEngineReferences": false
+}

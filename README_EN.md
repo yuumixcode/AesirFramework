@@ -97,7 +97,7 @@ A Script-subscription event system: `AddListener<T>(subscriber, callback)` regis
 
 ### Scene Module & Editor Tools
 
-- **`SceneModule`** — The bootstrap scene is collected by name into a serialized reference / global config SO via the editor `BootstrapSceneHelper`; at runtime it is read by user code to orchestrate startup (no automatic search or loading), plus additive scene load tracking
+- **`SceneModule`** — The bootstrap scene is collected by name into a serialized reference / global config SO via the editor `BootstrapSceneHelper`; at runtime it is read by user code to orchestrate startup (no automatic search or loading), plus additive scene load tracking. With `com.unity.addressables` installed, the optional `Runestone.AesirModules.Addressables` assembly self-registers a handler so the same API loads Addressable scenes (without the package they are still rejected through the failure callback)
 - **Editor tools** — `SceneManagerWindow` scene management window, `BootstrapSceneHelper` one-click bootstrap scene registration, `SceneAssetWrapper` serializable scene reference
 
 ---

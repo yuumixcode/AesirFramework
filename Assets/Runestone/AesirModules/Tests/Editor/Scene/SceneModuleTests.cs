@@ -38,6 +38,7 @@ namespace Runestone.AesirModules.Tests.Editor
         [SetUp]
         public void SetUp()
         {
+            SceneModule.UnregisterSceneLoadHandler();
             SceneAssetWrapperAddressablesBridge.Unregister();
             _host = new GameObject("SceneModule_Under_Test");
             _module = _host.AddComponent<SceneModule>();
@@ -54,6 +55,7 @@ namespace Runestone.AesirModules.Tests.Editor
             }
 
             ResetInstanceToNull();
+            SceneModule.UnregisterSceneLoadHandler();
             SceneAssetWrapperAddressablesBridge.Unregister();
             RestoreRealBridgeIfAvailable();
         }
@@ -258,7 +260,7 @@ namespace Runestone.AesirModules.Tests.Editor
             var failed = false;
 
             LogAssert.Expect(LogType.Error, new Regex("无效场景路径"));
-            var routine = StartPrivateCoroutine(_module, "LoadSceneInternal", "",
+            var routine = StartPrivateCoroutine(_module, "LoadSceneInternal", "", null,
                 (Action)(() => completed = true), (Action)(() => failed = true), null, LoadSceneMode.Single);
 
             // 空路径分支在同一次 MoveNext 内完成失败回调并 yield break
@@ -277,7 +279,7 @@ namespace Runestone.AesirModules.Tests.Editor
 
             var failed = false;
             LogAssert.Expect(LogType.Error, new Regex("无效场景路径"));
-            var routine = StartPrivateCoroutine(_module, "LoadSceneInternal", "", null,
+            var routine = StartPrivateCoroutine(_module, "LoadSceneInternal", "", null, null,
                 (Action)(() => failed = true), null, LoadSceneMode.Single);
             routine.MoveNext();
 
@@ -293,7 +295,7 @@ namespace Runestone.AesirModules.Tests.Editor
             var failed = false;
 
             LogAssert.Expect(LogType.Error, new Regex("无效场景路径"));
-            var routine = StartPrivateCoroutine(_module, "UnloadSceneInternal", "",
+            var routine = StartPrivateCoroutine(_module, "UnloadSceneInternal", "", null,
                 (Action)(() => unloaded = true), (Action)(() => failed = true));
 
             Assert.IsFalse(routine.MoveNext());
@@ -513,14 +515,14 @@ namespace Runestone.AesirModules.Tests.Editor
             string path,
             LoadSceneMode mode,
             Action onFailed,
-            out AsyncOperation operation)
+            out ISceneLoadOperation operation)
         {
             var method = typeof(SceneModule).GetMethod("BeginLoad",
                 BindingFlags.NonPublic | BindingFlags.Instance);
             Assert.IsNotNull(method, "私有方法 BeginLoad 不存在");
-            var args = new object[] { path, mode, onFailed, null };
+            var args = new object[] { path, null, mode, onFailed, null, null };
             var result = (bool)method.Invoke(module, args);
-            operation = args[3] as AsyncOperation;
+            operation = args[4] as ISceneLoadOperation;
             return result;
         }
 
