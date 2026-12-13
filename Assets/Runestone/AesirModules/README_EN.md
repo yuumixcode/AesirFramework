@@ -142,9 +142,8 @@ menu `Tools → Aesir → Check for Updates` (shipped with Aesir Architecture).
 | `AesirBaseWindowViewController<T>`     | Component | MVC-mode window controller base: inherits `AesirBaseWindow` and binds to a Context type (`IController`), executing Commands / Queries                                                                                                                                                                                                                              |
 | `UIMaskMode`                           | Engine    | Window mask scheduling mode: single (only the topmost visible window's mask is active) / stacked (each window's mask follows its own visibility); initial value configured on `UIModuleConfigSO`, switchable at runtime                                                                                                                                            |
 | `IUIAssetLoader` / `ResourcesUILoader` | Engine    | Pluggable asset loading contract and default implementation (Resources folder). The contract is **synchronous**: suitable for Resources, synchronous caches and similar pipelines; async pipelines such as Addressables must be preloaded and returned synchronously                                                                                               |
-| `UICanvasConfigSO`                     | Asset     | Canvas config asset: `ApplyToCanvas` for screen-space layer/window roots, `ApplyToWorldSpaceCanvas` for world-space Canvases; `CreateWorldSpaceDefault()` builds the in-memory world-space preset (a default asset can be created from the Create menu)                                                                                                            |
-| `UIModuleConfigSO`                     | Asset     | UI module global config asset (singleton): module-level settings such as the mask scheduling mode; create it explicitly under Resources (`UIModuleConfig/UIModuleConfig`, menu `Tools/Aesir/Modules/Create Module Config Assets`) or register a custom loader; falls back to an in-memory default when absent (importing the package never writes to your project) |
-| `UILayers`                             | Engine    | Preset layer sortingOrder constants: Background 100 / Normal 200 / Popup 300 / Top 400; panel layers accept arbitrary integers                                                                                                                                                                                                                                                                                                                      |
+| `UIModuleConfigSO`                     | Asset     | UI module singleton config asset: mask scheduling mode plus all Canvas settings (render mode / scaling / density / Raycaster); `ApplyToCanvas` configures screen-space layer/window roots, `ApplyToWorldSpaceCanvas` configures world-space Canvases, `CreateWorldSpaceDefault()` builds the in-memory world-space preset. Create it explicitly under Resources (`UIModuleConfig/UIModuleConfig`) or register a custom loader; falls back to an in-memory default when absent |
+| `UILayers`                             | Engine    | Preset layer sortingOrder constants: Background 100 / Normal 200 / Popup 300 / Top 400; panel layers accept arbitrary integers. In Odin the preset dropdown (labels like Popup-300) is paired with a "use custom layer" toggle + conditional integer field; checking the toggle overrides the preset with the custom integer and greys out the preset dropdown                                                                                                                                                                                                                                                                                                                      |
 
 ### Quick Start
 
@@ -175,7 +174,7 @@ UIModule.Hide<ConfirmDialogPanel>();
 UIModule.Prewarm<MainMenuPanel>();
 ```
 
-A panel's `layer` field is the sortingOrder of its parent layer Canvas. Use preset constants such as `UILayers.Normal`, or enter a custom integer in the Inspector (401–999 recommended) — in Odin it renders as a preset dropdown button next to an editable integer field, both bound to the same value; `Show` / `Prewarm` creates the layer automatically without registration. You can also call `UIRoot.Instance.EnsureLayer(450)` in advance. After upgrading from an older version, run `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders` once before using custom integer layers.
+A panel's `layer` field is the sortingOrder of its parent layer Canvas. In Odin the preset layer is drawn by a preset dropdown (labels like Popup-300), while a custom integer (401–999 recommended) is carried by a "use custom layer" toggle plus a conditional integer field: checking the toggle makes `Layer` take the custom value and greys out the preset dropdown; unchecking keeps the typed value but ignores it. `Show` / `Prewarm` creates the layer automatically without registration. You can also call `UIRoot.Instance.EnsureLayer(450)` in advance. After upgrading, run `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`, then `Tools → Aesir → Modules → Migrate Custom Panel Layers to Custom Field` (moves legacy custom values into `customLayer` and checks the toggle).
 
 To use custom asset loading, replace the default loader:
 
@@ -290,8 +289,8 @@ nameplate.Billboard = WorldSpaceUICanvas.WorldSpaceBillboardMode.CameraFacingYLo
 // leaving FollowTarget empty means "follow the parent". Awake auto-wires Canvas / RectTransform / Scaler / Raycaster.
 ```
 
-World-space config uses a separate chain: component config → `UIRoot.WorldSpaceCanvasConfig` → in-memory
-default `UICanvasConfigSO.CreateWorldSpaceDefault()`. World-space UI lives with its host scene object; use the
+World-space config follows: component config → `UIRoot.WorldSpaceCanvasConfig` → in-memory
+default `UIModuleConfigSO.CreateWorldSpaceDefault()`. World-space UI lives with its host scene object; use the
 Panel / Window forms for Show / Hide and mask scheduling.
 See [Documentation~/ui-module.md](./Documentation~/ui-module.md#世界空间-ui-canvas-预设).
 
@@ -313,14 +312,13 @@ Runtime/UI/                        # joins the core runtime assembly (layer-root
 ├── AesirBaseWindowViewController.cs # MVC window controller base (Context + Command/Query capabilities)
 ├── UIMaskMode.cs                  # Mask scheduling mode enum (single/stacked)
 ├── UILayers.cs                    # Preset layer sortingOrder constants
-├── UICanvasConfigSO.cs            # Canvas config asset (screen-space / world-space apply paths)
 ├── WorldSpaceUICanvas.cs          # World-space UI Canvas preset (follow / billboard / wiring)
-├── UIModuleConfigSO.cs            # UI module global config asset (singleton: mask mode etc., Resources fallback + custom loader)
+├── UIModuleConfigSO.cs            # UI module singleton config asset (mask mode + all Canvas settings, Resources fallback + custom loader)
 ├── UIAssetLoader/                 # IUIAssetLoader + ResourcesUILoader
 └── OdinInspector/Binder/          # Binder component skeleton (joined into the all-platform Odin assembly via asmref, ships with the player build)
 Runtime/Integration/InputSystem/   # Input System input module adaptation (separate optional assembly)
 Editor/UI/                         # joins the core editor assembly (layer-root anchor)
-├── UIModuleMenuItems.cs           # Create UIRoot / Default UICanvasConfig menu items
+├── UIModuleMenuItems.cs           # Create UIRoot / UIModuleConfig menu items
 ├── UILayerMigrationMenuItems.cs   # One-time migration menu for legacy enum-layer serialized data
 ├── UIModuleConfigAssetInitializer.cs # explicit, idempotent UIModuleConfig creation entry point (not run on import; menu lives in Editor/Common/ModuleConfigAssetsMenuItem.cs)
 └── OdinInspector/                 # Odin AttributeProcessors + Binder editor toolchain (joined into the editor-only Odin assembly via asmref)
@@ -334,7 +332,7 @@ Editor/UI/                         # joins the core editor assembly (layer-root 
 >   share the layer Canvas: batching-friendly for same-atlas UI, at the cost of batch interruption on
 >   interleaved panels and no per-panel Canvas / independent sortingOrder surface. For an independent Canvas
 >   (animation isolation, render effects), add a child Canvas inside the panel prefab yourself (not managed by
->   `UICanvasConfigSO`); a **whole screen** needing an independent Canvas, independent sorting or a
+>   `UIModuleConfigSO`); a **whole screen** needing an independent Canvas, independent sorting or a
 >   click-blocking mask should be promoted to the window form (Canvas-root UI, default sortingOrder 2000).
 >   In-layer rendering order is decided solely by the Show order (`SetAsLastSibling`).
 > - **World-space UI is outside the registry** — `WorldSpaceUICanvas` only provides a render root that follows

@@ -54,7 +54,7 @@ namespace Runestone.AesirModules.Tests.Editor.UI
         [Test]
         public void CreateWorldSpaceDefault_UsesWorldSpaceAndConstantPixelSize()
         {
-            var config = UICanvasConfigSO.CreateWorldSpaceDefault();
+            var config = UIModuleConfigSO.CreateWorldSpaceDefault();
 
             Assert.AreEqual(RenderMode.WorldSpace, config.renderMode);
             Assert.AreEqual(CanvasScaler.ScaleMode.ConstantPixelSize, config.scaleMode);
@@ -68,7 +68,7 @@ namespace Runestone.AesirModules.Tests.Editor.UI
             var canvas = go.AddComponent<Canvas>();
             var scaler = go.AddComponent<CanvasScaler>();
             var raycaster = go.AddComponent<GraphicRaycaster>();
-            var config = UICanvasConfigSO.CreateWorldSpaceDefault();
+            var config = UIModuleConfigSO.CreateWorldSpaceDefault();
 
             config.ApplyToWorldSpaceCanvas(canvas);
 
@@ -85,7 +85,7 @@ namespace Runestone.AesirModules.Tests.Editor.UI
             var go = Track(new GameObject("WorldUI"));
             var canvas = go.AddComponent<Canvas>();
             var scaler = go.AddComponent<CanvasScaler>();
-            var config = UICanvasConfigSO.CreateWorldSpaceDefault();
+            var config = UIModuleConfigSO.CreateWorldSpaceDefault();
 
             config.ApplyToCanvas(canvas);
 
@@ -136,7 +136,7 @@ namespace Runestone.AesirModules.Tests.Editor.UI
             }
 
             var target = Track(new GameObject("Character")).transform;
-            var config = UICanvasConfigSO.CreateWorldSpaceDefault();
+            var config = UIModuleConfigSO.CreateWorldSpaceDefault();
             var worldCanvas = root.CreateWorldSpaceCanvas(target, "Nameplate", config);
 
             Assert.IsNotNull(worldCanvas);

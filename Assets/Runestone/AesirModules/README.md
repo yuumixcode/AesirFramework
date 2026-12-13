@@ -123,14 +123,13 @@ Assets 形态的安装副本）。
 | `AesirBaseWindowViewController<T>`     | Component | MVC 模式窗口控制器基类：继承 `AesirBaseWindow` 并按 Context 类型绑定（`IController`），可执行 Command / Query                                                                                                        |
 | `UIMaskMode`                           | Engine    | 窗口蒙版调度模式：单遮（仅最高层可见窗口的蒙版生效）/ 叠遮（各窗口蒙版独立生效），初始值配置于 `UIModuleConfigSO`、运行时可切换                                                                                      |
 | `IUIAssetLoader` / `ResourcesUILoader` | Engine    | 可插拔资源加载契约与默认实现（Resources 目录）。加载契约为**同步语义**：适用于 Resources、同步缓存等管线；Addressables 等异步管线需自行预加载后同步返回                                                              |
-| `UICanvasConfigSO`                     | Asset     | Canvas 配置资产：`ApplyToCanvas` 配置屏幕空间层 / 窗口根 Canvas，`ApplyToWorldSpaceCanvas` 配置世界空间 Canvas；`CreateWorldSpaceDefault()` 生成世界空间内存预设（可经 Create 菜单创建默认资产）                     |
-| `UIModuleConfigSO`                     | Asset     | UI 模块全局配置资产（单例）：蒙版调度模式等模块级配置，可显式创建于 Resources（`UIModuleConfig/UIModuleConfig`，菜单 `Tools/Aesir/Modules/Create Module Config Assets`），可注册自定义加载器；缺资产时用内存默认配置 |
-| `UILayers`                             | Engine    | 预设层 sortingOrder 常量：Background 100 / Normal 200 / Popup 300 / Top 400；面板层字段接受任意整数                                                                                                                                                                          |
+| `UIModuleConfigSO`                     | Asset     | UI 模块单例配置资产：蒙版调度模式 + 全部 Canvas 配置（渲染模式 / 缩放 / 密度 / Raycaster）；`ApplyToCanvas` 配置屏幕空间层 / 窗口根 Canvas，`ApplyToWorldSpaceCanvas` 配置世界空间 Canvas，`CreateWorldSpaceDefault()` 生成世界空间内存预设。可显式创建于 Resources（`UIModuleConfig/UIModuleConfig`），可注册自定义加载器；缺资产时用内存默认配置 |
+| `UILayers`                             | Engine    | 预设层 sortingOrder 常量：Background 100 / Normal 200 / Popup 300 / Top 400；面板层字段接受任意整数，Inspector 分「预设下拉（文案为名字-数值）」与「使用自定义层级」开关 + 整数框，勾选开关时自定义整数覆盖预设、预设下拉置灰                                                                                                                                                                          |
 
 ### 快速开始
 
 > 以下第 1 步是**可选的**。`UIRoot` 与 `UIModule` 在首次调用静态 API 时会自动创建（宿主 `[Aesir Modules]`
-> 不存在亦会自建），手动创建仅用于想预先指定层级结构、`UICanvasConfigSO` 配置或相机参数的场景。示例
+> 不存在亦会自建），手动创建仅用于想预先指定层级结构、`UIModuleConfigSO` 配置或相机参数的场景。示例
 > `Samples~/UI/01_BasicUsage` 即为"零预放置"用法。
 
 1. （可选）菜单 `GameObject → Aesir Modules → Create UIRoot` 创建带完整层级结构的 UI 根节点（或在场景中预放置挂载
@@ -159,7 +158,7 @@ UIModule.Hide<ConfirmDialogPanel>();
 UIModule.Prewarm<MainMenuPanel>();
 ```
 
-面板的 `layer` 字段就是所属层 Canvas 的 `sortingOrder`。可直接使用 `UILayers.Normal` 等预设常量，或在 Inspector 填自定义整数（推荐 401–999）——Odin 下是「预设下拉按钮 + 右侧整数输入框」，下拉选预设、输入框直接键入，两者绑定同一个字段；`Show` / `Prewarm` 会自动建层，无需注册。也可提前调用 `UIRoot.Instance.EnsureLayer(450)`。从旧版升级时，先执行一次 `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`，再开始使用自定义整数层。
+面板的 `layer` 字段就是所属层 Canvas 的 `sortingOrder`。Odin 下预设层由「预设下拉」绘制（选项带层级名，如 Popup-300），自定义整数（推荐 401–999）由「使用自定义层级」开关 + 条件显示的整数框承载：勾选开关后 `Layer` 取自定义值覆盖预设、预设下拉置灰，取消勾选保留已填数值但不生效；`Show` / `Prewarm` 会自动建层，无需注册。也可提前调用 `UIRoot.Instance.EnsureLayer(450)`。从旧版升级时，先执行一次 `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`，再执行 `Tools → Aesir → Modules → Migrate Custom Panel Layers to Custom Field`（把旧自定义值迁到 `customLayer` 并勾选开关），然后开始使用。
 
 需要自定义资源加载时替换默认加载器：
 
@@ -260,8 +259,8 @@ nameplate.Billboard = WorldSpaceUICanvas.WorldSpaceBillboardMode.CameraFacingYLo
 // FollowTarget 留空即表示跟随父级；组件在 Awake 自动补齐 Canvas / RectTransform / Scaler / Raycaster。
 ```
 
-世界空间配置走独立链：组件上的配置 → `UIRoot.WorldSpaceCanvasConfig` → 内存默认
-`UICanvasConfigSO.CreateWorldSpaceDefault()`；世界空间 UI 的生命周期随宿主场景物体，Show / Hide 与蒙版调度请走
+世界空间配置链：组件上的配置 → `UIRoot.WorldSpaceCanvasConfig` → 内存默认
+`UIModuleConfigSO.CreateWorldSpaceDefault()`；世界空间 UI 的生命周期随宿主场景物体，Show / Hide 与蒙版调度请走
 Panel / Window 形态。详见 [Documentation~/ui-module.md](./Documentation~/ui-module.md#世界空间-ui-canvas-预设)。
 
 ### 目录结构
@@ -282,14 +281,13 @@ Runtime/UI/                        # 汇入核心运行时程序集（层根锚�
 ├── AesirBaseWindowViewController.cs # MVC 窗口控制器基类（绑定 Context + Command/Query 能力）
 ├── UIMaskMode.cs                  # 蒙版调度模式枚举（单遮/叠遮）
 ├── UILayers.cs                    # 预设层 sortingOrder 常量
-├── UICanvasConfigSO.cs            # Canvas 配置资产（屏幕空间 / 世界空间两条应用路径）
 ├── WorldSpaceUICanvas.cs          # 世界空间 UI Canvas 预设组件（跟随 / 朝向 / 接线）
-├── UIModuleConfigSO.cs            # UI 模块全局配置资产（单例：蒙版模式等，Resources 兜底 + 可注册加载器）
+├── UIModuleConfigSO.cs            # UI 模块单例配置资产（蒙版模式 + 全部 Canvas 设置，Resources 兜底 + 可注册加载器）
 ├── UIAssetLoader/                 # IUIAssetLoader + ResourcesUILoader
 └── OdinInspector/Binder/          # Binder 组件骨架（经 asmref 汇入全平台 Odin 程序集，随玩家包编译）
 Runtime/Integration/InputSystem/   # Input System 输入模块适配（独立可选程序集）
 Editor/UI/                         # 汇入核心编辑器程序集（层根锚点）
-├── UIModuleMenuItems.cs           # Create UIRoot / Default UICanvasConfig 菜单项
+├── UIModuleMenuItems.cs           # Create UIRoot / UIModuleConfig 菜单项
 ├── UILayerMigrationMenuItems.cs   # 旧枚举层序列化数据一次性迁移菜单
 ├── UIModuleConfigAssetInitializer.cs # UIModuleConfig 资产显式创建入口（幂等；导入时不自动执行，菜单见 Editor/Common/ModuleConfigAssetsMenuItem.cs）
 └── OdinInspector/                 # Odin AttributeProcessors + Binder 编辑器工具链（经 asmref 汇入仅编辑器 Odin 程序集）
@@ -300,7 +298,7 @@ Editor/UI/                         # 汇入核心编辑器程序集（层根锚�
 >   面板可声明任意整数层并由 Show / Prewarm 自动创建。401–999 是推荐自定义区间而非硬限制，业务需自行规划与 Window / WorldSpace 的排序关系。
 > - **面板根节点直接挂层 Canvas 下（无独立 Canvas）** — 同层多面板共享层 Canvas：同图集合批友好，代价是同层穿插打断
 >   batch、无 per-panel Canvas / 独立 sortingOrder 配置位。需要独立 Canvas（动画隔离、渲染特效）请在面板预制体内自行添加子
->   Canvas（不归 UICanvasConfigSO 统一配置管理）；需要独立 Canvas、独立排序或蒙版挡输入的**完整界面**
+>   Canvas（不归 UIModuleConfigSO 统一配置管理）；需要独立 Canvas、独立排序或蒙版挡输入的**完整界面**
 >   请升格为窗口形态（Canvas 根 UI，默认 sortingOrder 2000）。同层内渲染顺序仅由 Show 顺序（`SetAsLastSibling`）决定。
 > - **世界空间 UI 不进注册表** — `WorldSpaceUICanvas` 只提供随世界对象移动的渲染根，生命周期随宿主场景物体，不经
 >   UIModule 的 Show / Hide / 蒙版调度；需要完整生命周期请按 Panel / Window 形态接入。

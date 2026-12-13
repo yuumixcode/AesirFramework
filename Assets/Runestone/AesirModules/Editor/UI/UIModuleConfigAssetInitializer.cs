@@ -14,8 +14,8 @@ namespace Runestone.AesirModules.Editor
         /// <summary>资产固定创建目录（相对项目根）。</summary>
         internal const string AssetDirectory = "Assets/Resources/UIModuleConfig";
 
-        /// <summary>资产固定创建路径（相对项目根）。</summary>
-        internal const string AssetPath = AssetDirectory + "/UIModuleConfig.asset";
+        /// <summary>资产固定创建路径（相对项目根），与运行时配置类的常量保持一致。</summary>
+        internal const string AssetPath = UIModuleConfigSO.AssetPath;
 
         /// <summary>显式创建 UI 模块配置资产（幂等：已存在时跳过）。</summary>
         internal static void EnsureConfigAsset() =>
