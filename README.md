@@ -374,10 +374,12 @@ Editor/Audio/                     # 汇入核心编辑器程序集（层根锚�
 | 类型                                                       | 说明                                                                                                                                                                                                                                                                                                                                                      |
 |------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `SceneModule`                                              | 场景管理单例：Single/Additive 加载（完成/失败/进度回调）、卸载、重载、激活场景切换、`SceneLoadedEvent` / `SceneUnloadedEvent` 场景事件广播、DDOL 序列化配置                                                                                                                                                                                               |
+| `ISceneLoadHandler` / `ISceneLoadOperation`                | 场景加载/卸载实现入口与异步操作视图（核心程序集，只表达"加载和卸载一个场景"）：默认 `SceneManagerSceneLoadHandler` 为纯 SceneManager 逻辑，可经 `SceneModule.RegisterSceneLoadHandler` 在任意时刻替换                                                                                                                              |
 | `SceneModuleConfigSO`                                      | 模块全局配置资产（单例）：全局启动场景兜底 + 加载进度归一化上限；可显式创建于 Resources（`SceneModuleConfig/SceneModuleConfig`，菜单 `Tools/Aesir/Modules/Create Module Config Assets`），可注册自定义加载器替代 Resources 兜底；缺资产时用内存默认配置                                                                                                   |
 | `SceneAssetWrapper`                                        | 可序列化场景引用：GUID 锚点自愈（移动/重命名免疫、断链自恢复）、状态机校验（`State` / `UnsafeReason`）、`TryGet` 安全读取家族；安装 Addressables 时自动扩展地址查询能力。Inspector 面板效果（拖拽/着色/一键修复）需 Odin Inspector，未安装时仅保证 API 可用。功能设计参考 [Eflatun.SceneReference](https://github.com/starikcetin/Eflatun.SceneReference) |
 | `SceneAssetWrapperState` / `SceneAssetWrapperUnsafeReason` | 引用状态（Regular/Addressable/Unsafe）与不安全原因枚举                                                                                                                                                                                                                                                                                                    |
 | `SceneAssetWrapperAddressablesBridge`                      | Addressables 编辑器能力静态桥（核心程序集零 Addressables 依赖，未装包自动隐藏）                                                                                                                                                                                                                                                                           |
+| `AddressablesSceneLoadHandler`                             | Addressables 运行时实现（独立程序集 `Runestone.AesirModules.Addressables`，安装 `com.unity.addressables` 时自动编译并由 Hook 自行注册）：按地址加载/卸载 Addressable 场景，常规场景委托默认实现                                                                                                                                                              |
 | `SceneAssetWrapperException` 异常族                        | 空引用 / 创建失败 / 未装包 / 不可寻址四类专用异常，消息均带"修复 / 规避"双指引                                                                                                                                                                                                                                                                            |
 
 `SceneModule` 主要 API（公开 API 全部为静态成员，直接 `SceneModule.xxx` 调用，无需写 `Instance`）：
@@ -423,6 +425,32 @@ await SceneModuleUniTask.UnloadSceneAsync(scenePath);
 await SceneModuleUniTask.UnloadAllAddedScenesAsync();
 ```
 
+### Addressables 场景加载（可选，自动生效）
+
+工程安装 `com.unity.addressables` 时，宏 `AESIR_MODULES_ADDRESSABLES` 经 versionDefines 生效，运行时程序集
+`Runestone.AesirModules.Addressables`（`Runtime/Integration/Addressables/`）参与编译，并在加载时自行注册实现
+（编辑器 `[InitializeOnLoad]` + 运行时 `RuntimeInitializeOnLoadMethod(BeforeSceneLoad)`，与 InputSystemModuleHook 同款）；
+未安装 Addressables 时该程序集整体不编译，核心主程序集零 Addressables 依赖、行为不变。
+
+注册可在任意时刻进行，调用方仍用同一套 API：
+
+```csharp
+// SceneAssetWrapper：State == Addressable 时按缓存地址加载；卸载/激活/重载同样支持
+SceneModule.LoadSceneSingle(wrapper);
+SceneModule.LoadSceneAdditive(wrapper);
+SceneModule.UnloadScene(wrapper);
+SceneModule.SetActiveScene(wrapper);
+
+// 路径参数：不在 BuildSettings 的路径（含目录分隔或 .unity 后缀）视为 Addressables 地址
+SceneModule.LoadSceneSingle("Scenes/Gameplay");
+SceneModule.LoadSceneAdditive("Scenes/Overlay");
+```
+
+追踪列表、最后加载场景、事件、Single/Additive 语义、进度归一化与失败回调仍全部由 `SceneModule` 负责，
+注册的实现只负责加载/卸载动作。未安装 Addressables 或未注册实现时，Addressable 场景记录错误并走
+`onFailed`，不抛未处理异常。高级用法可随时 `SceneModule.RegisterSceneLoadHandler(ISceneLoadHandler)` /
+`UnregisterSceneLoadHandler()` 替换或恢复默认实现（重复注册覆盖前一个）。
+
 ### 快速开始
 
 1. 预放置（推荐）：把 `SceneModule` 挂到启动场景物体上（或不预放置——首次调用静态 API 时自动创建于
@@ -441,7 +469,7 @@ public class LevelFlow : MonoBehaviour
 
     void Start()
     {
-        // 引用无效（空/不在 BuildSettings）或 Addressable 场景走 onFailed，不抛异常
+        // 引用无效（空/不在 BuildSettings）走 onFailed；Addressable 场景在安装 Addressables 后按地址加载，未安装时同样走 onFailed
         SceneModule.LoadSceneSingle(gameplayScene,
             onCompleted: () => Debug.Log("进入关卡"),
             onProgress: p => Debug.Log($"加载中 {p:P0}"));
@@ -460,8 +488,9 @@ public class LevelFlow : MonoBehaviour
 - **Odin Inspector 边界** — `SceneAssetWrapper` 的 Inspector 面板效果依赖 Odin（经 AttributeProcessor 注入）；未安装
   Odin 时仅保证 API 可用：`SceneAssetWrapper.FromScenePath(...)` 构造、编辑器下 `SceneAsset` 属性代码赋值、TryGet
   家族读取，面板不支持——请改用代码构造引用，把场景加入 BuildSettings 请在 Build Settings 面板手动操作。
-- **Addressable 场景不经 SceneModule 加载** — 安装 Addressables 后 wrapper 提供地址（`Address` /
-  `TryGetAddress`），加载请直接调用 `Addressables.LoadSceneAsync(wrapper.Address)`，卸载同理走 Addressables API。
+- **Addressable 场景可经 SceneModule 加载的前提** — 安装 `com.unity.addressables` 且可选程序集
+  `Runestone.AesirModules.Addressables` 已自动注册实现。未安装/未注册时仍按既有语义拒绝并走失败回调；
+  注册后也可继续直接调用 Addressables API，两条途径并存不冲突。
 - **重复叠加同一路径后果自负** — Unity 会加载两个场景实例而追踪列表按路径只记一条，`UnloadScene`
   按路径只卸载其一，剩余实例脱离追踪；请勿对同一路径重复 `LoadSceneAdditive`。
 - **启动场景（Bootstrap）分工** — 运行时 `SceneModule` 只持有 `bootstrapScene` 引用供用户代码读取（
