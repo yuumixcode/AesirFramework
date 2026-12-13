@@ -1,0 +1,16 @@
+{
+  "name": "Runestone.AesirArchitecture.Samples.Events.Cancellation",
+  "rootNamespace": "Runestone.AesirArchitecture.Samples.Events.Cancellation",
+  "references": [
+    "Runestone.AesirArchitecture"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

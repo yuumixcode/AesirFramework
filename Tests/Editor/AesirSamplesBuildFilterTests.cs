@@ -27,7 +27,7 @@ namespace Runestone.AesirArchitecture.Tests.Editor
             Assert.IsTrue(AesirSamplesBuildFilter.IsSampleScene(
                 "Assets/Runestone/AesirArchitecture/Samples/Counter-Mvc-Quick/Scene/SampleForCounterMvcQuick.unity"));
             Assert.IsTrue(AesirSamplesBuildFilter.IsSampleScene(
-                "Assets/Runestone/AesirModules/Samples/Events/02_Filters/Scene/SampleForEventFilters.unity"));
+                "Assets/Runestone/AesirArchitecture/Samples/Events/02_Filters/Scene/SampleForEventFilters.unity"));
             Assert.IsTrue(AesirSamplesBuildFilter.IsSampleScene(
                 "Assets/Runestone/AesirArchitecture/Samples/AesirTimer/Scene/AesirTimerSample.unity"));
         }
@@ -98,7 +98,7 @@ namespace Runestone.AesirArchitecture.Tests.Editor
                 "Assets/MyCompany/Runestone/AesirArchitecture/Samples/Counter-Mvc-Quick/Scene/SampleForCounterMvcQuick.unity",
                 roots));
             Assert.IsTrue(AesirSamplesBuildFilter.IsSampleScene(
-                "Assets/MyCompany/Runestone/AesirModules/Samples/Events/02_Filters/Scene/SampleForEventFilters.unity",
+                "Assets/MyCompany/Runestone/AesirArchitecture/Samples/Events/02_Filters/Scene/SampleForEventFilters.unity",
                 roots));
 
             // 移动后：非 Samples 目录不误伤；未注入的默认位置路径不命中

@@ -7,6 +7,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- **事件模块完整迁入 RAA（Issue #7，破坏性）** — 事件总线、事件参数、订阅者过滤器、取消传播、诊断 API、SO 资产化与 `UnityEventOnAesirEvent` 桥接从 Aesir Modules 整体迁入 `Runestone.AesirArchitecture`（`Runtime/Modules/Event/`），编辑器保留 `SubclassSelectorDrawer` / `AesirEventArgsSOEditor`，测试、5 个示例与 `Documentation~/event-module.md` 一并迁入。宿主由 `AesirModules.GetOrAddChild` 改为 `AesirArchitecture.GetOrAddChild`（新增同构实现）。**迁移要求**：使用者补一行 `using Runestone.AesirArchitecture;`（RAM 其余模块仍在原命名空间，两个 using 都要保留）；既有 `AesirEventArgsSO` 资产因 `[SerializeReference]` 按「程序集 + 命名空间 + 类名」解析，需重建或人工迁移（本批最重的数据侧破坏）。
+- **门面级事件总线接口 `IEventBus`** — `EventModule.Service` 返回当前实现（默认即 `EventModule` 自身），`EventModule.SetService` 只允许在首次使用前替换，之后抛 `InvalidOperationException`。替换后 `AddListener` / `InvokeEvent` / `RemoveListener` 静态门面全部转发到替换实例。
+
+### Changed
+
+- **`EventModule.InvokeEvent` 缺席语义改为抛异常（破坏性）** — 事件模块不存在时不再静默 `return`，改为抛 `InvalidOperationException`；依赖"发出去没人收也不报错"的存量用法会开始报错。
+- **事件编辑器面板族整体移除（行为变更）** — 事件日志 / 订阅监视 / 手动触发三个窗口及其 Odin 变体（7 文件）删除，`Tools → Aesir → Modules` 下对应菜单项消失；运行时诊断 API `AesirEventDiagnostics`、`AesirEventArgsSOEditor` 与 `SubclassSelectorDrawer` 保留，诊断数据仍可据此自建 HUD。
+
 ## [0.38.1] - 2026-12-08
 
 同步版本号，无运行时变更。本包与 Aesir Modules 0.38.1 同号发版。Aesir Modules 修复了面板 Inspector 无法键入自定义整数 UI 层的问题（Issue #6），详见 RAM 的本版本条目。
