@@ -1,10 +1,10 @@
 {
-  "version": "0.38.1",
-  "tag": "v0.38.1",
+  "version": "0.39.0",
+  "tag": "v0.39.0",
   "packages": [
     {
       "name": "AesirArchitecture",
-      "version": "0.38.1",
+      "version": "0.39.0",
       "files": [
         "Assets/Runestone/AesirArchitecture/AesirPathLookup.asset",
         "Assets/Runestone/AesirArchitecture/CHANGELOG.md",
@@ -171,7 +171,7 @@
     },
     {
       "name": "AesirModules",
-      "version": "0.38.1",
+      "version": "0.39.0",
       "files": [
         "Assets/Runestone/AesirModules/AesirPathLookup.asset",
         "Assets/Runestone/AesirModules/CHANGELOG.md",
@@ -289,7 +289,6 @@
         "Assets/Runestone/AesirModules/Editor/UI/OdinInspector/UIModuleConfigSOAttributeProcessor.cs",
         "Assets/Runestone/AesirModules/Editor/UI/OdinInspector/UIRootAttributeProcessor.cs",
         "Assets/Runestone/AesirModules/Editor/UI/OdinInspector/WorldSpaceUICanvasAttributeProcessor.cs",
-        "Assets/Runestone/AesirModules/Editor/UI/UILayerMigrationMenuItems.cs",
         "Assets/Runestone/AesirModules/Editor/UI/UIModuleConfigAssetInitializer.cs",
         "Assets/Runestone/AesirModules/Editor/UI/UIModuleMenuItems.cs",
         "Assets/Runestone/AesirModules/Editor/UniTask",
