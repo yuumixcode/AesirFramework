@@ -42,9 +42,13 @@ namespace Runestone.AesirModules
         public int Layer => layer;
 
         /// <summary>
-        /// 隐藏时是否销毁并回收实例。
+        /// 隐藏时是否销毁并回收实例。可在运行时修改（只改当前实例的值，不写回预制体资产）。
         /// </summary>
-        public bool DestroyOnHide => destroyOnHide;
+        public bool DestroyOnHide
+        {
+            get => destroyOnHide;
+            set => destroyOnHide = value;
+        }
 
         /// <summary>
         /// 当前是否处于显示状态。由 <see cref="UIModule" /> 驱动。

@@ -265,12 +265,10 @@ namespace Runestone.AesirModules.Tests.Editor.UI
             so.ApplyModifiedProperties();
         }
 
-        /// <summary>经 SerializedObject 修改窗口的 destroyOnHide 序列化字段。</summary>
+        /// <summary>经公开属性修改窗口的 DestroyOnHide（运行时可写）。</summary>
         static void SetDestroyOnHide(AesirBaseWindow window, bool value)
         {
-            var so = new SerializedObject(window);
-            so.FindProperty("destroyOnHide").boolValue = value;
-            so.ApplyModifiedProperties();
+            window.DestroyOnHide = value;
         }
 
         /// <summary>经 SerializedObject 修改窗口的 closeOnMaskClick 序列化字段。</summary>
@@ -484,6 +482,31 @@ namespace Runestone.AesirModules.Tests.Editor.UI
             var reOpened = module.OpenWindow<TestWindow>();
             Assert.AreSame(window, reOpened, "再次 Open 应复用隐藏的实例");
             Assert.AreEqual(new[] { "Init", "Show", "Hide", "Show" }, LifeLog.ToArray());
+        }
+
+        [Test]
+        public void CloseWindow_RuntimeToggleDestroyOnHide_SwitchesBranchOnSameInstance()
+        {
+            var module = CreateModule();
+            TrackUIRoot();
+            CreateRegisteredWindowPrefab(module);
+
+            var window = module.OpenWindow<TestWindow>();
+            Assert.IsTrue(window.DestroyOnHide, "前置：默认应走销毁分叉");
+
+            window.DestroyOnHide = false;
+            module.CloseWindow<TestWindow>();
+            Assert.IsTrue(window != null, "运行时改为 false 后应隐藏复用实例");
+
+            window.DestroyOnHide = true;
+            var reOpened = module.OpenWindow<TestWindow>();
+            Assert.AreSame(window, reOpened, "再次 Open 应复用同一实例");
+
+            var logs = CaptureLogs(() => module.CloseWindow<TestWindow>());
+            AssertHasLog(logs, LogType.Error, "Destroy may not be called from edit mode",
+                "运行时改为 true 后应走销毁分叉");
+            CollectionAssert.Contains(LifeLog, "Close");
+            Assert.IsNull(UIModule.GetWindow<TestWindow>(), "销毁分叉应清理注册表");
         }
 
         [Test]

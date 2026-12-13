@@ -113,11 +113,11 @@ Assets 形态的安装副本）。
 | `UIModule`                             | Component | UI 管理器单例：Panel/Window 分部类、注册/显示/隐藏/预热、批量关闭白名单、完整只读状态与静态快捷 API |
 | `UIRoot`                               | Component | UI 根节点：构建四个预设 Canvas 层（100 / 200 / 300 / 400）+ UICamera + EventSystem；`EnsureLayer(int)` 幂等创建自定义排序层；提供世界空间 Canvas 创建入口与配置引用 |
 | `WorldSpaceUICanvas`                   | Component | 世界空间 UI Canvas 预设组件：挂在场景物体上即获得 `RenderMode.WorldSpace` 渲染根，随世界对象移动 / 可面向相机；不进 UIModule 注册表                                                                                  |
-| `IUIPanel`                             | Engine    | 面板契约：生命周期 `Initialize → Show(payload) → Hide → DestroyPanel`；属性 `Layer` / `DestroyOnHide` / `IsOpen`                                                                                                     |
+| `IUIPanel`                             | Engine    | 面板契约：生命周期 `Initialize → Show(payload) → Hide → DestroyPanel`；属性 `Layer` / `IsOpen`（只读）、`DestroyOnHide`（运行时可读写）                                                                                                     |
 | `AesirBasePanel`                       | Component | 面板抽象基类：虚方法 `OnInit` / `OnShow` / `OnHide` / `OnClose`，序列化字段 `layer` / `destroyOnHide`，便捷方法 `HideSelf()`                                                                                         |
 | `AesirBasePanelView<T>`                | Component | MVP 模式面板视图基类：继承 `AesirBasePanel` 并按 Context 类型绑定（`IView`），经 Context 访问 Model / Service                                                                                                        |
 | `AesirBasePanelViewController<T>`      | Component | MVC 模式面板控制器基类：继承 `AesirBasePanel` 并按 Context 类型绑定（`IController`），经 Context 访问 Model / Service 并可执行 Command / Query                                                                       |
-| `IUIWindow`                            | Engine    | Canvas 根窗口契约：生命周期与面板同构（`Initialize → Show(payload) → Hide → DestroyWindow`），属性 `SortingOrder` / `DestroyOnHide` / `IsOpen` + 蒙版调度 `SetMaskVisible`                                           |
+| `IUIWindow`                            | Engine    | Canvas 根窗口契约：生命周期与面板同构（`Initialize → Show(payload) → Hide → DestroyWindow`），属性 `SortingOrder` / `IsOpen`（只读）、`DestroyOnHide`（运行时可读写）+ 蒙版调度 `SetMaskVisible`                                           |
 | `AesirBaseWindow`                      | Component | 窗口抽象基类：与 `AesirBasePanel` 同构的生命周期虚方法，序列化字段 `sortingOrder`（默认 2000，高于面板推荐自定义区间）/ `destroyOnHide` / `closeOnMaskClick`，蒙版点击虚方法 `OnMaskClicked()`，便捷方法 `CloseSelf()`       |
 | `AesirBaseWindowView<T>`               | Component | MVP 模式窗口视图基类：继承 `AesirBaseWindow` 并按 Context 类型绑定（`IView`）                                                                                                                                        |
 | `AesirBaseWindowViewController<T>`     | Component | MVC 模式窗口控制器基类：继承 `AesirBaseWindow` 并按 Context 类型绑定（`IController`），可执行 Command / Query                                                                                                        |
@@ -147,6 +147,10 @@ UIModule.Show<MainMenuPanel>();
 
 // 带参数显示（强类型 payload）
 UIModule.Show<ConfirmDialogPanel, ConfirmData>(new ConfirmData { message = "确定？" });
+
+// 运行时切换关闭策略（只改当前实例，不写回预制体资产）
+var panel = UIModule.Get<ConfirmDialogPanel>();
+if (panel != null) panel.DestroyOnHide = false;
 
 // 关闭面板（按面板的 DestroyOnHide 决定销毁或缓存复用）
 UIModule.Hide<ConfirmDialogPanel>();

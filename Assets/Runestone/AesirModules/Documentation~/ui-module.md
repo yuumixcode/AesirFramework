@@ -77,6 +77,9 @@ ResolvePrefab → InstantiateInactive（停用克隆，不触发 Awake/OnEnable�
 | `HidePanel` 且 `DestroyOnHide=false`  | `OnHide`（实例缓存复用）                       |
 | 场景卸载 / 外部 `Destroy(gameObject)` | 仅 `OnDestroy`                                 |
 
+`DestroyOnHide` 是面板/窗口实例的公开属性，可在运行时切换（例如高负载时改为隐藏复用、低负载时改为销毁回收）：
+下一次 `HidePanel` / `CloseWindow` 按当时的取值决定分叉，赋值只改当前实例，不写回预制体资产。
+
 **事件解绑、订阅释放必须放在 `OnDestroy`（或 `OnClose` + `OnDestroy` 两处）**。`OnClose` 只在受控销毁路径调用，仅写
 `OnClose` 的清理逻辑会在场景切换时泄漏（MiniEvent / ObservableValue 的订阅没有死引用清理兜底）。
 

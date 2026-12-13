@@ -197,12 +197,10 @@ namespace Runestone.AesirModules.Tests
             so.ApplyModifiedProperties();
         }
 
-        /// <summary>经 SerializedObject 修改窗口 destroyOnHide 序列化字段（与 EditMode 用例同款）。</summary>
+        /// <summary>经公开属性修改窗口 DestroyOnHide（运行时可写，与 EditMode 用例同款）。</summary>
         static void SetDestroyOnHide(AesirBaseWindow window, bool value)
         {
-            var so = new SerializedObject(window);
-            so.FindProperty("destroyOnHide").boolValue = value;
-            so.ApplyModifiedProperties();
+            window.DestroyOnHide = value;
         }
 
         /// <summary>测试窗口 A（基类 OnDestroy 已驱动反清理，无需覆写）。</summary>

@@ -12,8 +12,9 @@ namespace Runestone.AesirModules
 
         /// <summary>
         /// 隐藏时是否销毁并回收实例。<c>false</c> 则仅隐藏，再次打开时复用。
+        /// 可在运行时修改；下次关闭按当时取值决定销毁或隐藏。
         /// </summary>
-        bool DestroyOnHide { get; }
+        bool DestroyOnHide { get; set; }
 
         /// <summary>
         /// 当前是否处于显示状态。

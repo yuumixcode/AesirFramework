@@ -163,12 +163,10 @@ namespace Runestone.AesirModules.Tests.Editor.UI
             return panel;
         }
 
-        /// <summary>经 SerializedObject 修改面板的 destroyOnHide 序列化字段。</summary>
+        /// <summary>经公开属性修改面板的 DestroyOnHide（运行时可写）。</summary>
         static void SetDestroyOnHide(AesirBasePanel panel, bool value)
         {
-            var so = new SerializedObject(panel);
-            so.FindProperty("destroyOnHide").boolValue = value;
-            so.ApplyModifiedProperties();
+            panel.DestroyOnHide = value;
         }
 
         static void SetLayer(AesirBasePanel panel, int value)
@@ -341,6 +339,30 @@ namespace Runestone.AesirModules.Tests.Editor.UI
             var reShown = module.ShowPanel<TestPanel>();
             Assert.AreSame(panel, reShown, "再次 Show 应复用隐藏的实例");
             Assert.AreEqual(new[] { "Init", "Show", "Hide", "Show" }, LifeLog.ToArray());
+        }
+
+        [Test]
+        public void HidePanel_RuntimeToggleDestroyOnHide_SwitchesBranchOnSameInstance()
+        {
+            var module = CreateModule();
+            TrackUIRoot();
+            CreateRegisteredPrefab(module);
+
+            var panel = module.ShowPanel<TestPanel>();
+            Assert.IsTrue(panel.DestroyOnHide, "前置：默认应走销毁分叉");
+
+            panel.DestroyOnHide = false;
+            module.HidePanel<TestPanel>();
+            Assert.IsTrue(panel != null, "运行时改为 false 后应隐藏复用实例");
+
+            panel.DestroyOnHide = true;
+            var reShown = module.ShowPanel<TestPanel>();
+            Assert.AreSame(panel, reShown, "再次 Show 应复用同一实例");
+
+            var logs = CaptureLogs(() => module.HidePanel<TestPanel>());
+            AssertHasLog(logs, LogType.Error, "Destroy may not be called from edit mode",
+                "运行时改为 true 后应走销毁分叉");
+            CollectionAssert.Contains(LifeLog, "Close");
         }
 
         [Test]
