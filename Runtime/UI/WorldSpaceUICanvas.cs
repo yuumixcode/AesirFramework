@@ -68,7 +68,7 @@ namespace Runestone.AesirModules
 
         [Tooltip("世界空间 Canvas 配置。为空时回退 UIRoot 的世界空间配置，再回退内存默认预设")]
         [SerializeField]
-        UICanvasConfigSO canvasConfig;
+        UIModuleConfigSO canvasConfig;
 
         [Tooltip("Canvas 的 sortingOrder。默认 1000，高于面板推荐自定义区间（401–999）、低于窗口默认值（2000）")]
         [SerializeField]
@@ -115,7 +115,7 @@ namespace Runestone.AesirModules
         }
 
         /// <summary>本组件使用的世界空间 Canvas 配置。</summary>
-        public UICanvasConfigSO CanvasConfig => canvasConfig;
+        public UIModuleConfigSO CanvasConfig => canvasConfig;
 
         /// <summary>Canvas 的 sortingOrder。</summary>
         public int SortingOrder => sortingOrder;
@@ -129,7 +129,7 @@ namespace Runestone.AesirModules
         /// 通常在 Awake 中自动调用；运行时修改配置字段后可手动调用本方法即时生效。
         /// </summary>
         /// <param name="overrideConfig">可选的配置覆盖。非 null 时写入序列化字段并作为本次配置来源，便于运行时换配置。</param>
-        public void Build(UICanvasConfigSO overrideConfig = null)
+        public void Build(UIModuleConfigSO overrideConfig = null)
         {
             EnsureCanvasComponents();
 
@@ -145,7 +145,7 @@ namespace Runestone.AesirModules
             ApplyTransform(false);
         }
 
-        UICanvasConfigSO ResolveConfig()
+        UIModuleConfigSO ResolveConfig()
         {
             if (canvasConfig != null)
             {
@@ -162,7 +162,7 @@ namespace Runestone.AesirModules
                 }
             }
 
-            canvasConfig = UICanvasConfigSO.CreateWorldSpaceDefault();
+            canvasConfig = UIModuleConfigSO.CreateWorldSpaceDefault();
             return canvasConfig;
         }
 

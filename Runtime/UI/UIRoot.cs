@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using Runestone.AesirArchitecture;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -28,13 +27,10 @@ namespace Runestone.AesirModules
         const int TransparentFXLayerIndex = 1;
         const int UILayerMask = (1 << UILayerIndex) | (1 << TransparentFXLayerIndex);
         internal const string LayerCanvasesFieldName = nameof(layerCanvases);
-        internal const string UICanvasConfigFieldName = nameof(uiCanvasConfigSO);
-        internal const string WorldSpaceCanvasConfigFieldName = nameof(worldSpaceCanvasConfig);
+        internal const string ModuleConfigFieldName = nameof(uiModuleConfigSO);
         internal const string DontDestroyOnLoadFieldName = nameof(dontDestroyOnLoad);
 
         static UIRoot _instance;
-        static UICanvasConfigSO _defaultCanvasConfig;
-        static UICanvasConfigSO _defaultWorldSpaceCanvasConfig;
 
         /// <summary>
         /// 是否将本物体加入 DontDestroyOnLoad 场景（仅根物体生效；预放置为子物体时本字段不参与判断，DDOL 跟随宿主）。
@@ -52,10 +48,7 @@ namespace Runestone.AesirModules
         bool dontDestroyOnLoad = true;
 
         [SerializeField]
-        UICanvasConfigSO uiCanvasConfigSO;
-
-        [SerializeField]
-        UICanvasConfigSO worldSpaceCanvasConfig;
+        UIModuleConfigSO uiModuleConfigSO;
 
         /// <summary>
         /// UI 专用相机引用。首次构建时赋值并随场景序列化持久，后续初始化引用非空即跳过，不按物体名查找。
@@ -122,59 +115,21 @@ namespace Runestone.AesirModules
         public Camera UICamera => uiCamera;
 
         /// <summary>
-        /// 运行时默认配置（仅内存实例）。静态缓存避免编辑器下反复调用 <see cref="Build" /> 时重复 CreateInstance 造成泄漏。
+        /// 唯一 UI 配置（层 Canvas、窗口根 Canvas 与世界空间 Canvas 共用）。
+        /// 未设置时回退 <see cref="UIModuleConfigSO.Instance" />（Resources 资产或内存默认实例）。
         /// </summary>
-        static UICanvasConfigSO DefaultCanvasConfig
-        {
-            get
-            {
-                if (_defaultCanvasConfig == null)
-                {
-                    _defaultCanvasConfig = UICanvasConfigSO.CreateDefault();
-                }
-
-                return _defaultCanvasConfig;
-            }
-        }
+        public UIModuleConfigSO Config => EnsureConfig();
 
         /// <summary>
-        /// 世界空间预设的运行时默认配置（仅内存实例）。静态缓存避免反复构建时重复 CreateInstance。
+        /// 世界空间 Canvas 配置。与 <see cref="Config" /> 同源；<see cref="WorldSpaceUICanvas" />
+        /// 在无组件级覆盖时取本属性。
         /// </summary>
-        static UICanvasConfigSO DefaultWorldSpaceCanvasConfig
-        {
-            get
-            {
-                if (_defaultWorldSpaceCanvasConfig == null)
-                {
-                    _defaultWorldSpaceCanvasConfig = UICanvasConfigSO.CreateWorldSpaceDefault();
-                }
-
-                return _defaultWorldSpaceCanvasConfig;
-            }
-        }
-
-        /// <summary>
-        /// 世界空间 Canvas 的统一配置（<see cref="WorldSpaceUICanvas" /> 接线共用）。
-        /// 未设置时回退 <see cref="UICanvasConfigSO.CreateWorldSpaceDefault" /> 的内存预设。
-        /// 与 <see cref="CanvasConfig" />（仅管屏幕空间层 Canvas 与窗口根 Canvas）分属两条独立配置链。
-        /// </summary>
-        public UICanvasConfigSO WorldSpaceCanvasConfig => worldSpaceCanvasConfig;
+        public UIModuleConfigSO WorldSpaceCanvasConfig => EnsureConfig();
 
         /// <summary>
         /// 统一 Canvas 配置（层 Canvas 与窗口接线共用）。未设置时回退默认配置。
         /// </summary>
-        internal UICanvasConfigSO CanvasConfig
-        {
-            get
-            {
-                if (uiCanvasConfigSO == null)
-                {
-                    EnsureCanvasConfig();
-                }
-
-                return uiCanvasConfigSO;
-            }
-        }
+        internal UIModuleConfigSO CanvasConfig => EnsureConfig();
 
         void Awake()
         {
@@ -235,8 +190,7 @@ namespace Runestone.AesirModules
         /// <remarks>
         /// 非泛型类按框架铁律在类内声明 <c>[RuntimeInitializeOnLoadMethod]</c> 自重置，
         /// 而非经 <see cref="ResetStaticsAssistant" />（该助手仅服务泛型类——泛型类中的 RIOLM 会被 Unity 静默跳过）。
-        /// <c>_defaultCanvasConfig</c> 是运行时按需创建的默认配置资产（见 <c>CreateDefault</c>），
-        /// 非场景引用：解除引用后交由 GC 回收（无强引用），下次访问 <c>DefaultCanvasConfig</c> 时重建。
+        /// 配置资产引用由 UIModuleConfigSO 自身按 Resources 兜底或加载器解析，不在此处缓存。
         /// <c>CreateInputModule</c> 由 Runestone.AesirModules.InputSystem 程序集注册（<c>InputSystemModuleHook</c>：
         /// 编辑器 <c>[InitializeOnLoad]</c> 静态构造 + 运行时 <c>BeforeSceneLoad</c> 两级注册），
         /// 此处清空不会丢注册——本重置跑在 <c>SubsystemRegistration</c>，早于 <c>BeforeSceneLoad</c>。
@@ -247,16 +201,12 @@ namespace Runestone.AesirModules
         static void ResetStatics()
         {
             _instance = null;
-            _defaultCanvasConfig = null;
-            _defaultWorldSpaceCanvasConfig = null;
             CreateInputModule = null;
         }
 
         void Initialize()
         {
             EnsureUIComponents();
-            EnsureCanvasConfig();
-            EnsureWorldSpaceCanvasConfig();
             ApplyCanvasConfig();
         }
 
@@ -278,7 +228,7 @@ namespace Runestone.AesirModules
         /// <returns>新建的 <see cref="WorldSpaceUICanvas" /> 组件；目标为空时返回 null。</returns>
         public WorldSpaceUICanvas CreateWorldSpaceCanvas(Transform worldTarget,
             string canvasName = "WorldSpaceCanvas",
-            UICanvasConfigSO config = null)
+            UIModuleConfigSO config = null)
         {
             if (worldTarget == null)
             {
@@ -287,8 +237,6 @@ namespace Runestone.AesirModules
                 return null;
             }
 
-            EnsureWorldSpaceCanvasConfig();
-
             var go = new GameObject(canvasName);
             go.transform.SetParent(worldTarget, false);
             var worldCanvas = go.AddComponent<WorldSpaceUICanvas>();
@@ -296,25 +244,15 @@ namespace Runestone.AesirModules
             return worldCanvas;
         }
 
-        void EnsureWorldSpaceCanvasConfig()
-        {
-            if (worldSpaceCanvasConfig == null)
-            {
-                worldSpaceCanvasConfig = DefaultWorldSpaceCanvasConfig;
-            }
-        }
-
         /// <summary>
         /// 构建 UI 层级结构。幂等调用：引用非空的物体直接跳过（子物体重命名不受影响），
         /// 引用缺失时按约定名回收旧版已搭建的子物体，不会重复创建。
         /// 与运行时 <see cref="Initialize" /> 走同一套配置路径：
-        /// 优先应用 Inspector 已序列化的 <see cref="uiCanvasConfigSO" />，未设置时使用静态缓存的默认配置。
+        /// 优先应用 Inspector 已序列化的 <see cref="uiModuleConfigSO" />，未设置时回退 <see cref="UIModuleConfigSO.Instance" />。
         /// </summary>
         public void Build()
         {
             EnsureUIComponents();
-            EnsureCanvasConfig();
-            EnsureWorldSpaceCanvasConfig();
             ApplyCanvasConfig();
         }
 
@@ -351,7 +289,7 @@ namespace Runestone.AesirModules
             }
 
             EnsureUICamera();
-            EnsureCanvasConfig();
+            EnsureConfig();
 
             var layerName = GetLayerName(sortingOrder);
             var layerTransform = FindChild(layerName);
@@ -364,7 +302,7 @@ namespace Runestone.AesirModules
 
             canvas = BuildLayerCanvas(layerTransform, sortingOrder);
             SetLayerCanvas(sortingOrder, canvas);
-            uiCanvasConfigSO.ApplyToCanvas(canvas);
+            uiModuleConfigSO.ApplyToCanvas(canvas);
             canvas.sortingOrder = sortingOrder;
             // 添加 RectTransform 会替换原 Transform，后续必须使用 Canvas 上的当前引用
             SetLayerRecursively(canvas.transform, UILayerIndex);
@@ -388,22 +326,19 @@ namespace Runestone.AesirModules
             SetLayerRecursively(transform, UILayerIndex);
         }
 
-        void EnsureCanvasConfig()
+        UIModuleConfigSO EnsureConfig()
         {
-            if (uiCanvasConfigSO != null)
+            if (uiModuleConfigSO == null)
             {
-                return;
+                uiModuleConfigSO = UIModuleConfigSO.Instance;
             }
 
-            uiCanvasConfigSO = DefaultCanvasConfig;
+            return uiModuleConfigSO;
         }
 
         void ApplyCanvasConfig()
         {
-            if (uiCanvasConfigSO == null)
-            {
-                return;
-            }
+            EnsureConfig();
 
             foreach (var entry in layerCanvases)
             {
@@ -412,7 +347,7 @@ namespace Runestone.AesirModules
                     continue;
                 }
 
-                uiCanvasConfigSO.ApplyToCanvas(entry.canvas);
+                uiModuleConfigSO.ApplyToCanvas(entry.canvas);
                 entry.canvas.sortingOrder = entry.layer;
             }
         }
@@ -593,47 +528,17 @@ namespace Runestone.AesirModules
         }
 
 #if UNITY_EDITOR
-        public const string DefaultCanvasConfigPath =
-            "Assets/Resources/UIConfig_Default/Default_UICanvasConfig.asset";
-
-        internal const string CreateCanvasConfigAssetMethodName = nameof(CreateAndLoadCanvasConfigAsset);
+        internal const string CreateConfigAssetMethodName = nameof(CreateAndLoadConfigAsset);
 
         /// <summary>
-        /// 确保默认 UICanvasConfig 资产存在：已存在则直接加载返回，不存在则创建目录与资产。
-        /// 幂等操作，供 Inspector 按钮（<see cref="CreateAndLoadCanvasConfigAsset" />）与
-        /// Assets/Create 菜单（UIModuleMenuItems）共用，避免两份等价实现产生行为漂移。
+        /// Inspector 按钮（Odin）：确保唯一配置资产存在并加载到 [UIRoot]（幂等）。
         /// </summary>
-        public static UICanvasConfigSO EnsureDefaultCanvasConfigAsset()
+        public void CreateAndLoadConfigAsset()
         {
-            var existing = AssetDatabase.LoadAssetAtPath<UICanvasConfigSO>(DefaultCanvasConfigPath);
-            if (existing != null)
-            {
-                return existing;
-            }
-
-            var dir = Path.GetDirectoryName(DefaultCanvasConfigPath);
-            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
-            {
-                Directory.CreateDirectory(dir);
-                AssetDatabase.Refresh();
-            }
-
-            var config = ScriptableObject.CreateInstance<UICanvasConfigSO>();
-            AssetDatabase.CreateAsset(config, DefaultCanvasConfigPath);
-            AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
-            return config;
-        }
-
-        /// <summary>
-        /// Inspector 按钮（Odin）：确保默认资产存在并加载到 [UIRoot]（幂等）。
-        /// </summary>
-        public void CreateAndLoadCanvasConfigAsset()
-        {
-            uiCanvasConfigSO = EnsureDefaultCanvasConfigAsset();
+            uiModuleConfigSO = UIModuleConfigSO.EnsureAsset();
             EditorUtility.SetDirty(this);
             AesirModulesDebug.Log(AesirModulesDebug.UIModuleTag,
-                "成功加载默认的 UICanvasConfig 资产到 [UIRoot]，资产路径为：" + DefaultCanvasConfigPath);
+                "成功加载默认的 UIModuleConfig 资产到 [UIRoot]，资产路径为：" + UIModuleConfigSO.AssetPath);
         }
 #endif
     }

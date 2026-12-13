@@ -11,6 +11,17 @@
 
 - **`DestroyOnHide` 支持运行时修改（破坏性）** — `IUIPanel.DestroyOnHide` / `IUIWindow.DestroyOnHide` 契约由只读改为可读写，`AesirBasePanel` / `AesirBaseWindow` 以公开属性暴露序列化字段 `destroyOnHide`。可在运行时按性能需要切换销毁/隐藏复用策略，下一次 `HidePanel` / `CloseWindow` 按当时取值决定分叉；赋值只作用于当前实例，不写回预制体资产。**迁移要求**：自定义 `IUIPanel` / `IUIWindow` 实现者需补 `set` 访问器；仅继承 `AesirBasePanel` / `AesirBaseWindow` 的业务代码无需改动。
 
+### Changed
+
+- **面板层级配置拆成「预设下拉 + 自定义层开关」，取代 0.38.1 的 `AppendNextDrawer` 方案** — 0.38.1 把预设下拉与整数输入框用 `AppendNextDrawer` 挤在同一个 `layer` 字段上：下拉与手输互相覆盖同一字段，预设下拉也只显示四个裸数字。现改为三个序列化字段——`layer`（预设层）、`useCustomLayer`（开关）、`customLayer`（自定义整数，默认 450），`IUIPanel.Layer` 变为 `useCustomLayer ? customLayer : layer`：勾选开关即覆盖预设，取消勾选保留已填数值但不生效。Odin 下「UI 层 Sorting Order」改由新的 `PresetLayerDrawer` 绘制，选项文案带层级名（Background-100 / Normal-200 / Popup-300 / Top-400），并带 `DisableIf`——勾选开关时预设下拉置灰；自定义整数由「使用自定义层级」开关 + `ShowIf` 条件显示的整数框承载。`UILayers` 新增 `PresetNames` / `IsPreset` / `GetDisplayName` / `GetNearestPreset`（均 internal）。`UIRoot` 与层 Canvas 逻辑零变更，`AesirBasePanel` 主类仍零 Odin 依赖。
+- **Canvas 配置合并进 `UIModuleConfigSO`，移除 `UICanvasConfigSO`（破坏性）** — 此前 Canvas 配置分两份：`UIModuleConfigSO`（模块级）与 `UICanvasConfigSO`（屏幕空间层 / 窗口根 / 世界空间）。现统一为单一 `UIModuleConfigSO`，承载渲染模式、缩放、密度、Raycaster 等全部 Canvas 字段；`UIRoot` / `WorldSpaceUICanvas` 的配置引用与 `CreateWorldSpaceCanvas` 参数类型一并改为 `UIModuleConfigSO`，`UIModuleConfigSOAttributeProcessor` 承接原 `UICanvasConfigSOAttributeProcessor` 的 Odin 显示（GUID 不变，等价重命名）。**迁移要求**：场景 / 预制体上引用 `UICanvasConfigSO` 的配置字段改挂 `UIModuleConfigSO`；代码中 `CreateWorldSpaceDefault()` / `ApplyToCanvas` / `ApplyToWorldSpaceCanvas` 调用方把类型改为 `UIModuleConfigSO`。
+- **面板自定义层迁移入口** — 新增菜单 `Tools → Aesir → Modules → Migrate Custom Panel Layers to Custom Field`：把预设层字段里遗留的自定义 sortingOrder（如 450）迁到 `customLayer` 并勾选开关、预设层字段归到最接近的预设；幂等可重复执行。未迁移的旧数据运行时行为不变，只是预设下拉里选不到该值。
+
+### Removed
+
+- `AesirBasePanelAttributeProcessor` 不再给 `layer` 注入 `ValueDropdownAttribute`（含 `AppendNextDrawer`）；配套 EditMode 用例 `AesirBasePanelAttributeProcessorTests` 改断言 `layer` 上的 `PresetLayerAttribute` / `DisableIfAttribute` 与 `customLayer` 上的 `ShowIfAttribute`。`AesirBasePanel.GetPresetLayers()` 保留供既有断言取值。
+- `UICanvasConfigSO` / `UICanvasConfigSOAttributeProcessor` 随 Canvas 配置合并移除，职责并入 `UIModuleConfigSO` / `UIModuleConfigSOAttributeProcessor`。
+
 ## [0.38.1] - 2026-12-08
 
 ### Fixed

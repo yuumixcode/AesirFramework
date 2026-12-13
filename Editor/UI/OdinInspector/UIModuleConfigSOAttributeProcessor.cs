@@ -7,10 +7,10 @@ using Sirenix.OdinInspector.Editor;
 namespace Runestone.AesirModules.Editor.OdinInspector
 {
     /// <summary>
-    /// 为 <see cref="UICanvasConfigSO" /> 提供 Odin Inspector 属性处理器，
+    /// 为 <see cref="UIModuleConfigSO" /> 提供 Odin Inspector 属性处理器，
     /// 动态注入 Odin 专属显示特性（分组、条件显示等），使 Runtime 程序集零 Odin 依赖。
     /// </summary>
-    public class UICanvasConfigSOAttributeProcessor : OdinAttributeProcessor<UICanvasConfigSO>
+    public class UIModuleConfigSOAttributeProcessor : OdinAttributeProcessor<UIModuleConfigSO>
     {
         /// <summary>
         /// 为各序列化字段注入 Odin 显示特性（分组、条件显示等）。
@@ -21,98 +21,98 @@ namespace Runestone.AesirModules.Editor.OdinInspector
         {
             switch (member.Name)
             {
-                case nameof(UICanvasConfigSO.renderMode):
+                case nameof(UIModuleConfigSO.renderMode):
                     attributes.Add(new BoxGroupAttribute("Canvas Component"));
                     break;
 
-                case nameof(UICanvasConfigSO.pixelPerfect):
+                case nameof(UIModuleConfigSO.pixelPerfect):
                     attributes.Add(new BoxGroupAttribute("Canvas Component"));
                     break;
 
-                case nameof(UICanvasConfigSO.planeDistance):
+                case nameof(UIModuleConfigSO.planeDistance):
                     attributes.Add(new BoxGroupAttribute("Canvas Component"));
                     break;
 
-                case nameof(UICanvasConfigSO.sortingLayerName):
+                case nameof(UIModuleConfigSO.sortingLayerName):
                     attributes.Add(new BoxGroupAttribute("Canvas Component"));
-                    attributes.Add(new ValueDropdownAttribute(nameof(UICanvasConfigSO.GetSortingLayerNames)));
+                    attributes.Add(new ValueDropdownAttribute(nameof(UIModuleConfigSO.GetSortingLayerNames)));
                     break;
 
-                case nameof(UICanvasConfigSO.additionalShaderChannels):
-                    attributes.Add(new BoxGroupAttribute("Canvas Component"));
-                    break;
-
-                case nameof(UICanvasConfigSO.vertexColorAlwaysGammaSpace):
+                case nameof(UIModuleConfigSO.additionalShaderChannels):
                     attributes.Add(new BoxGroupAttribute("Canvas Component"));
                     break;
 
-                case nameof(UICanvasConfigSO.scaleMode):
+                case nameof(UIModuleConfigSO.vertexColorAlwaysGammaSpace):
+                    attributes.Add(new BoxGroupAttribute("Canvas Component"));
+                    break;
+
+                case nameof(UIModuleConfigSO.scaleMode):
                     attributes.Add(new BoxGroupAttribute("Canvas Scaler Component"));
                     break;
 
-                case nameof(UICanvasConfigSO.referenceResolution):
-                    attributes.Add(new BoxGroupAttribute("Canvas Scaler Component"));
-                    attributes.Add(new ShowIfAttribute(
-                        nameof(UICanvasConfigSO.ScaleModeIsScaleWithScreenSize)));
-                    break;
-
-                case nameof(UICanvasConfigSO.screenMatchMode):
+                case nameof(UIModuleConfigSO.referenceResolution):
                     attributes.Add(new BoxGroupAttribute("Canvas Scaler Component"));
                     attributes.Add(new ShowIfAttribute(
-                        nameof(UICanvasConfigSO.ScaleModeIsScaleWithScreenSize)));
+                        nameof(UIModuleConfigSO.ScaleModeIsScaleWithScreenSize)));
                     break;
 
-                case nameof(UICanvasConfigSO.scaleFactor):
+                case nameof(UIModuleConfigSO.screenMatchMode):
                     attributes.Add(new BoxGroupAttribute("Canvas Scaler Component"));
                     attributes.Add(new ShowIfAttribute(
-                        nameof(UICanvasConfigSO.ScaleModeIsConstantPixelSize)));
+                        nameof(UIModuleConfigSO.ScaleModeIsScaleWithScreenSize)));
                     break;
 
-                case nameof(UICanvasConfigSO.matchWidthOrHeight):
+                case nameof(UIModuleConfigSO.scaleFactor):
                     attributes.Add(new BoxGroupAttribute("Canvas Scaler Component"));
-                    attributes.Add(new ShowIfAttribute(nameof(UICanvasConfigSO
+                    attributes.Add(new ShowIfAttribute(
+                        nameof(UIModuleConfigSO.ScaleModeIsConstantPixelSize)));
+                    break;
+
+                case nameof(UIModuleConfigSO.matchWidthOrHeight):
+                    attributes.Add(new BoxGroupAttribute("Canvas Scaler Component"));
+                    attributes.Add(new ShowIfAttribute(nameof(UIModuleConfigSO
                         .ScaleModeIsScaleWithScreenSizeAndScreenMatchModeIsMatchWidthOrHeight)));
                     break;
 
-                case nameof(UICanvasConfigSO.referencePixelsPerUnit):
+                case nameof(UIModuleConfigSO.referencePixelsPerUnit):
                     attributes.Add(new BoxGroupAttribute("Canvas Scaler Component"));
                     break;
 
-                case nameof(UICanvasConfigSO.physicalUnit):
-                    attributes.Add(new BoxGroupAttribute("Canvas Scaler Component"));
-                    attributes.Add(new ShowIfAttribute(
-                        nameof(UICanvasConfigSO.ScaleModeIsConstantPhysicalSize)));
-                    break;
-
-                case nameof(UICanvasConfigSO.fallbackScreenDPI):
+                case nameof(UIModuleConfigSO.physicalUnit):
                     attributes.Add(new BoxGroupAttribute("Canvas Scaler Component"));
                     attributes.Add(new ShowIfAttribute(
-                        nameof(UICanvasConfigSO.ScaleModeIsConstantPhysicalSize)));
+                        nameof(UIModuleConfigSO.ScaleModeIsConstantPhysicalSize)));
                     break;
 
-                case nameof(UICanvasConfigSO.defaultSpriteDPI):
+                case nameof(UIModuleConfigSO.fallbackScreenDPI):
                     attributes.Add(new BoxGroupAttribute("Canvas Scaler Component"));
                     attributes.Add(new ShowIfAttribute(
-                        nameof(UICanvasConfigSO.ScaleModeIsConstantPhysicalSize)));
+                        nameof(UIModuleConfigSO.ScaleModeIsConstantPhysicalSize)));
                     break;
 
-                case nameof(UICanvasConfigSO.ignoreReversedGraphics):
+                case nameof(UIModuleConfigSO.defaultSpriteDPI):
+                    attributes.Add(new BoxGroupAttribute("Canvas Scaler Component"));
+                    attributes.Add(new ShowIfAttribute(
+                        nameof(UIModuleConfigSO.ScaleModeIsConstantPhysicalSize)));
+                    break;
+
+                case nameof(UIModuleConfigSO.ignoreReversedGraphics):
                     attributes.Add(new BoxGroupAttribute("Graphic Raycaster Component"));
                     break;
 
-                case nameof(UICanvasConfigSO.blockingObjects):
+                case nameof(UIModuleConfigSO.blockingObjects):
                     attributes.Add(new BoxGroupAttribute("Graphic Raycaster Component"));
                     break;
 
-                case nameof(UICanvasConfigSO.blockingMask):
+                case nameof(UIModuleConfigSO.blockingMask):
                     attributes.Add(new BoxGroupAttribute("Graphic Raycaster Component"));
                     break;
 
-                case nameof(UICanvasConfigSO.worldSpaceDynamicPixelsPerUnit):
+                case nameof(UIModuleConfigSO.worldSpaceDynamicPixelsPerUnit):
                     attributes.Add(new BoxGroupAttribute("World Space Preset"));
                     break;
 
-                case nameof(UICanvasConfigSO.worldSpaceReferencePixelsPerUnit):
+                case nameof(UIModuleConfigSO.worldSpaceReferencePixelsPerUnit):
                     attributes.Add(new BoxGroupAttribute("World Space Preset"));
                     break;
             }

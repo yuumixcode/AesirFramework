@@ -121,7 +121,7 @@ is a kind of `Exception` 式），`XxxCanvas` 会被误读为 `UnityEngine.Canva
 
 - **层级自声明**：`[SerializeField] int sortingOrder = 2000`——挂载时应用到根
   Canvas，默认高于面板推荐自定义区间（401–999）；多窗口按此值自治排序，同值时后开者居上（sibling 位置）；
-- **挂载接线**（`UIModule` 在实例化时统一执行）：挂载 UIRoot 直下 → 应用 `UICanvasConfigSO`（渲染模式
+- **挂载接线**（`UIModule` 在实例化时统一执行）：挂载 UIRoot 直下 → 应用 `UIModuleConfigSO`（渲染模式
   ScreenSpaceCamera / CanvasScaler / GraphicRaycaster）→ 接线 `UICamera` → 应用窗口声明的 sortingOrder → 递归设置
   UI 层（layer 5，保证从零新建、默认 layer 0 的预制体内容能被 UICamera 渲染）。根节点缺 Canvas 组件时报错中止，不保留半挂载实例。
 
@@ -227,8 +227,8 @@ var closed = UIModule.Instance.CloseAllWindows(typeof(ModalWindowBase));
 - 子树递归归入 UI 层（layer 5），使 UIRoot 的 UICamera 能渲染（主游戏相机需自行排除 UI 层）。
 
 配置来源优先级：`WorldSpaceUICanvas` 组件上显式指定的配置 → `UIRoot.WorldSpaceCanvasConfig` → 内存默认预设
-`UICanvasConfigSO.CreateWorldSpaceDefault()`。与屏幕空间的 `UICanvasConfigSO`（层 Canvas / 窗口根）是
-**两条独立配置链，互不覆盖**。
+`UIModuleConfigSO.CreateWorldSpaceDefault()`。二者同为 `UIModuleConfigSO` 类型，但屏幕空间（层 Canvas / 窗口根）
+与世界空间各走**一条独立配置链，互不覆盖**：组件持各自的配置引用，世界空间另经 `UIRoot.WorldSpaceCanvasConfig` 回落。
 
 ### 跟随目标与朝向
 
@@ -248,14 +248,14 @@ var closed = UIModule.Instance.CloseAllWindows(typeof(ModalWindowBase));
 var canvas = UIRoot.Instance.CreateWorldSpaceCanvas(character.transform, "Nameplate");
 
 // 显式配置 + 局部偏移 + 广告牌朝向
-var config = UICanvasConfigSO.CreateWorldSpaceDefault();
+var config = UIModuleConfigSO.CreateWorldSpaceDefault();
 var popup = UIRoot.Instance.CreateWorldSpaceCanvas(interactable.transform, "InteractHint", config);
 popup.PositionOffset = new Vector3(0f, 2f, 0f);
 popup.FaceCamera = true;
 popup.Billboard = WorldSpaceUICanvas.WorldSpaceBillboardMode.CameraFacingFull;
 ```
 
-`CreateWorldSpaceCanvas(Transform worldTarget, string canvasName = "WorldSpaceCanvas", UICanvasConfigSO config = null)`
+`CreateWorldSpaceCanvas(Transform worldTarget, string canvasName = "WorldSpaceCanvas", UIModuleConfigSO config = null)`
 ：目标为空时记录错误并返回 null；创建时带 `config` 执行一次 `Build(config)` 接线。跟随目标 / `PositionOffset` /
 `FaceCamera` / `Billboard` / `FlipFacing` 由 `LateUpdate` 每帧读取，运行时改动即时生效；**配置与 `sortingOrder`
 属于接线期参数**——换配置后需再调用 `Build(overrideConfig)` 才会重新应用到 Canvas，而 `sortingOrder`
@@ -306,12 +306,11 @@ public interface IUIAssetLoader
 
 ## Canvas 配置
 
-`UICanvasConfigSO` 有两条独立配置链：
+`UIModuleConfigSO` 有两条独立配置链：
 
 **屏幕空间链**（`ApplyToCanvas`，渲染模式为 ScreenSpaceCamera）：统一配置所有**层 Canvas** 与**窗口根 Canvas**：
 
-- 创建：`Assets → Create → Aesir Modules → UI → Default UICanvasConfig`（与 UIRoot Inspector
-  的"创建默认资产"按钮共用同一幂等实现）；
+- 创建：`Assets → Create → Aesir Modules → UI → UIModule Config`（与 UIRoot Inspector 的"创建配置资产"按钮共用同一幂等实现）；
 - 未创建资产时使用内存默认值（字段默认值与资产一致）；
 - 每次初始化（Awake / `Build`）重新应用全量配置，层 sortingOrder 直接取层条目声明的整数；
   要调整层序应修改面板层字段或对应层条目，而不是单独手调 Canvas；
@@ -322,7 +321,7 @@ public interface IUIAssetLoader
 - 配置不管理预制体内自行添加的子 Canvas。
 
 **世界空间链**（`ApplyToWorldSpaceCanvas`）：`UIRoot.WorldSpaceCanvasConfig` 引用一份世界空间配置（未在 Inspector
-赋值时回退内存默认 `UICanvasConfigSO.CreateWorldSpaceDefault()`），由 `WorldSpaceUICanvas` 在 `Build()`
+赋值时回退内存默认 `UIModuleConfigSO.CreateWorldSpaceDefault()`），由 `WorldSpaceUICanvas` 在 `Build()`
 时应用。世界空间专用字段：`Dynamic Pixels Per Unit`（默认 100，决定 UI 在世界中的物理大小）、
 `Reference Pixels Per Unit`（默认 100，影响字体 / 精灵基准尺寸）；屏幕缩放字段（`ScaleMode` / `ReferenceResolution`
 等）不参与世界空间配置。

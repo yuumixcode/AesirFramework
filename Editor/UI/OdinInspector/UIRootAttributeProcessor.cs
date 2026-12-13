@@ -36,16 +36,9 @@ namespace Runestone.AesirModules.Editor.OdinInspector
                     attributes.Add(new HideInEditorModeAttribute());
                     break;
 
-                case UIRoot.UICanvasConfigFieldName:
-                    attributes.Add(new TitleAttribute("预设 Canvas 配置 [Screen Space Canvas]",
-                        "此配置文件将应用到所有面板层 Canvas 与窗口根 Canvas，如果未设置则使用默认配置"));
-                    attributes.Add(new HideLabelAttribute());
-                    attributes.Add(new InlineEditorAttribute(InlineEditorObjectFieldModes.Hidden));
-                    break;
-
-                case UIRoot.WorldSpaceCanvasConfigFieldName:
-                    attributes.Add(new TitleAttribute("世界空间 Canvas 配置 [WorldSpace Canvas]",
-                        "此配置文件将应用到 WorldSpaceUICanvas；如果未设置则使用内存默认预设"));
+                case UIRoot.ModuleConfigFieldName:
+                    attributes.Add(new TitleAttribute("UI 模块配置 [UIModuleConfig]",
+                        "此资产同时应用到面板层 Canvas、窗口根 Canvas 与 WorldSpaceUICanvas；未设置时回退 UIModuleConfigSO.Instance"));
                     attributes.Add(new HideLabelAttribute());
                     attributes.Add(new InlineEditorAttribute(InlineEditorObjectFieldModes.Hidden));
                     break;
@@ -56,8 +49,8 @@ namespace Runestone.AesirModules.Editor.OdinInspector
                     attributes.Add(new PropertyOrderAttribute(-99));
                     break;
 
-                case UIRoot.CreateCanvasConfigAssetMethodName:
-                    attributes.Add(new ButtonAttribute("创建默认 UICanvasConfig 资产并加载", ButtonSizes.Medium));
+                case UIRoot.CreateConfigAssetMethodName:
+                    attributes.Add(new ButtonAttribute("创建默认 UIModuleConfig 资产并加载", ButtonSizes.Medium));
                     attributes.Add(new PropertyOrderAttribute(-99));
                     attributes.Add(new BoxGroupAttribute("UIRoot 辅助操作", centerLabel: true));
                     break;
