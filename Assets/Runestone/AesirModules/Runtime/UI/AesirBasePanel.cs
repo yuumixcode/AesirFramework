@@ -9,13 +9,30 @@ namespace Runestone.AesirModules
     public abstract class AesirBasePanel : AesirMonoBehaviour, IUIPanel
     {
         internal const string LayerFieldName = nameof(layer);
+        internal const string UseCustomLayerFieldName = nameof(useCustomLayer);
+        internal const string CustomLayerFieldName = nameof(customLayer);
         internal const string DestroyOnHideFieldName = nameof(destroyOnHide);
 
+        /// <summary>自定义层默认值：略高于预设顶层 Top=400，落在面板推荐区间 401–999 内。</summary>
+        internal const int DefaultCustomLayer = 450;
+
+        /// <summary>
+        /// 预设层数值列表。Inspector 下拉改用带「名字-数值」文案的 <c>GetPresetLayerItems()</c>
+        /// （见 Odin 集成部分），本方法保留供包内工具与既有测试按数值断言。
+        /// </summary>
         internal static int[] GetPresetLayers() => UILayers.Preset;
 
-        [Tooltip("面板所属层 Canvas 的 sortingOrder。显示或预热时自动创建对应层；可填任意整数，面板推荐 401–999")]
+        [Tooltip("面板所属层 Canvas 的 sortingOrder（预设层）。显示或预热时自动创建对应层；自定义层请勾选下方开关后填写")]
         [SerializeField]
         int layer = UILayers.Normal;
+
+        [Tooltip("勾选后用自定义 sortingOrder 覆盖预设层；取消勾选时保留已填数值但不生效")]
+        [SerializeField]
+        bool useCustomLayer;
+
+        [Tooltip("自定义层 Canvas 的 sortingOrder（面板推荐 401–999）。仅在勾选开关时生效")]
+        [SerializeField]
+        int customLayer = DefaultCustomLayer;
 
         [Tooltip("隐藏时是否销毁并回收实例（false 则隐藏复用）")]
         [SerializeField]
@@ -37,9 +54,10 @@ namespace Runestone.AesirModules
         }
 
         /// <summary>
-        /// 面板所属层 Canvas 的 sortingOrder。显示或预热时自动创建对应层。
+        /// 面板所属层 Canvas 的 sortingOrder。勾选自定义层开关时取 <c>customLayer</c> 覆盖预设层，否则取预设层 <c>layer</c>。
+        /// 显示或预热时自动创建对应层。
         /// </summary>
-        public int Layer => layer;
+        public int Layer => useCustomLayer ? customLayer : layer;
 
         /// <summary>
         /// 隐藏时是否销毁并回收实例。可在运行时修改（只改当前实例的值，不写回预制体资产）。
