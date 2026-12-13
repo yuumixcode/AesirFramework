@@ -98,7 +98,7 @@ Script 订阅事件系统：`AddListener<T>(subscriber, callback)` 注册委托�
 
 ### 场景模块与编辑器工具
 
-- **`SceneModule`** — 启动场景（Bootstrap）经编辑器 `BootstrapSceneHelper` 按名搜集为序列化引用 / 全局配置 SO，运行时供用户代码读取编排（不自动搜索、不自动加载）；叠加场景动态加载追踪
+- **`SceneModule`** — 启动场景（Bootstrap）经编辑器 `BootstrapSceneHelper` 按名搜集为序列化引用 / 全局配置 SO，运行时供用户代码读取编排（不自动搜索、不自动加载）；叠加场景动态加载追踪；安装 `com.unity.addressables` 后可选程序集 `Runestone.AesirModules.Addressables` 自动注册实现，同一套 API 即可加载 Addressable 场景（未安装时保持拒绝并走失败回调）
 - **编辑器工具** — `SceneManagerWindow` 场景管理窗口、`BootstrapSceneHelper` 启动场景一键注册、`SceneAssetWrapper` 可序列化场景引用
 
 ---

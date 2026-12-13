@@ -24,7 +24,7 @@ UnityEngine.ISerializationCallbackReceiver
 ```
 
 场景加载与叠加管理模块（MonoBehaviour 单例）—— 公开 API 全部为静态成员，经 Instance 单例转发。
-语义对齐 Unity 原生 LoadSceneMode：Single 卸载全部场景并重设激活场景； Additive 纯叠加、不改变激活场景，叠加场景统一记入追踪列表（UnloadScene 卸载时自动移出）。 Addressable 场景（Addressable）不归本模块加载， 请通过 Addressables API 加载。
+语义对齐 Unity 原生 LoadSceneMode：Single 卸载全部场景并重设激活场景； Additive 纯叠加、不改变激活场景，叠加场景统一记入追踪列表（UnloadScene 卸载时自动移出）。 具体加载/卸载动作由 ISceneLoadHandler 承担：默认是纯 SceneManager 实现； 工程安装 Addressables 包时，Runestone.AesirModules.Addressables 程序集在加载时自行注册实现， 本模块即可按同一套 API 加载 Addressable 场景（含路径入参）。注册可在任意时刻进行， 未注册时 Addressable 场景仍按既有语义记录错误并走失败回调。
 
 加载/卸载完成会同步广播 SceneLoadedEvent / SceneUnloadedEvent （参数为场景路径），供多个系统订阅场景生命周期。
 
@@ -180,14 +180,16 @@ public static SceneModule Instance { get; }
 | :--- | :--- |
 | [`SetActiveScene(SceneAssetWrapper)`](#method-setactivescene-sceneassetwrapper) | 把已加载的指定场景设为激活场景（静态门面）。通过 SceneAssetWrapper 指定场景。 |
 | [`SetActiveScene(string)`](#method-setactivescene-string) | 把已加载的指定场景设为激活场景（静态门面，纯静态操作，不会创建模块实例）。 多场景叠加工作流的高频操作，决定光照设置来源与 Instantiate 默认落点。 对齐 Unity 原生 SetActiveScene 语义，返回是否成功；场景未加载或引用无效时输出错误并返回 false。 |
-| [`LoadSceneAdditive(SceneAssetWrapper, Action, Action, Action<float>)`](#method-loadsceneadditive-sceneassetwrapper-action-action-action-float) | 加载场景（静态门面）。Additive 模式。通过 SceneAssetWrapper 指定场景。 引用无效（空/不在 BuildSettings）或为 Addressable 场景时走失败回调。 |
+| [`LoadSceneAdditive(SceneAssetWrapper, Action, Action, Action<float>)`](#method-loadsceneadditive-sceneassetwrapper-action-action-action-float) | 加载场景（静态门面）。Additive 模式。通过 SceneAssetWrapper 指定场景。 引用无效（空/不在 BuildSettings）走失败回调；Addressable 场景在注册了加载实现时按地址加载， 未注册时保持既有语义（记录错误并走失败回调）。 |
 | [`LoadSceneAdditive(string, Action, Action, Action<float>)`](#method-loadsceneadditive-string-action-action-action-float) | 加载场景（静态门面）。Additive 模式：纯叠加、不改变激活场景（对齐 Unity 原生语义），并记入叠加追踪。 可传入完成/失败回调与逐帧进度回调（0-1，已按激活上限归一化——上限配置于 SceneModuleConfigSO，默认 0.9）。 约定：请勿对同一路径重复叠加加载——Unity 会加载两个场景实例，而追踪列表按路径粒度只记录一次， UnloadScene(string, Action, Action) 按路径卸载时只卸载其中一个实例，剩余实例将脱离追踪。 |
-| [`LoadSceneSingle(SceneAssetWrapper, Action, Action, Action<float>)`](#method-loadscenesingle-sceneassetwrapper-action-action-action-float) | 加载场景（静态门面）。Single 模式。通过 SceneAssetWrapper 指定场景。 引用无效（空/不在 BuildSettings）或为 Addressable 场景时走失败回调。 |
+| [`LoadSceneSingle(SceneAssetWrapper, Action, Action, Action<float>)`](#method-loadscenesingle-sceneassetwrapper-action-action-action-float) | 加载场景（静态门面）。Single 模式。通过 SceneAssetWrapper 指定场景。 引用无效（空/不在 BuildSettings）走失败回调；Addressable 场景在注册了加载实现时按地址加载， 未注册时保持既有语义（记录错误并走失败回调）。 |
 | [`LoadSceneSingle(string, Action, Action, Action<float>)`](#method-loadscenesingle-string-action-action-action-float) | 加载场景（静态门面）。Single 模式：卸载全部场景、重设激活场景、加载成功后清空叠加追踪（失败时保留）。 可传入完成/失败回调与逐帧进度回调（0-1，已按激活上限归一化——上限配置于 SceneModuleConfigSO，默认 0.9）。 |
+| [`RegisterSceneLoadHandler(ISceneLoadHandler)`](#method-registersceneloadhandler-isceneloadhandler) | 注册场景加载实现，接管后续所有加载/卸载动作（含 Addressable 场景）。 可在任意时刻调用：注册前的加载走默认 SceneManager 实现，注册后的加载自动走新实现； 不存在「必须在首次使用前注册」的顺序约束。重复注册覆盖前一个实现。 通常由可选程序集 Runestone.AesirModules.Addressables 在加载时自行调用，业务代码无需关心。 |
 | [`ReloadScene(Action, Action)`](#method-reloadscene-action-action) | 重新加载当前激活场景（静态门面）。异步 Single 模式，加载成功后清空叠加场景追踪。 编辑器中激活场景尚未保存（无有效路径）时走失败回调。 |
 | [`UnloadAllAddedScenes(Action)`](#method-unloadalladdedscenes-action) | 卸载所有经本模块叠加加载的场景（静态门面）。单个场景卸载失败（场景已被外部卸载）时跳过并告警，不影响其余场景。 可传入全部卸载完成回调。 |
 | [`UnloadScene(SceneAssetWrapper, Action, Action)`](#method-unloadscene-sceneassetwrapper-action-action) | 卸载场景（静态门面）。通过 SceneAssetWrapper 指定场景。 |
 | [`UnloadScene(string, Action, Action)`](#method-unloadscene-string-action-action) | 卸载场景（静态门面）。若该场景在叠加追踪列表中则自动移出。可传入卸载完成/失败回调。 |
+| [`UnregisterSceneLoadHandler()`](#method-unregistersceneloadhandler) | 注销场景加载实现，恢复到默认 SceneManager 实现。用于测试隔离与可选程序集卸载场景。 |
 
 </div>
 
@@ -323,7 +325,7 @@ public static bool SetActiveScene(string scenePath)
 
 ### LoadSceneAdditive(SceneAssetWrapper, Action, Action, Action<float>) {#method-loadsceneadditive-sceneassetwrapper-action-action-action-float}
 
-加载场景（静态门面）。Additive 模式。通过 SceneAssetWrapper 指定场景。 引用无效（空/不在 BuildSettings）或为 Addressable 场景时走失败回调。
+加载场景（静态门面）。Additive 模式。通过 SceneAssetWrapper 指定场景。 引用无效（空/不在 BuildSettings）走失败回调；Addressable 场景在注册了加载实现时按地址加载， 未注册时保持既有语义（记录错误并走失败回调）。
 
 ``` csharp
 public static void LoadSceneAdditive(SceneAssetWrapper sceneRef, Action onCompleted = null, Action onFailed = null, Action<float> onProgress = null)
@@ -366,7 +368,7 @@ public static void LoadSceneAdditive(string scenePath, Action onCompleted = null
 
 ### LoadSceneSingle(SceneAssetWrapper, Action, Action, Action<float>) {#method-loadscenesingle-sceneassetwrapper-action-action-action-float}
 
-加载场景（静态门面）。Single 模式。通过 SceneAssetWrapper 指定场景。 引用无效（空/不在 BuildSettings）或为 Addressable 场景时走失败回调。
+加载场景（静态门面）。Single 模式。通过 SceneAssetWrapper 指定场景。 引用无效（空/不在 BuildSettings）走失败回调；Addressable 场景在注册了加载实现时按地址加载， 未注册时保持既有语义（记录错误并走失败回调）。
 
 ``` csharp
 public static void LoadSceneSingle(SceneAssetWrapper sceneRef, Action onCompleted = null, Action onFailed = null, Action<float> onProgress = null)
@@ -403,6 +405,26 @@ public static void LoadSceneSingle(string scenePath, Action onCompleted = null, 
 | `onCompleted` | `Action` | — |
 | `onFailed` | `Action` | — |
 | `onProgress` | `Action<float>` | — |
+
+</div>
+
+### RegisterSceneLoadHandler(ISceneLoadHandler) {#method-registersceneloadhandler-isceneloadhandler}
+
+注册场景加载实现，接管后续所有加载/卸载动作（含 Addressable 场景）。
+可在任意时刻调用：注册前的加载走默认 SceneManager 实现，注册后的加载自动走新实现； 不存在「必须在首次使用前注册」的顺序约束。重复注册覆盖前一个实现。
+通常由可选程序集 Runestone.AesirModules.Addressables 在加载时自行调用，业务代码无需关心。
+
+``` csharp
+public static void RegisterSceneLoadHandler(ISceneLoadHandler handler)
+```
+
+**参数**
+
+<div class="api-params-table" markdown="1">
+
+| 名称 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `handler` | `ISceneLoadHandler` | — |
 
 </div>
 
@@ -482,6 +504,14 @@ public static void UnloadScene(string scenePath, Action onUnloaded = null, Actio
 | `onFailed` | `Action` | — |
 
 </div>
+
+### UnregisterSceneLoadHandler() {#method-unregistersceneloadhandler}
+
+注销场景加载实现，恢复到默认 SceneManager 实现。用于测试隔离与可选程序集卸载场景。
+
+``` csharp
+public static void UnregisterSceneLoadHandler()
+```
 
 ## Additional Notes
 

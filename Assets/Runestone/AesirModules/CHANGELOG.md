@@ -9,6 +9,7 @@
 
 ### Added
 
+- **SceneModule 支持加载 Addressables 场景（独立可选程序集）** — 核心 `Runestone.AesirModules` 只新增一个很窄的加载入口：`ISceneLoadHandler` / `ISceneLoadOperation`（默认 `SceneManagerSceneLoadHandler` 即原 SceneManager 逻辑），场景记账仍全部由 `SceneModule` 负责；`SceneModule.RegisterSceneLoadHandler` / `UnregisterSceneLoadHandler` 可在任意时刻注册/替换/恢复实现，不存在「首次使用前必须注册」的顺序约束。新程序集 `Runestone.AesirModules.Addressables`（`Runtime/Integration/Addressables/`，宏 `AESIR_MODULES_ADDRESSABLES` 由 `versionDefines` 提供、`defineConstraints` 门控）实现 `AddressablesSceneLoadHandler`，经 `[InitializeOnLoad]` + `[RuntimeInitializeOnLoadMethod(BeforeSceneLoad)]` 自行注册：wrapper 为 Addressable 状态时按缓存地址加载，路径入参不在 BuildSettings 时按地址处理；常规场景委托默认实现，安装该程序集不改变既有路径加载行为。Single/Additive 加载、卸载、重载、设置激活场景、进度与失败回调均沿用同一套静态 API。未安装 Addressables 或未注册实现时，Addressable 场景记录错误并调用 `onFailed`，不抛未处理异常；核心主程序集零 Addressables 依赖，未装包工程照常编译且行为不变。
 - **`DestroyOnHide` 支持运行时修改（破坏性）** — `IUIPanel.DestroyOnHide` / `IUIWindow.DestroyOnHide` 契约由只读改为可读写，`AesirBasePanel` / `AesirBaseWindow` 以公开属性暴露序列化字段 `destroyOnHide`。可在运行时按性能需要切换销毁/隐藏复用策略，下一次 `HidePanel` / `CloseWindow` 按当时取值决定分叉；赋值只作用于当前实例，不写回预制体资产。**迁移要求**：自定义 `IUIPanel` / `IUIWindow` 实现者需补 `set` 访问器；仅继承 `AesirBasePanel` / `AesirBaseWindow` 的业务代码无需改动。
 
 ### Changed

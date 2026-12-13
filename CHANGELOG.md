@@ -48,6 +48,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### [modules] Aesir Modules
 
+**Added**
+
+- **SceneModule 支持加载 Addressables 场景（独立可选程序集）** — 核心程序集新增范围很窄的 `ISceneLoadHandler` / `ISceneLoadOperation` 入口（默认 `SceneManagerSceneLoadHandler` 保持既有 SceneManager 行为，零 Addressables 依赖）；新运行时程序集 `Runestone.AesirModules.Addressables`（`Runtime/Integration/Addressables/`，`versionDefines` + `defineConstraints` 宏 `AESIR_MODULES_ADDRESSABLES`）实现按地址加载/卸载并在程序集加载时自行注册，注册可在任意时刻进行。调用方仍用 `SceneModule.LoadSceneSingle/LoadSceneAdditive/UnloadScene/SetActiveScene/ReloadScene` 的 wrapper 与路径重载，Single/Additive、记账、事件、进度与失败回调语义不变；未安装 Addressables 或未注册实现时 Addressable 场景记录错误并走失败回调，不抛未处理异常。
+
 **Removed（破坏性）**
 
 - 事件模块迁出 RAM，RAM 主程序集不再声明事件类型；5 个事件示例条目移出 `package.json.samples[]`。迁移需补 `using Runestone.AesirArchitecture;` 并重建既有 `AesirEventArgsSO` 资产。
