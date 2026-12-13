@@ -7,5 +7,45 @@
       "httpUrl": "https://assetstore-mcp.u3d.cn/mcp"
     }
   },
-  "autoEditMemory": true
+  "autoEditMemory": true,
+  "contentGenerator": {
+    "authType": "codely-oauth",
+    "wireApi": "chat",
+    "overrides": {
+      "model": {
+        "authType": "openai",
+        "wireApi": "responses"
+      },
+      "flashModel": {
+        "authType": "openai",
+        "wireApi": "responses",
+        "chat_template_kwargs": {
+          "enable_thinking": false,
+          "enable_reasoning": false
+        },
+        "extra_body": {
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      },
+      "multimodalModel": {
+        "authType": "openai",
+        "wireApi": "responses",
+        "chat_template_kwargs": {
+          "enable_thinking": false,
+          "enable_reasoning": false
+        },
+        "extra_body": {
+          "thinking": {
+            "type": "disabled"
+          }
+        }
+      }
+    }
+  },
+  "selectedAuthType": "codely-oauth",
+  "model": "qwen4-max",
+  "flashModel": "qwen3.8-flash",
+  "multimodalModel": "qwen3.8-flash"
 }

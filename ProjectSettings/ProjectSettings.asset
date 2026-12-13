@@ -162,7 +162,8 @@ PlayerSettings:
   resetResolutionOnWindowResize: 0
   androidSupportedAspectRatio: 1
   androidMaxAspectRatio: 2.1
-  applicationIdentifier: {}
+  applicationIdentifier:
+    Standalone: com.DefaultCompany.AesirFramework
   buildNumber:
     Standalone: 0
     VisionOS: 0
@@ -569,20 +570,21 @@ PlayerSettings:
   webGLMemoryGeometricGrowthCap: 96
   webGLPowerPreference: 2
   scriptingDefineSymbols:
-    Android: AESIR_ARCHITECTURE
-    EmbeddedLinux: AESIR_ARCHITECTURE
-    LinuxHeadlessSimulation: AESIR_ARCHITECTURE
-    Nintendo Switch: AESIR_ARCHITECTURE
-    PS4: AESIR_ARCHITECTURE
-    QNX: AESIR_ARCHITECTURE
+    Android: AESIR_ARCHITECTURE;ES3_TMPRO;ES3_UGUI
+    EmbeddedLinux: AESIR_ARCHITECTURE;ES3_TMPRO;ES3_UGUI
+    LinuxHeadlessSimulation: AESIR_ARCHITECTURE;ES3_TMPRO;ES3_UGUI
+    Nintendo Switch: AESIR_ARCHITECTURE;ES3_TMPRO;ES3_UGUI
+    PS4: AESIR_ARCHITECTURE;ES3_TMPRO;ES3_UGUI
+    QNX: AESIR_ARCHITECTURE;ES3_TMPRO;ES3_UGUI
+    Server: ES3_TMPRO;ES3_UGUI
     Stadia: AESIR_ARCHITECTURE
-    Standalone: ODIN_INSPECTOR;ODIN_INSPECTOR_3;ODIN_INSPECTOR_3_1;ODIN_INSPECTOR_3_2;ODIN_INSPECTOR_3_3;AESIR_ARCHITECTURE
-    VisionOS: AESIR_ARCHITECTURE
-    WebGL: AESIR_ARCHITECTURE
-    Windows Store Apps: AESIR_ARCHITECTURE
-    XboxOne: AESIR_ARCHITECTURE
-    iPhone: AESIR_ARCHITECTURE
-    tvOS: AESIR_ARCHITECTURE
+    Standalone: ODIN_INSPECTOR;ODIN_INSPECTOR_3;ODIN_INSPECTOR_3_1;ODIN_INSPECTOR_3_2;ODIN_INSPECTOR_3_3;AESIR_ARCHITECTURE;ES3_TMPRO;ES3_UGUI
+    VisionOS: AESIR_ARCHITECTURE;ES3_TMPRO;ES3_UGUI
+    WebGL: AESIR_ARCHITECTURE;ES3_TMPRO;ES3_UGUI
+    Windows Store Apps: AESIR_ARCHITECTURE;ES3_TMPRO;ES3_UGUI
+    XboxOne: AESIR_ARCHITECTURE;ES3_TMPRO;ES3_UGUI
+    iPhone: AESIR_ARCHITECTURE;ES3_TMPRO;ES3_UGUI
+    tvOS: AESIR_ARCHITECTURE;ES3_TMPRO;ES3_UGUI
   additionalCompilerArguments: {}
   platformArchitecture: {}
   scriptingBackend: {}
