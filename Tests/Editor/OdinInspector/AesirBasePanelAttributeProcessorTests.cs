@@ -12,9 +12,9 @@ using Object = UnityEngine.Object;
 namespace Runestone.AesirModules.Tests.Editor.OdinInspector
 {
     /// <summary>
-    /// 面板 Inspector 的「UI 层 Sorting Order」必须同时支持预设下拉与任意整数键入（Issue #6）。
-    /// 原实现只注入 ValueDropdownAttribute，Odin 会用宽下拉替换整数抽屉：
-    /// 运行时虽已支持任意整数层（UIRoot.EnsureLayer），Inspector 却填不进 450 这类自定义值。
+    /// 面板 Inspector 的「UI 层 Sorting Order」拆成预设下拉与自定义层开关两个字段：
+    /// 预设下拉只列四个具名预设（PresetLayerDrawer 绘制），自定义整数由开关 + ShowIf 条件整数框承载，
+    /// 勾选开关时预设下拉经 DisableIf 置灰——两者不再挤在同一字段上互相覆盖（取代旧 AppendNextDrawer 方案）。
     /// </summary>
     public class AesirBasePanelAttributeProcessorTests
     {
@@ -32,54 +32,58 @@ namespace Runestone.AesirModules.Tests.Editor.OdinInspector
         }
 
         [Test]
-        public void ProcessChildMemberAttributes_Layer_KeepsPresetDropdownAndAppendsIntegerDrawer()
+        public void ProcessChildMemberAttributes_Layer_UsesPresetDrawerAndDisablesOnCustom()
         {
-            var attributes = CollectLayerAttributes();
+            var attributes = CollectAttributes(AesirBasePanel.LayerFieldName);
 
-            var dropdown = attributes.OfType<ValueDropdownAttribute>().SingleOrDefault();
-            Assert.IsNotNull(dropdown, "面板层字段必须注入预设下拉");
-            Assert.AreEqual(nameof(AesirBasePanel.GetPresetLayers), dropdown.ValuesGetter,
-                "预设下拉必须仍指向 UILayers 预设常量，不得因追加输入抽屉而失效");
-            Assert.IsTrue(dropdown.AppendNextDrawer,
-                "预设下拉必须追加整数输入抽屉，否则 Inspector 无法键入 450 这类自定义层");
+            Assert.IsTrue(attributes.OfType<PresetLayerAttribute>().Any(),
+                "预设层字段必须带 PresetLayerAttribute，由具名下拉绘制");
+            Assert.IsTrue(attributes.OfType<DisableIfAttribute>().Any(),
+                "预设下拉必须带 DisableIf——勾选自定义层开关时置灰");
+            Assert.IsFalse(attributes.OfType<ValueDropdownAttribute>().Any(),
+                "不得再注入 ValueDropdownAttribute（旧 AppendNextDrawer 方案已退役）");
         }
 
         [Test]
-        public void LayerProperty_InOdinTree_AllowsFreeInputAlongsidePresetDropdown()
+        public void ProcessChildMemberAttributes_CustomLayer_ShowsOnlyWhenToggleOn()
+        {
+            var attributes = CollectAttributes(AesirBasePanel.CustomLayerFieldName);
+
+            Assert.IsTrue(attributes.OfType<ShowIfAttribute>().Any(),
+                "自定义层整数框必须带 ShowIf，仅在勾选开关时出现");
+        }
+
+        [Test]
+        public void LayerProperty_FollowsCustomToggle()
         {
             _host = new GameObject("AesirBasePanelAttributeProcessorTests");
             var panel = _host.AddComponent<ProbePanel>();
 
-            var tree = PropertyTree.Create(panel);
-            try
-            {
-                var property = tree.EnumerateTree(true, false)
-                    .FirstOrDefault(p => p.Name == AesirBasePanel.LayerFieldName);
-                Assert.IsNotNull(property, "面板层字段必须出现在 Odin 属性树中");
+            var layerField = Field(AesirBasePanel.LayerFieldName);
+            var customField = Field(AesirBasePanel.CustomLayerFieldName);
+            var toggleField = Field(AesirBasePanel.UseCustomLayerFieldName);
 
-                var dropdown = property.GetAttribute<ValueDropdownAttribute>();
-                Assert.IsNotNull(dropdown, "Odin 属性树中的面板层字段必须带预设下拉");
-                Assert.IsTrue(dropdown.AppendNextDrawer,
-                    "Odin 属性树中的面板层字段必须可自由键入（AppendNextDrawer）");
+            layerField.SetValue(panel, UILayers.Popup);
+            toggleField.SetValue(panel, false);
+            Assert.AreEqual(UILayers.Popup, panel.Layer, "未勾选开关时 Layer 取预设层");
 
-                var tooltip = property.GetAttribute<TooltipAttribute>();
-                Assert.IsNotNull(tooltip, "面板层字段必须带 Inspector 提示");
-                Assert.IsTrue(tooltip.tooltip.Contains("401"),
-                    "面板层提示必须说明自定义层推荐区间（401–999）");
-            }
-            finally
-            {
-                tree.Dispose();
-            }
+            toggleField.SetValue(panel, true);
+            customField.SetValue(panel, AesirBasePanel.DefaultCustomLayer);
+            Assert.AreEqual(AesirBasePanel.DefaultCustomLayer, panel.Layer,
+                "勾选开关后 Layer 取自定义层，覆盖预设");
         }
 
-        /// <summary>跑一遍属性处理器，取回面板层字段被注入的全部特性。</summary>
-        static List<Attribute> CollectLayerAttributes()
+        static FieldInfo Field(string name)
         {
-            var member = typeof(AesirBasePanel).GetField(AesirBasePanel.LayerFieldName,
-                BindingFlags.Instance | BindingFlags.NonPublic);
-            Assert.IsNotNull(member, "未找到面板层字段——字段改名会让本用例静默失效");
+            var field = typeof(AesirBasePanel).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(field, "未找到面板层字段 " + name + "——字段改名会让本用例静默失效");
+            return field;
+        }
 
+        /// <summary>跑一遍属性处理器，取回指定序列化字段被注入的全部特性。</summary>
+        static List<Attribute> CollectAttributes(string fieldName)
+        {
+            var member = Field(fieldName);
             var attributes = new List<Attribute>();
             new AesirBasePanelAttributeProcessor().ProcessChildMemberAttributes(null, member, attributes);
             return attributes;

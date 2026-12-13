@@ -189,5 +189,149 @@ namespace Runestone.AesirModules.Editor
                     return false;
             }
         }
+
+        /// <summary>
+        /// 把面板「预设层」字段里遗留的自定义 sortingOrder（如 450）迁到「自定义层」字段并勾选开关。
+        /// </summary>
+        /// <remarks>
+        /// 0.38.0 起面板层就是整数 sortingOrder，自定义值直接写在同一个字段里；引入「预设层 + 自定义层开关」
+        /// 两个字段后，这类旧数据不会自动归位——预设下拉里选不到 450，之后误选预设就会丢失自定义值。
+        /// 迁移把自定义值搬到自定义层字段、勾选开关，并把预设层字段归到最接近的预设。
+        /// </remarks>
+        [MenuItem("Tools/Aesir/Modules/Migrate Custom Panel Layers to Custom Field", false, 1001)]
+        static void MigrateCustomPanelLayers()
+        {
+            if (!EditorUtility.DisplayDialog("迁移面板自定义层",
+                    "将扫描 Assets 下全部 Prefab 与场景，把面板「预设层」字段里遗留的自定义 sortingOrder（如 450）" +
+                    "迁到「自定义层」字段并勾选开关，预设层字段归到最接近的预设。\n\n" +
+                    "请先提交或备份工程。此操作只应在升级后执行一次。是否继续？",
+                    "迁移", "取消"))
+            {
+                return;
+            }
+
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+            {
+                return;
+            }
+
+            var panelCount = 0;
+            var scenePaths = new HashSet<string>();
+            var initialSceneCount = SceneManager.sceneCount;
+            for (var i = 0; i < initialSceneCount; i++)
+            {
+                var scene = SceneManager.GetSceneAt(i);
+                if (!scene.isLoaded || string.IsNullOrEmpty(scene.path))
+                {
+                    continue;
+                }
+
+                scenePaths.Add(scene.path);
+                if (!MigrateCustomScene(scene, ref panelCount))
+                {
+                    continue;
+                }
+
+                EditorSceneManager.MarkSceneDirty(scene);
+                EditorSceneManager.SaveScene(scene);
+            }
+
+            foreach (var guid in AssetDatabase.FindAssets("t:Prefab", new[] { "Assets" }))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                var prefabRoot = PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    if (MigrateCustomHierarchy(prefabRoot, out var panels))
+                    {
+                        PrefabUtility.SaveAsPrefabAsset(prefabRoot, path);
+                        panelCount += panels;
+                    }
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(prefabRoot);
+                }
+            }
+
+            foreach (var guid in AssetDatabase.FindAssets("t:Scene", new[] { "Assets" }))
+            {
+                var path = AssetDatabase.GUIDToAssetPath(guid);
+                if (scenePaths.Contains(path))
+                {
+                    continue;
+                }
+
+                var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+                if (!MigrateCustomScene(scene, ref panelCount))
+                {
+                    EditorSceneManager.CloseScene(scene, true);
+                    continue;
+                }
+
+                EditorSceneManager.MarkSceneDirty(scene);
+                if (EditorSceneManager.SaveScene(scene))
+                {
+                    EditorSceneManager.CloseScene(scene, true);
+                }
+                else
+                {
+                    AesirModulesDebug.LogError(AesirModulesDebug.UIModuleTag,
+                        $"面板自定义层迁移后保存场景失败，场景保持打开以便手动处理：{path}");
+                }
+            }
+
+            AssetDatabase.SaveAssets();
+            AesirModulesDebug.Log(AesirModulesDebug.UIModuleTag,
+                $"面板自定义层迁移完成：{panelCount} 个面板。预设层字段已归到预设，自定义值已迁入自定义层字段并勾选开关");
+        }
+
+        static bool MigrateCustomScene(Scene scene, ref int panelCount)
+        {
+            var changed = false;
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                if (!MigrateCustomHierarchy(root, out var panels))
+                {
+                    continue;
+                }
+
+                changed = true;
+                panelCount += panels;
+            }
+
+            return changed;
+        }
+
+        internal static bool MigrateCustomHierarchy(GameObject root, out int migratedPanels)
+        {
+            migratedPanels = 0;
+            foreach (var panel in root.GetComponentsInChildren<AesirBasePanel>(true))
+            {
+                var serializedPanel = new SerializedObject(panel);
+                var layer = serializedPanel.FindProperty(AesirBasePanel.LayerFieldName);
+                var useCustomLayer = serializedPanel.FindProperty(AesirBasePanel.UseCustomLayerFieldName);
+                var customLayer = serializedPanel.FindProperty(AesirBasePanel.CustomLayerFieldName);
+                if (layer == null || useCustomLayer == null || customLayer == null)
+                {
+                    continue;
+                }
+
+                // 已勾选开关或本来就是预设值：无需迁移（幂等，可重复执行）
+                if (useCustomLayer.boolValue || UILayers.IsPreset(layer.intValue))
+                {
+                    continue;
+                }
+
+                var value = layer.intValue;
+                customLayer.intValue = value;
+                useCustomLayer.boolValue = true;
+                layer.intValue = UILayers.GetNearestPreset(value);
+                serializedPanel.ApplyModifiedPropertiesWithoutUndo();
+                migratedPanels++;
+            }
+
+            return migratedPanels > 0;
+        }
     }
 }
