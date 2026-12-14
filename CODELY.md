@@ -331,6 +331,16 @@ asmref：`Editor/Audio/OdinInspector`、`Editor/Scene/Addressables`、`Editor/Sc
 
 ## 测试规范
 
+### 按改动范围选跑
+
+日常迭代按本次触及的程序集 / 模块决定跑哪些测试，未修改内容的模块不跑其测试；以下三条**连带升级**不许省：
+
+1. 改 RAA 核心（`AbstractContext` / `ObservableValue` / 可观察集合 / `MiniEvent` / `AesirTimer` / `AesirPlayerLoop`）→ RAM 全部模块连带重跑（RAM 依赖 RAA 编译与运行时行为）。
+2. 改 asmdef / `Tests/` 共享夹具 / 全局脚本宏 / 静态状态重置逻辑 → 全量重跑（影响面无法按模块切分）。
+3. 改公开 API 签名 → 至少跑该包全部测试程序集，不按模块细分。
+
+相关性无法判定时按全量。**发版前必跑一次全量**（下方门禁基线即发版时留档）。非编译输入（纯 `.md` / `CODELY.md` / 文档站之外的配置说明）且不在三条边界内时不跑测试；编辑态下 EditMode 可走引擎内 TestRunnerApi，PlayMode 在编辑器内跑会误入 PlayerLauncher，跑不了就如实标注"未跑"、不为它关掉编辑器改 batchmode，除非用户主动要求。
+
 ### 只测六类
 
 公开 API 行为契约、不显然的不变量、真实缺陷回归（一缺陷一例）、Unity/第三方怪癖、纯函数等价类边界（每类 1 例）、外部约定格式往返。**优先用静态守护用例替代行为穷举**（如 `AesirSamplesScriptGuardTests`、`SceneModuleTestSceneHygieneTests`）。不以覆盖率或用例数作验收指标。
@@ -351,7 +361,7 @@ asmref：`Editor/Audio/OdinInspector`、`Editor/Scene/Addressables`、`Editor/Sc
 
 - **7 个测试程序集 / 102 个 `.cs`（含 `Assets/Tests/AesirModules/Editor/OdinInspector/ScriptDocGenerator/Common/` 下的辅助类型与 2 个 `.unity` 夹具；0.39.0 起整目录在工程根 `Assets/Tests/<包>/`）**；属性层面 `[Test]` 730、`[TestCase]` 67（含 `[TestCaseSource]`）、`[UnityTest]` 36；参数化展开后实跑 EditMode 881 + PlayMode 36。
 - 最密、触碰时优先收敛：`BinderCodeGeneratorTests`、`AesirUpdateServiceTests`、`SourceParsingTests`、`AudioModuleTests`、`EventModuleTests`、`XmlSummaryToolTests`。
-- 改测试或 asmdef **必须重跑**；纯文档补丁可豁免 PlayMode。
+- 跑哪些测试按 `### 按改动范围选跑` 的规则判定；非编译输入的纯文档补丁不在三条连带边界内时不跑测试。
 
 ---
 
@@ -490,9 +500,9 @@ Unity 侧无自定义构建脚本；示例脚本整文件 `#if UNITY_EDITOR`，�
    | 新增模块 | 新 `Documentation~` 文档 + 包根 README + 本文件程序集/关键类型表 + 产品站 |
    | Bug 修复 | CHANGELOG `[Unreleased]` Fixed + 回归测试 |
    | 设计裁决 / 删机制 | `Aesir-Notebook` 的 `design-changelog.md` + `decisions/` + 本文件设计边界 |
-   | 改 asmdef / 静态状态 | 无文档变更，但改 asmdef **必须重跑门禁**；改静态状态手动关 Domain Reload 连按两次 Play |
+   | 改 asmdef / 静态状态 | 无文档变更，但改 asmdef 命中连带边界第 2 条、**全量重跑**；改静态状态手动关 Domain Reload 连按两次 Play |
    用户写法变了还要同步 AI 扩展技能（唯一主位 `.codely-cli/extensions/RunestoneGameStudio/skills/`）。产品文档只写当前行为，历史演进写笔记仓。表中「产品站」指同仓主仓根 `docs/`（2026-11-23 起）；站点版本落点随主仓发版提交。
-6. **门禁** — 依次：`sync_samples.py --check`（零漂移）→ 编译预热 0 error → EditMode → PlayMode（改运行时行为才需要）；`docs/` / `zensical.toml` 变更另跑主仓根 `zensical build --strict`（0 issue）。改测试/asmdef 全跑，纯文档补丁可豁免 PlayMode；全绿 exit 0、失败 exit 2 需解析 XML。
+6. **门禁** — 按 `## 测试规范 → 按改动范围选跑` 的规则决定跑哪些测试：只跑改动触及的模块，命中三条连带升级之一或相关性判不准时扩大到全量，发版前必跑一次全量。运行项依次：`sync_samples.py --check`（零漂移）→ 编译预热 0 error → EditMode（引擎内可跑则不必 batchmode）→ PlayMode（改运行时行为才需要；编辑器内跑不了就如实标注未跑、不为它关引擎，除非用户主动要求）；`docs/` / `zensical.toml` 变更另跑主仓根 `zensical build --strict`（0 issue）。全绿 exit 0、失败 exit 2 需解析 XML。
 7. **提交与合并** — 一个功能一个 commit，Conventional Commits + message 写"为什么"；普通提交的主题/正文禁含 `[skip ci]` 等跳过标记字面量（会跳过 GitHub 同步流水线），确需跳过才用；精确路径 `git add`（勿 `-A`）。PR 提 GitHub 并正常 Merge；CNB AI 修复分支经反推按钮进 GitHub 后同样走 PR。功能迭代期只维护各包 CHANGELOG 的 `[Unreleased]`。
 
 **真源与镜像**：`Assets/Samples/<包>/` 主位 → 包内 `Samples~/` 镜像（逐文件 diff 判方向，勿凭主位硬覆盖）；技能正文只在扩展目录；发版清单只认 `sync-to-cnb.yml` / `auto-release.yml` + version-sync skill。
@@ -575,7 +585,7 @@ Unity 侧无自定义构建脚本；示例脚本整文件 `#if UNITY_EDITOR`，�
 - **门禁基线（0.39.0 发布前实测，2026-12-14，batchmode）**：编译预热 **0 error**；EditMode 改动相关类 `-testFilter` **61/61 pass**、PlayMode 最小类 `UIRootPlayModeTests` **1/1 pass**；`sync_samples --check` 零漂移；扩展 `validate.py` 0 错 0 警；`zensical build --strict` 0 issue。**全量 EditMode / PlayMode 未取得结果**：batchmode 全量及 PlayMode 多类组合均在 Test Framework 1.1.33 的回调委托链上递归栈溢出退出（exit 132，崩溃报告 `Thread stack size exceeded due to excessive recursion`，`EXC_BAD_ACCESS/SIGILL`），属既有环境问题（0.39.0 前已记录同类 exit 132），非本版改动引入；相关类 `-testFilter` 已全部覆盖改动面并按用户裁决如实记录后勾选。裸类名管道分隔 `-testFilter 'A|B|C'` 可用，`FullyQualifiedName~X|Y` 返回 0。
 - **门禁基线（0.38.1 发布前实测，2026-12-08，Orca 工作树 batchmode）**：EditMode batchmode **959 total / 956 pass / 0 fail / 3 skip**（skip = Addressables 自适应 ×2 + batchmode 未保存场景下的预期 Ignore；新增 `AesirBasePanelAttributeProcessorTests` 2 例在列）；PlayMode batchmode **44/44**；编译预热 0 error；`sync-samples --check` 零漂移；扩展 `validate.py` 0 错 0 警；主仓文档站 `zensical build --strict` 0 issue。**改测试或 asmdef 必须重跑**。
 - **门禁基线（0.37.0 发布前实测，2026-12-08，main 工作树 batchmode）**：EditMode batchmode **947 total / 944 pass / 0 fail / 3 skip**（skip = Addressables 自适应 ×2 + batchmode 未保存场景下的预期 Ignore；新增 `ModuleDestroyGranularityGuardTests` / `OdinRuntimeAssemblyBoundaryGuardTests` 在列）；PlayMode batchmode **43/43**（新增 SaveModule / 宿主两个销毁粒度用例在列）；编译预热 0 error；`sync-samples --check` 零漂移；主仓文档站 `zensical build --strict` 0 issue。**改测试或 asmdef 必须重跑**。
-- 门禁前置校验：`sync-samples --check` 零漂移；扩展 `validate.py` 0 错 0 警；主仓根文档站与 `Aesir-Notebook` 各自 `zensical build --strict` 无 issue。**改测试或 asmdef 必须重跑。**
+- 门禁前置校验：`sync-samples --check` 零漂移；扩展 `validate.py` 0 错 0 警；主仓根文档站与 `Aesir-Notebook` 各自 `zensical build --strict` 无 issue。**测试范围按 `### 按改动范围选跑` 判定，发版前必跑一次全量**（历史基线段保留当时口径）。
 - **待办 / 未决**：
   - PlaneWar 的 RAA 版案例（`Assets/PlaneWar/Scripts/Raa/`，程序集 `PlaneWar.Raa`）待编写（当前只有 Mono 版；README 已列出规划）。
   - `Aesir-Notebook/talks/dual-package/` 的演讲逐字稿与 deck 口径停在 0.32.0（831 条用例、包内 `Documentation/` 三件套），录制前需按 0.36.0 复核。
