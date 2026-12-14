@@ -2,8 +2,10 @@
   "name": "Runestone.AesirModules.Addressables",
   "rootNamespace": "Runestone.AesirModules.Addressables",
   "references": [
+    "Runestone.AesirArchitecture",
     "Runestone.AesirModules",
-    "Unity.Addressables"
+    "Unity.Addressables",
+    "Unity.ResourceManager"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
