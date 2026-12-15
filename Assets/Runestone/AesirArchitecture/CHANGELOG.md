@@ -5,6 +5,11 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.39.1] - 2026-12-15
+
+同步版本号，无运行时变更。本包与 Aesir Modules 0.39.1 同号发版。Aesir Modules 修复 Addressables 可选程序集引用缺失与
+`SceneAssetWrapper` 在团结引擎 `.scene` 场景上的 GUID 自愈，详见 RAM 的本版本条目。
+
 ## [0.39.0] - 2026-12-14
 
 > **破坏性变更版本**：事件模块从 Aesir Modules 整体迁入本包（命名空间 `Runestone.AesirModules` → `Runestone.AesirArchitecture`，既有 `AesirEventArgsSO` 资产需重建）；示例与测试移出包目录。升级前请备份工程，详见下方各条迁移要求。

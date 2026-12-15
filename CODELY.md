@@ -23,8 +23,8 @@
 
 | 包 | 包 ID | 版本 | 说明 |
 |---|---|---|---|
-| **Aesir Architecture（RAA）** | `cn.runestone.aesir.architecture` | 0.39.0 | 渐进式 MVC 架构：能力接口组合、Command/Query（CQRS 风格）、MiniEvent、ObservableValue / 可观察集合、AesirPlayerLoop、AesirTimer、事件模块、纯 C# Context + MonoBehaviour 适配层 |
-| **Aesir Modules（RAM）** | `cn.runestone.aesir.modules` | 0.39.0 | 功能模块：UI 框架（Panel + Canvas 根 Window）、音频模块、场景模块、保存模块、脚本文档生成（需 Odin） |
+| **Aesir Architecture（RAA）** | `cn.runestone.aesir.architecture` | 0.39.1 | 渐进式 MVC 架构：能力接口组合、Command/Query（CQRS 风格）、MiniEvent、ObservableValue / 可观察集合、AesirPlayerLoop、AesirTimer、事件模块、纯 C# Context + MonoBehaviour 适配层 |
+| **Aesir Modules（RAM）** | `cn.runestone.aesir.modules` | 0.39.1 | 功能模块：UI 框架（Panel + Canvas 根 Window）、音频模块、场景模块、保存模块、脚本文档生成（需 Odin） |
 
 依赖关系：**RAA 不依赖任何 Aesir 包**；**RAM 依赖 RAA**（`package.json` 中**不声明**该依赖，见下方"依赖补全"）。
 
@@ -523,9 +523,14 @@ Unity 侧无自定义构建脚本；示例脚本整文件 `#if UNITY_EDITOR`，�
 
 ---
 
-## 当前状态与待办（2026-12-14）
+## 当前状态与待办（2026-12-15）
 
-- 当前版本 **0.39.0**（2026-12-14，破坏性变更版）。上一稳定版 0.38.1（2026-12-08，面板 Inspector 补丁版）。
+- 当前版本 **0.39.1**（2026-12-15，补丁版）。上一稳定版 0.39.0（2026-12-14，破坏性变更版）。
+- **0.39.1 落地内容**：
+  1. **（RAM·修复）Addressables 可选程序集补齐编译引用** —— `Runestone.AesirModules.Addressables` 显式引用 `Runestone.AesirArchitecture` 与 `Unity.ResourceManager`，避免 asmdef 引用不传递导致 `AesirMonoBehaviour`、`AsyncOperationHandle<T>` 与 `SceneInstance` 不可见；公开 API 与加载行为不变。
+  2. **（RAM·修复）`SceneAssetWrapper` 的 GUID 自愈兼容团结引擎 `.scene` 场景** —— 对象引用丢失后的 GUID 反查改按 `SceneAsset` 实际类型校验，真实有效的 `.unity` 与 `.scene` 均恢复当前路径并刷新 Addressables 地址；非场景 GUID 与真正悬空资产的语义不变。
+  3. **（仓库级）测试门禁按改动范围选跑** —— 日常迭代只跑触及模块，保留 RAA 核心连带 RAM、asmdef/共享夹具/宏/静态状态全量、公开 API 签名按包跑三条升级规则；发版前全量原则不变。
+  4. **（RAA）无运行时变更** —— 与 RAM 0.39.1 同号发版，保持两包版本同步。
 - **0.39.0 落地内容**：
   1. **（RAA·破坏性·Issue #7）事件模块完整迁入 RAA** —— 事件总线 / 参数 / 过滤器 / 取消传播 / 诊断 API / SO 资产化 / `UnityEventOnAesirEvent` 从 RAM 迁入 `Runtime/Modules/Event/`，命名空间 `Runestone.AesirModules` → `Runestone.AesirArchitecture`；新增 `AesirArchitecture.GetOrAddChild<T>`，日志口改 `AesirArchitectureDebug`；编辑器仅保留 `AesirEventArgsSOEditor` / `SubclassSelectorDrawer`，事件日志 / 订阅监视 / 手动触发三个窗口及 Odin 变体（7 文件）删除，运行时诊断 API `AesirEventDiagnostics` 保留。`InvokeEvent` 模块缺席由静默丢弃改为按「模块缺失期」记一条错误日志（不抛异常）。**迁移要求**：补 `using Runestone.AesirArchitecture;`；既有 `AesirEventArgsSO` 资产因 `[SerializeReference]` 按「程序集 + 命名空间 + 类名」解析，需重建或人工迁移。经 PR #8 合入，评审砍掉了原提案的整模块服务接口（`IEventBus` / `ISceneService` 等全删）。
   2. **（RAM·破坏性）Canvas 配置合并、DestroyOnHide 可写、面板层级三字段方案** —— `UICanvasConfigSO` 删除、字段并入 `UIModuleConfigSO`（GUID 不变、等价重命名）；`IUIPanel` / `IUIWindow.DestroyOnHide` 由只读改为读写；面板层级改 `layer` + `useCustomLayer` + `customLayer`（默认 450）三字段，`PresetLayerDrawer` 绘制带层级名的预设下拉，取代 0.38.1 的 `AppendNextDrawer`；新增自定义层迁移菜单后随一次性工具一并移除。**迁移要求**：场景/预制体的 `UICanvasConfigSO` 引用改挂 `UIModuleConfigSO`，自定义 `IUIPanel` / `IUIWindow` 实现者补 `set`。
@@ -582,6 +587,7 @@ Unity 侧无自定义构建脚本；示例脚本整文件 `#if UNITY_EDITOR`，�
   4. **（RAM）UI 实例化简化** —— 移除停用模板机制改 `Instantiate → SetActive(false)`，实例名去重复 `(Clone)`；`Resources.Load` 资产语义实证与文档决策复盘。
   5. **移除 Binder / SDG 的 UI Toolkit 窗口** —— 两个工具只保留原 Odin 窗口，数据层零 Odin 依赖不改。
   6. **（AI 扩展）`AesirFrameworkGame` 1.2.0 → 1.3.0** —— 新增 `aesir-project-structure` 技能（12 技能），统一资产命名去类型前缀与工程目录约定；按 PlaneWar 三篇复盘优化 boot-scene / framework / ui / router 技能。
+- **门禁基线（0.39.1 发版，2026-12-15）**：按用户明确要求，本轮未运行编译、EditMode / PlayMode、`sync_samples`、扩展 `validate.py` 或 `zensical build --strict`，直接发版；既有验证记录不冒充本轮新结果。
 - **门禁基线（0.39.0 发布前实测，2026-12-14，batchmode）**：编译预热 **0 error**；EditMode 改动相关类 `-testFilter` **61/61 pass**、PlayMode 最小类 `UIRootPlayModeTests` **1/1 pass**；`sync_samples --check` 零漂移；扩展 `validate.py` 0 错 0 警；`zensical build --strict` 0 issue。**全量 EditMode / PlayMode 未取得结果**：batchmode 全量及 PlayMode 多类组合均在 Test Framework 1.1.33 的回调委托链上递归栈溢出退出（exit 132，崩溃报告 `Thread stack size exceeded due to excessive recursion`，`EXC_BAD_ACCESS/SIGILL`），属既有环境问题（0.39.0 前已记录同类 exit 132），非本版改动引入；相关类 `-testFilter` 已全部覆盖改动面并按用户裁决如实记录后勾选。裸类名管道分隔 `-testFilter 'A|B|C'` 可用，`FullyQualifiedName~X|Y` 返回 0。
 - **门禁基线（0.38.1 发布前实测，2026-12-08，Orca 工作树 batchmode）**：EditMode batchmode **959 total / 956 pass / 0 fail / 3 skip**（skip = Addressables 自适应 ×2 + batchmode 未保存场景下的预期 Ignore；新增 `AesirBasePanelAttributeProcessorTests` 2 例在列）；PlayMode batchmode **44/44**；编译预热 0 error；`sync-samples --check` 零漂移；扩展 `validate.py` 0 错 0 警；主仓文档站 `zensical build --strict` 0 issue。**改测试或 asmdef 必须重跑**。
 - **门禁基线（0.37.0 发布前实测，2026-12-08，main 工作树 batchmode）**：EditMode batchmode **947 total / 944 pass / 0 fail / 3 skip**（skip = Addressables 自适应 ×2 + batchmode 未保存场景下的预期 Ignore；新增 `ModuleDestroyGranularityGuardTests` / `OdinRuntimeAssemblyBoundaryGuardTests` 在列）；PlayMode batchmode **43/43**（新增 SaveModule / 宿主两个销毁粒度用例在列）；编译预热 0 error；`sync-samples --check` 零漂移；主仓文档站 `zensical build --strict` 0 issue。**改测试或 asmdef 必须重跑**。

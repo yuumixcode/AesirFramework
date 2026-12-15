@@ -5,10 +5,13 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+## [0.39.1] - 2026-12-15
 
 ### Fixed
 
+- **Addressables 可选程序集补齐编译所需引用** — `Runestone.AesirModules.Addressables` 显式引用
+  `Runestone.AesirArchitecture` 与 `Unity.ResourceManager`，使 `AesirMonoBehaviour`、`AsyncOperationHandle<T>` 与
+  `SceneInstance` 在 asmdef 引用不传递的规则下仍可见，恢复可选程序集编译；公开 API 与加载行为不变。
 - **SceneAssetWrapper 的 GUID 自愈兼容团结引擎 `.scene` 场景** — 对象引用丢失后，GUID 反查结果改按
   `SceneAsset` 实际类型校验，不再只接受 `.unity` 扩展名；真实有效的 `.unity` 与 `.scene` 场景都会恢复当前路径并刷新
   Addressables 地址，脚本等非场景 GUID 不触发回写，资产真正消失时的悬空判定语义不变。

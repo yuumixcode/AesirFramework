@@ -11,11 +11,22 @@
 
 | 子包 | 包名 | 版本 |
 |------|------|------|
-| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.39.0** |
-| Aesir Modules | `cn.runestone.aesir.modules` | **0.39.0** |
+| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.39.1** |
+| Aesir Modules | `cn.runestone.aesir.modules` | **0.39.1** |
 
 !!! tip "版本策略"
     两包同号发版(CI 校验一致),推荐同版本安装。Aesir Modules 依赖 Aesir Architecture;Aesir Architecture 不依赖任何 Aesir 子包。
+
+## [0.39.1] - 2026-12-15
+
+**Aesir Modules**
+
+- 修复 Addressables 可选程序集缺失 `Runestone.AesirArchitecture` 与 `Unity.ResourceManager` 引用导致的编译失败,公开 API 与加载行为不变。
+- `SceneAssetWrapper` 的 GUID 自愈改按 `SceneAsset` 实际类型校验,兼容团结引擎 `.scene` 场景;自愈后恢复当前路径并刷新 Addressables 地址,非场景 GUID 与真正悬空资产的既有语义不变。
+
+**Aesir Architecture**
+
+- 无运行时变更,与 Aesir Modules 0.39.1 同号发版;仅同步版本号。
 
 ## [0.39.0] - 2026-12-14
 

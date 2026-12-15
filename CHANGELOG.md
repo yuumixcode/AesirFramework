@@ -20,8 +20,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 | 子包 / Sub-Package | 包名 / Package ID | 版本 / Version |
 |---|---|---|
-| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.39.0** |
-| Aesir Modules | `cn.runestone.aesir.modules` | **0.39.0** |
+| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.39.1** |
+| Aesir Modules | `cn.runestone.aesir.modules` | **0.39.1** |
 
 > **安装方式 / Installation**：本仓库作为单一 monorepo 发布，两个子包均通过 [UPM Git URL](https://github.com/yuumixcode/AesirFramework.git) 拉取（推荐常驻 `latest` 分支 `#AesirArchitecture-latest` / `#AesirModules-latest`——一次输入持续更新，升级 = 移除后用同一 URL 重新添加；钉旧版本用 Release tag），按需选用。
 > *The repository is published as a single monorepo. Both sub-packages are pulled via [UPM Git URL](https://github.com/yuumixcode/AesirFramework.git) (evergreen `latest` branches recommended — enter the URL once and re-add it to upgrade; pin older releases via Release tags) and used on demand.*
@@ -31,6 +31,21 @@ versions follow [Semantic Versioning](https://semver.org/).
 > - **Aesir Modules** — 仅依赖 Aesir Architecture / depends on Aesir Architecture only
 
 ---
+
+## [0.39.1] - 2026-12-15
+
+### [modules] Aesir Modules
+
+**Fixed**
+
+- **Addressables 可选程序集补齐编译所需引用** — `Runestone.AesirModules.Addressables` 显式引用 `Runestone.AesirArchitecture` 与 `Unity.ResourceManager`，避免 asmdef 引用不传递导致 `AesirMonoBehaviour`、`AsyncOperationHandle<T>` 与 `SceneInstance` 不可见；恢复可选程序集编译，公开 API 与加载行为不变。
+- **`SceneAssetWrapper` 的 GUID 自愈兼容团结引擎 `.scene` 场景** — 对象引用丢失后，GUID 反查结果改按 `SceneAsset` 实际类型校验，不再只接受 `.unity` 扩展名；真实有效的 `.unity` 与 `.scene` 场景都会恢复当前路径并刷新 Addressables 地址，脚本等非场景 GUID 不触发回写，资产真正消失时的悬空判定语义不变。
+
+---
+
+### [architecture] Aesir Architecture
+
+本包无运行时变更，与 Aesir Modules 0.39.1 同号发版（仅同步版本号）。
 
 ## [0.39.0] - 2026-12-14
 
