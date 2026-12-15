@@ -5,6 +5,14 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### Fixed
+
+- **SceneAssetWrapper 的 GUID 自愈兼容团结引擎 `.scene` 场景** — 对象引用丢失后，GUID 反查结果改按
+  `SceneAsset` 实际类型校验，不再只接受 `.unity` 扩展名；真实有效的 `.unity` 与 `.scene` 场景都会恢复当前路径并刷新
+  Addressables 地址，脚本等非场景 GUID 不触发回写，资产真正消失时的悬空判定语义不变。
+
 ## [0.39.0] - 2026-12-14
 
 > **破坏性变更版本**：事件模块整体迁出本包（命名空间改 `Runestone.AesirArchitecture`，`AesirEventArgsSO` 资产需重建）；Canvas 配置合并、示例与测试外迁。升级前请备份工程，详见下方各条迁移要求。

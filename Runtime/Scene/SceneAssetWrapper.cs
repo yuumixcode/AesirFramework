@@ -688,7 +688,7 @@ namespace Runestone.AesirModules
             {
                 var recovered = AssetDatabase.GUIDToAssetPath(sceneGuid);
                 if (!string.IsNullOrEmpty(recovered) &&
-                    recovered.EndsWith(".unity", StringComparison.OrdinalIgnoreCase))
+                    AssetDatabase.LoadAssetAtPath<SceneAsset>(recovered) != null)
                 {
                     scenePath = recovered;
                     // 与主分支对称：自愈路径同样要回写 Addressables 地址，
