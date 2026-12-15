@@ -34,6 +34,7 @@ namespace Runestone.AesirModules.Tests.Editor
         /// 测试不得依赖任一情形——缺失时由 <see cref="EnsureTestSceneExists" /> 临时提供。
         /// </summary>
         const string SampleScenePath = "Assets/Scenes/SampleScene.unity";
+        const string TuanjieScenePath = "Assets/Scenes/SampleSceneForWrapper.scene";
 
         static string _wrapperCsPath;
         static string _minimalSceneFixturePath;
@@ -43,6 +44,9 @@ namespace Runestone.AesirModules.Tests.Editor
 
         /// <summary>本次 SetUp 创建的最高层目录（父级已存在时为 null），TearDown 删除它即回收其下全部新建子目录。</summary>
         string _createdTestSceneFolder;
+
+        /// <summary>团结引擎测试场景是否由当前用例创建，TearDown 据此还原。</summary>
+        bool _createdTuanjieScene;
 
         /// <summary>测试前的 BuildSettings 状态，TearDown 时恢复。</summary>
         EditorBuildSettingsScene[] _savedScenes;
@@ -73,6 +77,7 @@ namespace Runestone.AesirModules.Tests.Editor
             EditorBuildSettings.scenes = _savedScenes;
             SceneAssetWrapperAddressablesBridge.Unregister();
             RestoreRealBridgeIfAvailable();
+            RemoveTuanjieSceneIfCreated();
             RemoveTestSceneIfCreated();
         }
 
@@ -129,6 +134,42 @@ namespace Runestone.AesirModules.Tests.Editor
 
             _createdTestScene = false;
             _createdTestSceneFolder = null;
+        }
+
+        /// <summary>准备真实 .scene 资产；当前引擎未将其识别为 SceneAsset 时返回 null，由用例显式跳过。</summary>
+        SceneAsset EnsureTuanjieSceneExists()
+        {
+            var sceneAsset = AssetDatabase.LoadAssetAtPath<SceneAsset>(TuanjieScenePath);
+            if (sceneAsset != null)
+            {
+                return sceneAsset;
+            }
+
+            if (!File.Exists(TuanjieScenePath))
+            {
+                File.Copy(Path.GetFullPath(MinimalSceneFixturePath), Path.GetFullPath(TuanjieScenePath));
+                _createdTuanjieScene = true;
+            }
+
+            AssetDatabase.ImportAsset(TuanjieScenePath, ImportAssetOptions.ForceSynchronousImport);
+            return AssetDatabase.LoadAssetAtPath<SceneAsset>(TuanjieScenePath);
+        }
+
+        /// <summary>删除当前用例创建的 .scene；标准 Unity 未导入该扩展名时直接清理文件。</summary>
+        void RemoveTuanjieSceneIfCreated()
+        {
+            if (!_createdTuanjieScene)
+            {
+                return;
+            }
+
+            if (!AssetDatabase.DeleteAsset(TuanjieScenePath))
+            {
+                File.Delete(Path.GetFullPath(TuanjieScenePath));
+                File.Delete(Path.GetFullPath(TuanjieScenePath + ".meta"));
+            }
+
+            _createdTuanjieScene = false;
         }
 
         /// <summary>
@@ -467,11 +508,36 @@ namespace Runestone.AesirModules.Tests.Editor
         }
 
         [Test]
+        public void GuidSelfHeal_RecoversTuanjieSceneWhenAssetReferenceLost()
+        {
+            var sceneAsset = EnsureTuanjieSceneExists();
+            if (sceneAsset == null)
+            {
+                Assert.Ignore("当前引擎未将 .scene 导入为 SceneAsset；须在团结引擎中验证该用例。");
+            }
+
+            const string address = "tuanjie-scene-address";
+            SceneAssetWrapperAddressablesBridge.Register(
+                path => path == TuanjieScenePath ? address : null, path => "made-address");
+            SetBuildScenes();
+            var wrapper = SceneAssetWrapper.FromAsset(sceneAsset);
+
+            SetPrivateField(wrapper, "sceneAsset", null);
+            SetPrivateField(wrapper, "scenePath", "Assets/Stale/MovedScene.scene");
+            SetPrivateField(wrapper, "sceneAddress", string.Empty);
+
+            Assert.AreEqual(TuanjieScenePath, wrapper.ScenePath, "应通过原 GUID 恢复当前 .scene 路径");
+            Assert.AreEqual(address, GetPrivateField(wrapper, "sceneAddress"), "自愈后应刷新 Addressables 地址");
+            Assert.IsFalse(wrapper.IsDangling, "真实 .scene 仍存在，不应误判为悬空");
+            Assert.AreEqual(SceneAssetWrapperState.Addressable, wrapper.State);
+        }
+
+        [Test]
         public void GuidSelfHeal_IgnoresNonSceneAssets()
         {
             var wrapper = SceneAssetWrapper.FromScenePath(SampleScenePath);
 
-            // GUID 解析结果不是 .unity 场景时不允许污染路径缓存
+            // GUID 解析结果不是场景资产时不允许污染路径缓存
             var csGuid = AssetDatabase.AssetPathToGUID(WrapperCsPath);
             SetPrivateField(wrapper, "sceneAsset", null);
             SetPrivateField(wrapper, "sceneGuid", csGuid);
