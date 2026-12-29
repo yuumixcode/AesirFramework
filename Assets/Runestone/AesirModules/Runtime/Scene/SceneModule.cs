@@ -393,7 +393,7 @@ namespace Runestone.AesirModules
         /// 场景卸载完成事件（静态门面）。参数为场景路径。在 onUnloaded / onAllUnloaded 回调之前广播。
         /// 事件对象为静态共享，访问不创建模块实例。
         /// </summary>
-        public static MiniEvent<string> SceneUnloadedEvent => SceneUnloadedEvent;
+        public static MiniEvent<string> SceneUnloadedEvent => _sceneUnloadedEvent;
 
         /// <summary>
         /// 启动场景引用（静态门面，经单例转发）。编辑器 BootstrapSceneHelper 的工作流之外，
