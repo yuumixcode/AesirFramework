@@ -183,3 +183,7 @@ TestResults*.xml
 /.junie/
 /skills-lock.json
 
+
+# 仓库根的本地产物（反汇编导出、测试退出码）
+/out
+/*.exit
