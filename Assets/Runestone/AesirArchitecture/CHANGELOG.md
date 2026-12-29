@@ -5,6 +5,12 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.39.2] - 2026-12-29
+
+### Changed
+
+- README（中英）与 `package.json` 描述改为 MVP 默认、MVC 备选的口径，快速开始示例改为 MVP Quick（被动 View + 纯 C# Presenter）。无运行时、编辑器与公开 API 变更。
+
 ## [0.39.1] - 2026-12-15
 
 同步版本号，无运行时变更。本包与 Aesir Modules 0.39.1 同号发版。Aesir Modules 修复 Addressables 可选程序集引用缺失与

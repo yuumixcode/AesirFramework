@@ -20,8 +20,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 | 子包 / Sub-Package | 包名 / Package ID | 版本 / Version |
 |---|---|---|
-| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.39.1** |
-| Aesir Modules | `cn.runestone.aesir.modules` | **0.39.1** |
+| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.39.2** |
+| Aesir Modules | `cn.runestone.aesir.modules` | **0.39.2** |
 
 > **安装方式 / Installation**：本仓库作为单一 monorepo 发布，两个子包均通过 [UPM Git URL](https://github.com/yuumixcode/AesirFramework.git) 拉取（推荐常驻 `latest` 分支 `#AesirArchitecture-latest` / `#AesirModules-latest`——一次输入持续更新，升级 = 移除后用同一 URL 重新添加；钉旧版本用 Release tag），按需选用。
 > *The repository is published as a single monorepo. Both sub-packages are pulled via [UPM Git URL](https://github.com/yuumixcode/AesirFramework.git) (evergreen `latest` branches recommended — enter the URL once and re-add it to upgrade; pin older releases via Release tags) and used on demand.*
@@ -31,6 +31,34 @@ versions follow [Semantic Versioning](https://semver.org/).
 > - **Aesir Modules** — 仅依赖 Aesir Architecture / depends on Aesir Architecture only
 
 ---
+
+## [0.39.2] - 2026-12-29
+
+修复版本：**0.39.0 与 0.39.1 中访问 `SceneModule.SceneUnloadedEvent` 会导致进程崩溃，使用这两版 Aesir Modules 的项目应升级。** 公开 API 无变更。
+
+### [architecture] Aesir Architecture
+
+**Changed**
+
+- README（中英）与包描述改为 MVP 默认、MVC 备选的口径，快速开始示例改为 MVP Quick（被动 View + 纯 C# Presenter）。本包无运行时变更。
+
+---
+
+### [modules] Aesir Modules
+
+**Fixed**
+
+- `SceneModule.SceneUnloadedEvent` 属性返回了它自身，任何访问都会无限递归、栈溢出，编辑器或玩家进程直接崩溃；现返回内部事件实例。框架内部广播直接使用字段，未访问该属性的项目不受影响。影响版本：0.39.0、0.39.1。
+
+---
+
+### [repository] 仓库工程
+
+**Changed**
+
+- 根 README（中英）与文档站对齐 MVP 默认、MVC 备选口径（0.39.0 起的裁决）：首页、快速开始、模式选择决策、示例总览等页面改写。
+- 版本号改由 `.github/scripts/bump_version.py` 统一写入；新增版本一致性检查，在 push / PR 时运行，并作为同步与发版流水线的第一步（漂移即中止）。
+- 仓库根的过程与发版证据文档移入 `archive/`，测试退出码文件取消跟踪。
 
 ## [0.39.1] - 2026-12-15
 

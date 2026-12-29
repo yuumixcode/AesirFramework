@@ -5,6 +5,12 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.39.2] - 2026-12-29
+
+### Fixed
+
+- **`SceneModule.SceneUnloadedEvent` 访问即崩溃** — 属性返回了它自身，任何访问都会无限递归、栈溢出，编辑器或玩家进程直接退出。现返回内部事件实例，公开 API 不变。框架内部广播直接使用字段，未访问该属性的项目不受影响。影响版本：0.39.0、0.39.1，请升级。
+
 ## [0.39.1] - 2026-12-15
 
 ### Fixed

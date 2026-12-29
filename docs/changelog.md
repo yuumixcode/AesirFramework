@@ -11,11 +11,28 @@
 
 | 子包 | 包名 | 版本 |
 |------|------|------|
-| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.39.1** |
-| Aesir Modules | `cn.runestone.aesir.modules` | **0.39.1** |
+| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.39.2** |
+| Aesir Modules | `cn.runestone.aesir.modules` | **0.39.2** |
 
 !!! tip "版本策略"
     两包同号发版(CI 校验一致),推荐同版本安装。Aesir Modules 依赖 Aesir Architecture;Aesir Architecture 不依赖任何 Aesir 子包。
+
+## [0.39.2] - 2026-12-29
+
+修复版本:**0.39.0 与 0.39.1 中访问 `SceneModule.SceneUnloadedEvent` 会导致进程崩溃,使用这两版 Aesir Modules 的项目应升级。** 公开 API 无变更。
+
+**Aesir Modules**
+
+- 修复 `SceneModule.SceneUnloadedEvent` 属性返回自身导致的无限递归与栈溢出。框架内部广播直接使用字段,未访问该属性的项目不受影响。
+
+**Aesir Architecture**
+
+- 无运行时变更;README 与包描述改为 MVP 默认、MVC 备选口径。
+
+**文档与仓库工程**
+
+- 根 README 与文档站对齐 MVP 默认、MVC 备选口径(首页、快速开始、模式选择决策、示例总览等)。
+- 版本号改由脚本统一写入,新增版本一致性门禁;过程与发版证据文档移入 `archive/`。
 
 ## [0.39.1] - 2026-12-15
 
