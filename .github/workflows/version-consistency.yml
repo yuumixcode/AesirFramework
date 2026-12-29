@@ -1,0 +1,20 @@
+name: Version Consistency
+
+# 只读门禁：各处版本号与 package.json 不一致时标红。修法见 .github/scripts/bump_version.py。
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - run: python3 .github/scripts/bump_version.py --check

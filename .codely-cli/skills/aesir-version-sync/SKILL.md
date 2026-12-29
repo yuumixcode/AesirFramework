@@ -32,40 +32,35 @@
 
 用 `git log v<上一版本>..HEAD --oneline` 与 `git diff v<上一版本>..HEAD --stat` 梳理待发布内容，确认哪些包有实际变更。
 
-### 3. 更新 package.json（两包）
+### 3. 运行版本号脚本
 
-只更新 `"version"` 字段（dependencies 字段已不存在，无依赖版本联动）。
+```bash
+python3 .github/scripts/bump_version.py x.y.z --dry-run   # 先看 diff
+python3 .github/scripts/bump_version.py x.y.z             # 写入，--date YYYY-MM-DD 可指定发版日期
+```
 
-### 4. 更新两包 CHANGELOG
+脚本改两包 `package.json`、根与包 README（中英：版本表、徽章、依赖版本行、`#v<版本>` 钉版示例）、根 CHANGELOG 与 `docs/changelog.md` 的版本表、`docs/product/releases.md`、`CODELY.md` 包列表。新增版本号出现位置时，同步登记到脚本的 `LOCATIONS`。`.github/update-info.json` 由 CI 回写，勿手动改。
+
+### 4. 手写两包 CHANGELOG
 
 在 `[Unreleased]` 区块之下、上一版本之上插入 `## [x.y.z] - YYYY-MM-DD`。有实际变更的包按 Added / Changed / Fixed / Removed 分类编写；无实际变更的包写一条同步记录防止版本历史断档。
 
-### 5. 更新根 CHANGELOG
+### 5. 手写根 CHANGELOG 段落
 
-1. 顶部"当前版本 / Current Version"表格：两包版本号（安装说明为常驻 latest 分支口径，无需替换分支名）
-2. 在"当前版本"表格之后、上一版本段落之前插入 `## [x.y.z] - YYYY-MM-DD`，用 `### [architecture]` / `### [modules]` 区分包，包之间用 `---` 分隔线
+在"当前版本"表格之后、上一版本段落之前插入 `## [x.y.z] - YYYY-MM-DD`，用 `### [architecture]` / `### [modules]` 区分包，包之间用 `---` 分隔线。
 
 **推送前必须存在该段落**——auto-release.yml 从根 CHANGELOG 提取 Release 说明，缺失则 CI 失败（version not found）。
 
-### 6. 更新根 README（README.md / README_EN.md）
+### 6. 手写站点摘要与 CODELY.md 当前状态
 
-版本号出现位置：包列表表格版本列。安装章节的 Git URL / manifest.json 示例为 latest 常驻口径（无版本号），README 中的 `#v<版本>` 是**钉版示例**——随 bump 一并替换为新 tag 属预期行为，勿回改。
+- `docs/changelog.md` 补该版本段落（摘要视图）
+- `CODELY.md` 的 `## 当前状态与待办`（`当前版本 **x.y.z**` 行 + 本轮增量 + 测试基线数字）；不要动记忆区里的历史版本号
 
-### 7. 更新包 README（中英 + 镜像）
+### 7. 核对
 
-- 中文：`Assets/Runestone/<包>/README.md` —— 版本徽章、Modules 的依赖版本行（`>= x.y.z`）
-- 英文：包根 `Assets/Runestone/<包>/README_EN.md` —— 同上（同一目录，徽章相对路径为 `./CHANGELOG.md`）。**`Documentation/` 目录已取消（0.33.0 起），没有镜像要同步**
-- 安装 URL 为 latest 常驻口径（无版本号），发版无需改动；`#v<版本>` 是钉版示例，随 bump 一并替换属预期行为
+`python3 .github/scripts/bump_version.py --check` 必须通过（CI 的 `version-consistency.yml` 跑同一条；`sync-to-cnb.yml` 开头也跑，不过则整条同步与发版中止）。纯版本/文档变更无需编译验证。
 
-### 8. 同步 CODELY.md
-
-正文需同步：包列表版本表、依赖关系、`## 当前状态与待办`（已发布版本 + 本轮增量 + 测试基线数字）。用脚本（python/sed）精确替换正文，**只在 `## Codely Added Memories` 之前生效**，不要动记忆区里的历史版本号。
-
-### 9. 全仓核对
-
-`git grep <旧版本号>` —— 剩余引用应只剩：各 CHANGELOG 历史段落（不重写）、`.github/update-info.json`（CI 回写，勿手动改）、README 中的 `#v<版本>` 钉版示例与徽章/依赖版本行（若步骤 6/7 已全部替换则不应残留）。两份 package.json 用 `python3 -m json.tool` 校验合法性。纯版本/文档变更无需编译验证。
-
-### 10. 提交与推送
+### 8. 提交与推送
 
 - commit message：`chore: 版本号同步至 x.y.z` + 中文要点 body
 - 推送被拒（fetch first）通常是上一次发版的 CI 回写提交（`chore: 同步 update-info.json 到 vX.Y.Z [skip ci]`）——`git fetch && git rebase origin/main` 后重推
@@ -74,6 +69,6 @@
 - **tag 不可变**：同名 tag 已存在时流水线跳过创建、两边不重建 Release——发版后补内容一律 bump patch 版本再走完整流程；GitHub 侧同 tag 补发走 `auto-release.yml` 的 `workflow_dispatch`（正文仍取自 tag commit）
 - 验收：`git ls-remote --tags origin 'v<版本>'` 存在、两包分支已滚动到新提交、`gh release view <tag> --json assets` 有 RAA/RAM/RAF + 两份 Samples 案例包共**五份**、CNB 侧 Release 同样齐全（`https://api.cnb.cool/runestone-game/AesirFramework/-/releases` 带 `Accept: application/json`）、CNB main HEAD == GitHub main HEAD
 
-### 11. 文档落点同批
+### 9. 文档落点同批
 
-产品站已并入主仓（2026-11-23）：站点 `docs/changelog.md` 补该版本段落（摘要视图）+ `docs/product/releases.md` 版本表，**随主仓发版提交一起提交推送**（触发 `docs.yml` 发布），不再独立仓推送。`Aesir-Notebook`（开发笔记）仍独立 git 仓库，同批直接 push，同步"当前基线"类陈述（版本号、测试计数、分发形态），不走主仓的 sync-to-cnb 同步。
+产品站已并入主仓（2026-11-23）：站点 `docs/changelog.md` 与 `docs/product/releases.md`（步骤 3、6 已处理）**随主仓发版提交一起提交推送**（触发 `docs.yml` 发布），不再独立仓推送。`Aesir-Notebook`（开发笔记）仍独立 git 仓库，同批直接 push，同步"当前基线"类陈述（版本号、测试计数、分发形态），不走主仓的 sync-to-cnb 同步。

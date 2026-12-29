@@ -2,7 +2,7 @@ name: Sync to CNB
 
 # GitHub 是开发主仓，CNB（cnb.cool/runestone-game/AesirFramework）是国内下载仓。
 # 本工作流是唯一的跨仓同步入口：main push 后依次执行
-#   包分支 split + 裁剪 → update-info.json 回写（[skip ci]）→ 版本 tag（不存在才创建）
+#   版本号一致性检查（不过即中止）→ 包分支 split + 裁剪 → update-info.json 回写（[skip ci]）→ 版本 tag（不存在才创建）
 #   → 新 tag 时派发 GitHub Release → main / 两包分支 / tags 全部 force 写入 CNB。
 #
 # tag 语义（沿承 PR #7 裁决）：语义化版本 tag 一旦发布即不可变——远端已存在时直接复用，
@@ -48,6 +48,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.x'
+
+      # 必须排在最前：split 包分支、回写 update-info.json、打 tag 都是对外动作，版本漂移时一个都不能发生
+      - name: Check version consistency
+        run: python3 .github/scripts/bump_version.py --check
 
       - name: Split package branches
         run: |
