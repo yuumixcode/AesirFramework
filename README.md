@@ -1,6 +1,6 @@
 # Aesir Architecture
 
-> 面向团结引擎 / Unity 的渐进式 MVC 架构框架，以 Unity 原生特性为一等公民。
+> 面向团结引擎 / Unity 的渐进式 MVC / MVP 架构框架，以 Unity 原生特性为一等公民。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE.md)
 [![Version](https://img.shields.io/badge/version-0.39.1-blue.svg)](./CHANGELOG.md)
@@ -21,12 +21,13 @@
 
 AesirArchitecture（RAA）是一个以 **Unity 原生优先** 为核心理念的架构。它不构建与引擎平行的自建体系，而是深度绑定
 Unity 的 PlayerLoop、ScriptableObject、Editor API 等原生能力，在保持轻量的同时为中小型到中大型项目提供清晰的
-MVC / MVP 分层。框架以 **MVC 为主要模式**，`IController` 是推荐的快速开发入口；`IPresenter`（MVP）作为可选的严格分层模式。
+MVC / MVP 分层。框架以 **MVP 为默认模式**（AI 编码默认 MVP Quick：被动 View + 纯 C# Presenter），`IPresenter`
+是推荐的开发入口；`IController`（MVC）作为备选模式（人手写或纯透传面板）。
 
 ### 核心特性
 
-- **MVC 优先架构** — `IController` + `ICommand` 命令模式 + `IQuery<TResult>` 查询模式（CQRS），Controller 作为
-  MVC 的核心入口直接修改 Model；`IPresenter`（MVP）作为可选的严格 Model-View 隔离模式
+- **MVP 默认 / MVC 备选架构** — 默认以 `IPresenter`（MVP，被动 View）组织；`IController` + `ICommand` 命令模式 +
+  `IQuery<TResult>` 查询模式（CQRS）是 MVC 备选入口，Controller 作为 MVC 核心入口直接修改 Model
 - **PlayerLoop 原生生命周期** — 通过 `AesirPlayerLoop` 将自定义子系统注入 Unity PlayerLoop，提供
   `BeforeUpdate` / `AfterUpdate` 帧回调，无需 MonoBehaviour
 - **能力接口组合** — 通过 `ICanGetModel`、`ICanExecuteCommand` 等能力标记接口组合出 `IModel` / `IService` /
@@ -49,7 +50,7 @@ MVC / MVP 分层。框架以 **MVC 为主要模式**，`IController` 是推荐�
 - **Domain Reload 安全** — 静态变量通过 `[RuntimeInitializeOnLoadMethod]` 显式重置，反复进出 Play Mode 无残留
 - **纯 C# 核心 + MonoBehaviour 适配** — 框架核心为纯 C# 对象，Engine 层不依赖任何 Component 层类型，
   `AesirView<T>` / `MonoView<T>` / `AesirViewController<T>` 作为 MonoBehaviour 适配层
-- **MVC + MVP 双模式** — `IController`（MVC，推荐）适合快速开发，`IPresenter`（MVP，可选）提供更严格的 Model-View 隔离
+- **MVP + MVC 双模式** — 默认 `IPresenter`（MVP，AI 编码默认，View 被动、Presenter 推送）；`IController`（MVC，备选）适合人手写或纯透传面板，少一个类
 
 ## 安装
 
@@ -126,61 +127,95 @@ using Runestone.AesirArchitecture;
 [Serializable]
 public sealed class CounterModel : AbstractModel
 {
-    // 私有字段 + 只读属性暴露可写 ObservableValue（快捷档 View 可直改，封装不倒退）
+    // 私有字段 + 只读属性暴露可写 ObservableValue（快捷档 Presenter 可直改，封装不倒退）
     [SerializeField] ObservableValue<int> count = new ObservableValue<int>(0);
 
     public ObservableValue<int> Count => count;
 }
 ```
 
-### 3. 定义面板（View 兼 Controller）
+### 3. 定义被动 View（AesirMonoBehaviour）
 
 ```csharp
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 using Runestone.AesirArchitecture;
 
-public class CounterPanel : MonoViewController<CounterContext>
+public class CounterPanel : AesirMonoBehaviour
 {
     [SerializeField] Text countText;
     [SerializeField] Button increaseButton;
 
-    CounterModel _model;
+    CounterPresenter _presenter;
 
-    void Start()
-    {
-        // GetModel 缓存为字段，避免每次字典查找
-        _model = this.GetModel<CounterModel>();
-        // AddListenerAndInvoke: 订阅并立即触发一次（拿到当前值）；物体销毁自动退订
-        _model.Count.AddListenerAndInvoke(UpdateCountText)
-            .RemoveListenerWhenGameObjectOnDestroyed(gameObject);
-    }
+    public event Action IncreaseClicked;
 
-    void OnEnable() => increaseButton.onClick.AddListener(Increase);
-    void OnDisable() => increaseButton.onClick.RemoveListener(Increase);
+    void Awake() => _presenter = new CounterPresenter(this);
+    void OnDestroy() => _presenter.Dispose();
 
-    // 快捷档特有写法：View 兼 Controller 直改 ObservableValue
-    void Increase() => _model.Count.Value++;
+    void OnEnable() => increaseButton.onClick.AddListener(RaiseIncreaseClicked);
+    void OnDisable() => increaseButton.onClick.RemoveListener(RaiseIncreaseClicked);
+    void RaiseIncreaseClicked() => IncreaseClicked?.Invoke();
 
-    public void UpdateCountText(int count) => countText.text = count.ToString();
+    // 只负责机械赋值，不接触 Model
+    public void SetCount(int count) => countText.text = count.ToString();
 }
 ```
 
-三个脚本挂上场景物体、按 Play 即可运行。完整示例见 `Counter-Mvc-Quick`。
+### 4. 定义 Presenter（纯 C#）
 
-> **三档渐进路径**（Model 暴露面逐档收窄，写入路径逐档归口；文件数按脚本计）：
-> - **第一课（快捷档，~3 个脚本）**：Context + Model（可写 ObservableValue 只读属性暴露）+ `MonoViewController<T>`
->   面板（View 兼 Controller 直改值），见 `Counter-Mvc-Quick` 示例；
-> - **第二课（标准档，~4 个脚本）**：Model 收窄为只读接口暴露 + 写方法；View 拆出 `MonoView`，与 Controller
->   分离实例并共享同一 Model（写方法直调，不经 Command），见 `Counter-Mvc-Standard` 示例；
-> - **第三课（严格档，~10 个脚本）**：Model 接口注册；Controller 经 Context 发布 Command 写入、加工读取走 Query，View
->   按接口持有 Model 订阅刷新、按业务窄接口持有 Controller，见 `Counter-Mvc-Strict` 示例。
->   MVP 三档（`Counter-Mvp-Quick` / `Counter-Mvp-Standard` / `Counter-Mvp-Strict`）与 MVC 同构对照——每档 Model
->   暴露面一致，唯一差异是刷新路径：MVC 的 View 自订阅 Model，MVP 的 View 被动、由 Presenter 推送。
+```csharp
+using Runestone.AesirArchitecture;
+
+public sealed class CounterPresenter : IPresenter<CounterContext>
+{
+    readonly CounterPanel _view;
+    readonly CounterModel _model;
+    AutoRemoveListenerHandle _countHandle;
+
+    public CounterPresenter(CounterPanel view)
+    {
+        _view = view;
+        // GetModel 缓存为字段，避免每次字典查找
+        _model = this.GetModel<CounterModel>();
+        // 订阅 Model 变化，句柄在 Dispose 中退订
+        _countHandle = _model.Count.AddListener(OnCountChanged);
+        _view.IncreaseClicked += OnIncreaseClicked;
+        // 同步初始值，避免界面停留在旧文本
+        OnCountChanged(_model.Count.Value);
+    }
+
+    void OnCountChanged(int count) => _view.SetCount(count);
+
+    // 快捷档特有写法：Presenter 直改 ObservableValue
+    void OnIncreaseClicked() => _model.Count.Value++;
+
+    public void Dispose()
+    {
+        _countHandle.Dispose();
+        _view.IncreaseClicked -= OnIncreaseClicked;
+    }
+}
+```
+
+四个脚本挂上场景物体、按 Play 即可运行。完整示例见 `Counter-Mvp-Quick`（默认档）。MVC 备选写法见 `Counter-Mvc-Quick`（`MonoViewController<T>` 一个类兼 View 与 Controller，少一个脚本）。
+
+> **三档渐进路径**（Model 暴露面逐档收窄，写入路径逐档归口；默认停在 Quick，按触发条件升档；文件数按脚本计）：
+> - **第一课（快捷档，默认）**：MVP ~4 个脚本 / MVC ~3 个脚本。Context + Model（可写 ObservableValue 只读属性暴露）+
+>   被动 View + 纯 C# Presenter（`IPresenter<T>` 订阅 Model 并推送），见 `Counter-Mvp-Quick` 示例；MVC 为
+>   `MonoViewController<T>` 面板（View 兼 Controller 直改值），见 `Counter-Mvc-Quick` 示例；
+> - **第二课（标准档，MVP ~5 个脚本 / MVC ~4 个脚本）**：Model 收窄为只读接口暴露 + 写方法；MVP 的 View 实现
+>   `IXxxView` 契约，Presenter 直调写方法 + 读 Model 推送；MVC 的 View 拆出 `MonoView`，与 Controller 分离实例并共享
+>   同一 Model（写方法直调，不经 Command），见 `Counter-Mvp-Standard` / `Counter-Mvc-Standard` 示例；
+> - **第三课（严格档，~10–11 个脚本）**：Model 接口注册；写入经 Context 发布 Command 分发、加工读取走 Query，View 按
+>   业务窄接口持有 Presenter / Controller，见 `Counter-Mvp-Strict` / `Counter-Mvc-Strict` 示例。
+>   MVC 与 MVP 严格档结构完全对称——每档 Model 暴露面一致，唯一差异是刷新路径：MVC 的 View 自订阅 Model，MVP 的 View 被动、
+>   由 Presenter 推送。
 
 ### 进阶：标准档与严格档
 
-标准档起 Model 收窄为**只读暴露 + 写方法**（View 拆出 `MonoView<T>` 与 Controller 分离）；严格档进一步
+下面以 MVC 侧为例（MVP 侧结构同构，只是 View 被动、由 Presenter 订阅 Model 并推送；标准档起 View 以 `IXxxView` 契约暴露，见 `Counter-Mvp-Standard` / `Counter-Mvp-Strict`）。标准档起 Model 收窄为**只读暴露 + 写方法**（View 拆出 `MonoView<T>` 与 Controller 分离）；严格档进一步
 **按接口注册**、写入经 **Command** 分发、加工读取走 **Query**：
 
 ```csharp
@@ -265,25 +300,25 @@ this.ExecuteCommand<AddScoreCommand>();
 > 微交互）参考开源项目 [HinataYoki/YokiFrame](https://github.com/HinataYoki/YokiFrame)（MIT，学习致谢）。仅借鉴组织方式，配色保持
 > Unity 编辑器原生主题（未采用其深蓝品牌色），UI 与实现均为本框架自有，非移植或复刻。
 
-包内提供 16 个可导入示例（Package Manager → Aesir Architecture → Samples）。计数器系列按**三档渐进**组织，MVC 与
+包内提供 16 个可导入示例（Package Manager → Aesir Architecture → Samples）。计数器系列按**三档渐进**组织，**默认模式为 MVP**（AI 编码默认），MVC 与
 MVP 各三档逐课对照——每档 Model 暴露面一致，唯一差异是刷新路径（MVC：View 自订阅 Model；MVP：View 被动、Presenter
 推送）。
 
-### MVC 系列（View 自订阅刷新）
-
-| 示例                   | 档次            | Model 暴露面                            | 写入 / 读取路径                            |
-|------------------------|-----------------|-----------------------------------------|--------------------------------------------|
-| `Counter-Mvc-Quick`    | 第一课 · 快捷档 | 具体类注册，可写 `ObservableValue` 直改 | View 兼 Controller 直改 / 直读             |
-| `Counter-Mvc-Standard` | 第二课 · 标准档 | 具体类注册，只读暴露 + 写方法           | Controller 直调写方法 / View 只读订阅      |
-| `Counter-Mvc-Strict`   | 第三课 · 严格档 | 接口注册，只读暴露 + 写方法             | Controller 发布 Command / 加工读取经 Query |
-
-### MVP 系列（View 被动、Presenter 推送）
+### MVP 系列（View 被动、Presenter 推送；默认模式）
 
 | 示例                   | 档次            | Model 暴露面                            | 写入 / 读取路径                       |
 |------------------------|-----------------|-----------------------------------------|---------------------------------------|
 | `Counter-Mvp-Quick`    | 第一课 · 快捷档 | 具体类注册，可写 `ObservableValue` 直改 | Presenter 直改 / 直读推送             |
 | `Counter-Mvp-Standard` | 第二课 · 标准档 | 具体类注册，只读暴露 + 写方法           | Presenter 直调写方法 / Model 直读推送 |
 | `Counter-Mvp-Strict`   | 第三课 · 严格档 | 接口注册，只读暴露 + 写方法             | Command 写入 / Query 拉取推送         |
+
+### MVC 系列（View 自订阅刷新；备选）
+
+| 示例                   | 档次            | Model 暴露面                            | 写入 / 读取路径                            |
+|------------------------|-----------------|-----------------------------------------|--------------------------------------------|
+| `Counter-Mvc-Quick`    | 第一课 · 快捷档 | 具体类注册，可写 `ObservableValue` 直改 | View 兼 Controller 直改 / 直读             |
+| `Counter-Mvc-Standard` | 第二课 · 标准档 | 具体类注册，只读暴露 + 写方法           | Controller 直调写方法 / View 只读订阅      |
+| `Counter-Mvc-Strict`   | 第三课 · 严格档 | 接口注册，只读暴露 + 写方法             | Controller 发布 Command / 加工读取经 Query |
 
 > **MVP View 边界**：三档 View 均为纯 `MonoBehaviour`（被动视图不携带任何 Context 能力）；快捷档无任何接口抽象（Presenter
 > 直接持有具体面板类），标准档起 View 契约以 `IXxxView` 接口形式存在；严格档 View 另按业务窄接口（`IXxxPresenter`
@@ -512,10 +547,10 @@ cn.runestone.aesir.architecture/
 │   └── Editor/
 │       └── Runestone.AesirArchitecture.Tests.Editor.asmdef
 ├── Samples/（已移至工程根 Assets/Samples/AesirArchitecture/；包内只留 Samples~ 镜像）
-│   ├── Counter-Mvc-Quick/         # MVC-1 快捷档（MonoViewController 直改可写 ObservableValue，第一课）
+│   ├── Counter-Mvc-Quick/         # MVC-1 快捷档（MVC 备选；MonoViewController 直改可写 ObservableValue，第一课）
 │   ├── Counter-Mvc-Standard/      # MVC-2 标准档（只读暴露 + 写方法，View/Controller 分离共享 Model，第二课）
 │   ├── Counter-Mvc-Strict/        # MVC-3 严格档（接口注册 + Command 写 + Query 加工读，第三课）
-│   ├── Counter-Mvp-Quick/         # MVP-1 快捷档（Presenter 直改可写 ObservableValue，第一课）
+│   ├── Counter-Mvp-Quick/         # MVP-1 快捷档（默认档；Presenter 直改可写 ObservableValue，第一课）
 │   ├── Counter-Mvp-Standard/      # MVP-2 标准档（只读暴露 + 写方法，Presenter 直调写方法，第二课）
 │   ├── Counter-Mvp-Strict/        # MVP-3 严格档（Command 写 + Query 读，View 按窄接口持有 Presenter，第三课）
 │   ├── ObservableValue/           # ObservableValue Inspector 演示（Odin Inspector）
@@ -579,7 +614,7 @@ cn.runestone.aesir.architecture/
 
 ## 路线图
 
-- [x] 核心 MVC / MVP 分层（MVC 优先）
+- [x] 核心 MVC / MVP 分层（MVP 默认 / MVC 备选）
 - [x] PlayerLoop 原生生命周期注入
 - [x] 命令模式（同步）
 - [x] 查询模式（CQRS 读操作）
