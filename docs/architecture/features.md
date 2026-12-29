@@ -108,9 +108,12 @@ Engine 层零 MonoBehaviour 依赖,适配层按需选用:
 
 | 基类 | 能力 | 用途 |
 |------|------|------|
-| `MonoView<T>` | GetModel, GetService(只读) | MVC Standard / Strict 的 View |
-| `MonoViewController<T>` | + ExecuteCommand, ExecuteQuery | MVC Quick 的 View 兼 Controller |
+| `MonoView<T>` | GetModel, GetService(只读) | MVC Standard / Strict 的 View(MVC 备选) |
+| `MonoViewController<T>` | + ExecuteCommand, ExecuteQuery | MVC Quick 的 View 兼 Controller(MVC 备选) |
+| `AesirMonoBehaviour` | 无 Model 访问(仅序列化后端) | MVP 被动 View 基类(默认模式) |
 | `AesirView<T>` / `AesirViewController<T>` | 同上 + Odin 增强 | 需要 Odin 时(功能相同,体验更好) |
+
+默认模式下 Presenter 为纯 C# `IPresenter<T>`,不依赖 MonoBehaviour。
 
 ## GenericLocator\<T\> — 类型键控定位器
 

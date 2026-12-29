@@ -102,6 +102,6 @@ Tools → Aesir → Modules → Install Dependencies
 
 ## 下一步
 
-- [Architecture 快速开始](../architecture/getting-started.md) —— 三个脚本跑通第一个 MVC 计数器
+- [Architecture 快速开始](../architecture/getting-started.md) —— 四个脚本跑通第一个 MVP 计数器（默认档）
 - [Modules 快速开始](../modules/getting-started.md) —— 创建 `UIRoot` 与第一个面板
 - [兼容性矩阵](compatibility.md) —— 引擎版本、可选集成与线程约定

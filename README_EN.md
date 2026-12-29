@@ -1,6 +1,6 @@
 # AesirFramework · Aesir Series Unity Packages
 
-> A progressive MVC architecture and UI framework collection for Tuanjie Engine / Unity. Each sub-package can be installed separately via Git URL and used on demand.
+> A progressive MVC / MVP architecture and UI framework collection for Tuanjie Engine / Unity. Each sub-package can be installed separately via Git URL and used on demand.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Unity](https://img.shields.io/badge/Unity-2022.3%2B-black.svg)](https://unity.com/)
@@ -19,7 +19,7 @@
 
 | Sub-Package | Purpose | Package ID | Version |
 |---|---|---|---|
-| **Aesir Architecture** | Progressive MVC architecture (capability composition, Command/Query, PlayerLoop lifecycle, reactive properties, event module) | `cn.runestone.aesir.architecture` | `0.39.1` |
+| **Aesir Architecture** | Progressive MVC / MVP architecture (capability composition, Command/Query, PlayerLoop lifecycle, reactive properties, event module) | `cn.runestone.aesir.architecture` | `0.39.1` |
 | **Aesir Modules** | UI framework (single facade + multiple registries, preset and custom integer Canvas layers, panel lifecycle, Canvas-root windows with masks) + audio management + scene management tools + script documentation generator (requires Odin) | `cn.runestone.aesir.modules` | `0.39.1` |
 
 > 📝 **Namespaces**: All sub-packages use `Runestone.*` namespaces (brand: "Runestone" / 符文石).
@@ -28,7 +28,7 @@
 
 ## 🏛️ Aesir Architecture (RAA) — Architecture Framework
 
-**RAA is a progressive MVC architecture built on a "Unity-native-first" philosophy.** It does not build a parallel system to the engine; instead it deeply integrates with Unity's PlayerLoop, ScriptableObject, and Editor API — staying lightweight while providing clear layering for small to medium-large projects. The framework is **MVC-first** (`IController` is the recommended entry point for rapid development); `IPresenter` (MVP) is an optional pattern for stricter layering — MVP is exactly the pattern taught by Unity's official best practices ([official tutorial](https://learn.unity.com/tutorial/build-a-modular-codebase-with-mvc-and-mvp-programming-patterns)). **MVVM is intentionally not provided for now**: its core increment is a data-binding engine, which conflicts with the framework's lightweight, Unity-native-first positioning, and `ObservableValue<T>` already covers state notification — this is an evaluated architecture decision; see [Mode Selection Decisions](./.codely-cli/extensions/RunestoneGameStudio/skills/aesir-decisions/references/mode-decisions.md) for the full rationale and re-evaluation triggers.
+**RAA is a progressive MVC / MVP architecture built on a "Unity-native-first" philosophy.** It does not build a parallel system to the engine; instead it deeply integrates with Unity's PlayerLoop, ScriptableObject, and Editor API — staying lightweight while providing clear layering for small to medium-large projects. The framework defaults to **MVP** (MVP Quick for AI coding: passive View + plain C# Presenter) and `IPresenter` is the recommended entry point; `IController` (MVC) is the alternative (hand-written or pure pass-through panels) — MVP and MVC are exactly the patterns taught by Unity's official best practices ([official tutorial](https://learn.unity.com/tutorial/build-a-modular-codebase-with-mvc-and-mvp-programming-patterns)). **MVVM is intentionally not provided for now**: its core increment is a data-binding engine, which conflicts with the framework's lightweight, Unity-native-first positioning, and `ObservableValue<T>` already covers state notification — this is an evaluated architecture decision; see [Mode Selection Decisions](./.codely-cli/extensions/RunestoneGameStudio/skills/aesir-decisions/references/mode-decisions.md) for the full rationale and re-evaluation triggers.
 
 ### Architecture Roles & Capability Interfaces
 
@@ -38,9 +38,9 @@ The framework uses **capability interface composition** — each role exposes on
 |------|-----------|--------------|----------------|
 | **Model** | `IModel` → `AbstractModel` | GetModel | Data layer; holds `ObservableValue<T>`, modifications only via write methods |
 | **Service** | `IService` → `AbstractService` | GetModel, GetService | Cross-module coordination; may write Models directly, cannot execute Command/Query |
-| **View** | `IView` | GetModel, GetService (read-only) | Presentation; subscribes to Model notifications for refresh |
-| **Controller** | `IController` | GetModel, GetService, **ExecuteCommand**, **ExecuteQuery** | MVC entry point (recommended) |
-| **Presenter** | `IPresenter` | All Controller + IDisposable | MVP pattern (optional, Unity's official best-practice pattern); mediates Model ↔ View, View is passive |
+| **View** | `IView` | GetModel, GetService (read-only) | Presentation; under MVC subscribes to Model notifications, under MVP (default) it is a passive View |
+| **Controller** | `IController` | GetModel, GetService, **ExecuteCommand**, **ExecuteQuery** | MVC entry point (MVC alternative) |
+| **Presenter** | `IPresenter` | All Controller + IDisposable | MVP pattern (default, AI coding default); mediates Model ↔ View, View is passive |
 | **Command** | `ICommand` → `AbstractCommand` | Execute() | Write operations (synchronous, no return value) |
 | **Query** | `IQuery<TResult>` | Execute() → TResult | Read operations (no side effects), CQRS-style |
 
@@ -56,7 +56,7 @@ RAA's most distinctive feature is **tiered progression** — from the minimal co
 | **Lesson 2 · Standard** | Read-only exposure + write methods | Controller calls write methods | Presenter calls write methods |
 | **Lesson 3 · Strict** | Interface registration + read-only + write methods | Command writes + Query processed reads | Command writes + Query reads |
 
-Direct writes are legal at the Quick tier (great for prototypes); the Standard tier encapsulates modification entry points (recommended starting point); the Strict tier fully decouples reads/writes with the best extensibility. At the Strict tier, Views hold Controllers/Presenters via **narrow business interfaces** (framework capabilities like `ExecuteCommand` are unreachable at the type level) — read/write separation is enforced by the type system. The package ships 6 counter samples + five advanced samples (ObservableValue / ObservableCollections / MiniEvent / AesirTimer / RuntimeInitializeLoadType), importable lesson by lesson (start from Counter-Mvc-Quick if this is your first contact); a complete game case lives outside the package at `Assets/PlaneWar/` (vertical shooter, playable inside the host project).
+Start at the Quick tier (direct writes are legal, great for prototypes); move to the Standard tier (read-only exposure + write methods) when modification entry points need encapsulating; move to the Strict tier when full read/write decoupling or runtime implementation replacement is needed. At the Strict tier, Views hold Controllers/Presenters via **narrow business interfaces** (framework capabilities like `ExecuteCommand` are unreachable at the type level) — read/write separation is enforced by the type system. The package ships 6 counter samples + five advanced samples (ObservableValue / ObservableCollections / MiniEvent / AesirTimer / RuntimeInitializeLoadType), importable lesson by lesson (start from Counter-Mvp-Quick if this is your first contact; MVC alternative from Counter-Mvc-Quick); a complete game case lives outside the package at `Assets/PlaneWar/` (vertical shooter, playable inside the host project).
 
 ### Core Mechanics at a Glance
 
@@ -197,9 +197,9 @@ Add only the sub-packages you need — note, however, that UPM does not support 
 
 ### Run Your First Sample in 5 Minutes (Start Here)
 
-1. After installing, open **Package Manager → Aesir Architecture → Samples → import Counter-Mvc-Quick** (lesson 1, Quick tier)
-2. Open `Assets/Samples/AesirArchitecture/Counter-Mvc-Quick/Scene/SampleForCounterMvcQuick.unity`
-3. Press **Play** and click the panel buttons — the counter changing is the framework's complete loop: View click → Controller writes Model → `ObservableValue` notifies → View refreshes
+1. After installing, open **Package Manager → Aesir Architecture → Samples → import Counter-Mvp-Quick** (lesson 1, Quick tier, default mode)
+2. Open `Assets/Samples/AesirArchitecture/Counter-Mvp-Quick/Scene/SampleForCounterMvpQuick.unity`
+3. Press **Play** and click the panel buttons — the counter changing is the framework's complete loop: View click → Presenter writes Model → `ObservableValue` notifies → Presenter pushes View refresh
 
 ### Aesir Architecture — Five Minimal Concepts (Learn the Rest When You Need It)
 
@@ -207,9 +207,9 @@ Add only the sub-packages you need — note, however, that UPM does not support 
 |---------|-----------------|
 | **Context** | Module container — register Models/Services in `Configure()`, access via `Instance` |
 | **Model** | Data layer — holds `ObservableValue` reactive properties; only write commands modify it |
-| **ObservableValue** | A property that auto-notifies subscribers when its value changes (Views subscribe read-only) |
-| **View** | A MonoBehaviour panel — subscribes to the Model and refreshes |
-| **Controller** | Business entry point — writes the Model via `ExecuteCommand` |
+| **ObservableValue** | A property that auto-notifies subscribers when its value changes (the Presenter subscribes) |
+| **View** | A passive MonoBehaviour panel — raises input events and applies display updates (cannot reach the Model under the default MVP mode) |
+| **Presenter** | Business entry point — subscribes to the Model, handles View events and writes the Model (Controller in the MVC alternative) |
 
 ```csharp
 using Runestone.AesirArchitecture;

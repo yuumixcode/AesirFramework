@@ -23,7 +23,7 @@
 
 | 包 | 包 ID | 版本 | 说明 |
 |---|---|---|---|
-| **Aesir Architecture（RAA）** | `cn.runestone.aesir.architecture` | 0.39.1 | 渐进式 MVC 架构：能力接口组合、Command/Query（CQRS 风格）、MiniEvent、ObservableValue / 可观察集合、AesirPlayerLoop、AesirTimer、事件模块、纯 C# Context + MonoBehaviour 适配层 |
+| **Aesir Architecture（RAA）** | `cn.runestone.aesir.architecture` | 0.39.1 | 渐进式 MVC / MVP 架构：能力接口组合、Command/Query（CQRS 风格）、MiniEvent、ObservableValue / 可观察集合、AesirPlayerLoop、AesirTimer、事件模块、纯 C# Context + MonoBehaviour 适配层 |
 | **Aesir Modules（RAM）** | `cn.runestone.aesir.modules` | 0.39.1 | 功能模块：UI 框架（Panel + Canvas 根 Window）、音频模块、场景模块、保存模块、脚本文档生成（需 Odin） |
 
 依赖关系：**RAA 不依赖任何 Aesir 包**；**RAM 依赖 RAA**（`package.json` 中**不声明**该依赖，见下方"依赖补全"）。
@@ -137,9 +137,9 @@ AesirFramework/
 |---|---|---|---|
 | Model | `IModel` → `AbstractModel` | GetModel | 数据层；只经写方法改状态 |
 | Service | `IService` → `AbstractService` | GetModel, GetService | 跨模块协调；可直写 Model，不能执行 Command/Query |
-| View | `IView` | GetModel, GetService | 只读访问；自订阅刷新 |
-| Controller | `IController` | + ExecuteCommand, ExecuteQuery | **MVC 入口（推荐）** |
-| Presenter | `IPresenter` | Controller 全部 + `IDisposable` | MVP 中介（可选），View 被动 |
+| View | `IView` | GetModel, GetService | 只读访问；MVC 下自订阅刷新，MVP 下为被动 View（默认） |
+| Controller | `IController` | + ExecuteCommand, ExecuteQuery | **MVC 入口（MVC 备选）** |
+| Presenter | `IPresenter` | Controller 全部 + `IDisposable` | MVP 中介（默认模式），View 被动 |
 | Command | `ICommand` → `AbstractCommand` | `Execute()`，无返回值 | 写 |
 | Query | `IQuery<TResult>` → `AbstractQuery` | `Execute() → TResult` | 读，无副作用 |
 
@@ -189,12 +189,12 @@ public class HUDContext : AbstractContext<HUDContext>
 
 | 档位 | 示例 | Model 暴露面 | 读写路径 | View 边界 |
 |---|---|---|---|---|
-| MVC-1 快捷 | `Counter-Mvc-Quick` | 具体类 + 可写 ObservableValue | View 兼 Controller 直写直读 | `MonoViewController<T>` |
-| MVC-2 标准 | `Counter-Mvc-Standard` | 具体类 + 只读暴露 + 写方法 | Controller 直调写方法 | View 与 Controller 分离 |
-| MVC-3 严格 | `Counter-Mvc-Strict` | 接口注册 + 只读 + 写方法 | Command 写 + Query 读 | 窄接口持 Controller |
-| MVP-1 快捷 | `Counter-Mvp-Quick` | 具体类 + 可写 ObservableValue | Presenter 直写并推送 | 纯 MonoBehaviour，零接口 |
+| MVP-1 快捷（默认模式） | `Counter-Mvp-Quick` | 具体类 + 可写 ObservableValue | Presenter 直写并推送 | 纯 MonoBehaviour，零接口 |
 | MVP-2 标准 | `Counter-Mvp-Standard` | 具体类 + 只读 + 写方法 | Presenter 直调写方法 | View 契约 `IXxxView` |
 | MVP-3 严格 | `Counter-Mvp-Strict` | 接口注册 + 只读 + 写方法 | Command 写 + Query 读 | 窄接口持 Presenter |
+| MVC-1 快捷（备选） | `Counter-Mvc-Quick` | 具体类 + 可写 ObservableValue | View 兼 Controller 直写直读 | `MonoViewController<T>` |
+| MVC-2 标准 | `Counter-Mvc-Standard` | 具体类 + 只读暴露 + 写方法 | Controller 直调写方法 | View 与 Controller 分离 |
+| MVC-3 严格 | `Counter-Mvc-Strict` | 接口注册 + 只读 + 写方法 | Command 写 + Query 读 | 窄接口持 Controller |
 
 写作纪律：快捷/标准档表现层可直写 Model；标准档起写入应经 Command；严格档只读 + 写方法；Service 可直写。
 
@@ -371,7 +371,7 @@ asmref：`Editor/Audio/OdinInspector`、`Editor/Scene/Addressables`、`Editor/Sc
 
 1. **先装 TJGenerators 扩展再打开 Unity**（`Packages/manifest.json` 有本地路径依赖 `file:../.codely-cli/extensions/TJGenerators/Packages/cn.tuanjie.ai.generators`，该目录不入库；未装则包缺失、相关脚本不编译）。重装命令见 `.codely-cli/RESTORE.md`。
 2. 用 Unity 2022.3.62f3c1 打开项目（首次导入会编译两包 + 示例）。
-3. 主推示例：`Assets/Samples/AesirArchitecture/Counter-Mvc-Quick/Scene/SampleForCounterMvcQuick.unity`（仓库开发态；包用户从 Release 案例包或 UPM Samples 导入）。
+3. 主推示例：`Assets/Samples/AesirArchitecture/Counter-Mvp-Quick/Scene/SampleForCounterMvpQuick.unity`（默认模式；仓库开发态；包用户从 Release 案例包或 UPM Samples 导入）。MVC 备选：`Assets/Samples/AesirArchitecture/Counter-Mvc-Quick/Scene/SampleForCounterMvcQuick.unity`。
 4. 完整游戏案例：`Assets/PlaneWar/Scenes/PlaneWar.unity`（方向键/WASD 移动、Space 按住连发、失败后 Space 重开；**未登记在 Build Settings**，出包时自行加入）。
 5. Odin Inspector 可选：装于 `Assets/Plugins/Sirenix/`（gitignored）。未安装时 `ODIN_INSPECTOR` 相关内容整体编译剔除，功能可用但 Binder / SDG / Odin 窗口退化。
 

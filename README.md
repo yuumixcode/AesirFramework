@@ -1,6 +1,6 @@
 # AesirFramework · Aesir 系列 Unity 框架集合
 
-> 面向团结引擎 / Unity 的渐进式 MVC 架构 + UI 框架。两个子包通过 Git URL 直接安装，按需选用。
+> 面向团结引擎 / Unity 的渐进式 MVC / MVP 架构 + UI 框架。两个子包通过 Git URL 直接安装，按需选用。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Unity](https://img.shields.io/badge/Unity-2022.3%2B-black.svg)](https://unity.com/)
@@ -19,7 +19,7 @@
 
 | 子包 | 用途 | 包名 | 版本 |
 |---|---|---|---|
-| **Aesir Architecture** | 渐进式 MVC 架构（能力接口组合、Command/Query、PlayerLoop 生命周期、响应式属性、事件模块） | `cn.runestone.aesir.architecture` | `0.39.1` |
+| **Aesir Architecture** | 渐进式 MVC / MVP 架构（能力接口组合、Command/Query、PlayerLoop 生命周期、响应式属性、事件模块） | `cn.runestone.aesir.architecture` | `0.39.1` |
 | **Aesir Modules** | UI 框架（单门面多注册表、预设与自定义整数 Canvas 层、面板生命周期、Canvas 根窗口与蒙版）+ 音频管理 + 场景管理工具 + 脚本文档生成工具（需 Odin） | `cn.runestone.aesir.modules` | `0.39.1` |
 
 > 📝 **命名空间**：所有子包统一使用 `Runestone.*` 命名空间（品牌名"符文石"）。
@@ -28,7 +28,7 @@
 
 ## 🏛️ Aesir Architecture（RAA）——架构框架
 
-**RAA 是一个以"Unity 原生优先"为核心理念的渐进式 MVC 架构**。它不构建与引擎平行的自建体系，而是深度绑定 Unity 的 PlayerLoop、ScriptableObject、Editor API 等原生能力，在保持轻量的同时为中小型到中大型项目提供清晰的分层规范。框架以 **MVC 为主要模式**（`IController` 是推荐的快速开发入口），`IPresenter`（MVP）作为可选的严格分层模式——MVP 正是 Unity 官方最佳实践所教授的范式（[官方教程](https://learn.unity.com/tutorial/build-a-modular-codebase-with-mvc-and-mvp-programming-patterns)）。**暂不提供 MVVM**：其核心增量是数据绑定引擎，与框架轻量、Unity 原生优先的定位不符，`ObservableValue<T>` 已覆盖状态通知需求——这是经调研评估后的架构决策，完整论述与重评触发条件见[模式选择决策](./.codely-cli/extensions/RunestoneGameStudio/skills/aesir-decisions/references/mode-decisions.md)。
+**RAA 是一个以"Unity 原生优先"为核心理念的渐进式 MVC / MVP 架构**。它不构建与引擎平行的自建体系，而是深度绑定 Unity 的 PlayerLoop、ScriptableObject、Editor API 等原生能力，在保持轻量的同时为中小型到中大型项目提供清晰的分层规范。框架以 **MVP 为默认模式**（AI 编码默认 MVP Quick：被动 View + 纯 C# Presenter），`IPresenter` 是推荐的开发入口；`IController`（MVC）作为备选模式（人手写或纯透传面板）—— MVP 与 MVC 正是 Unity 官方最佳实践所教授的范式（[官方教程](https://learn.unity.com/tutorial/build-a-modular-codebase-with-mvc-and-mvp-programming-patterns)）。**暂不提供 MVVM**：其核心增量是数据绑定引擎，与框架轻量、Unity 原生优先的定位不符，`ObservableValue<T>` 已覆盖状态通知需求——这是经调研评估后的架构决策，完整论述与重评触发条件见[模式选择决策](./.codely-cli/extensions/RunestoneGameStudio/skills/aesir-decisions/references/mode-decisions.md)。
 
 ### 架构角色与能力接口
 
@@ -38,9 +38,9 @@
 |------|------|------|------|
 | **Model** | `IModel` → `AbstractModel` | GetModel | 数据层；持有 `ObservableValue<T>`，修改必经写方法 |
 | **Service** | `IService` → `AbstractService` | GetModel, GetService | 跨模块协调；可直写 Model，不能执行 Command/Query |
-| **View** | `IView` | GetModel, GetService（只读） | 表现层；自订阅 Model 通知刷新 |
-| **Controller** | `IController` | GetModel, GetService, **ExecuteCommand**, **ExecuteQuery** | MVC 模式入口（推荐） |
-| **Presenter** | `IPresenter` | 全部 Controller + IDisposable | MVP 模式（可选，Unity 官方最佳实践范式）；中介 Model ↔ View，View 被动 |
+| **View** | `IView` | GetModel, GetService（只读） | 表现层；MVC 下自订阅 Model 通知刷新，MVP 下为被动 View（默认） |
+| **Controller** | `IController` | GetModel, GetService, **ExecuteCommand**, **ExecuteQuery** | MVC 模式入口（MVC 备选） |
+| **Presenter** | `IPresenter` | 全部 Controller + IDisposable | MVP 模式（默认，AI 编码默认）；中介 Model ↔ View，View 被动 |
 | **Command** | `ICommand` → `AbstractCommand` | Execute() | 写操作（同步、无返回值） |
 | **Query** | `IQuery<TResult>` | Execute() → TResult | 读操作（无副作用），CQRS 风格 |
 
@@ -56,7 +56,7 @@ RAA 最鲜明的特征是**按档位渐进**——从最少概念跑通闭环，
 | **第二课 · 标准档** | 只读暴露 + 写方法 | Controller 直调写方法 | Presenter 直调写方法 |
 | **第三课 · 严格档** | 接口注册 + 只读暴露 + 写方法 | Command 写 + Query 加工读 | Command 写 + Query 读 |
 
-快捷档直改合法、适合原型；标准档封装修改入口（推荐起步）；严格档读写全解耦、扩展性最好。View / Controller / Presenter 在严格档按**业务窄接口**存储（类型层面拿不到 `ExecuteCommand` 等框架能力），读写分离由类型系统闭环。包内提供 6 个计数器示例 + ObservableValue / ObservableCollections / MiniEvent / AesirTimer / RuntimeInitializeLoadType 五个进阶示例，逐课可导入（第一次接触建议从 Counter-Mvc-Quick 开始）；另有不随包分发的完整游戏案例 `Assets/PlaneWar/`（纵版射击，宿主工程内可玩）。
+默认停在快捷档（直改合法、适合原型）；需要封装修改入口时升标准档（只读暴露 + 写方法）；需要读写全解耦 / 运行期替换实现时再升严格档。View / Controller / Presenter 在严格档按**业务窄接口**存储（类型层面拿不到 `ExecuteCommand` 等框架能力），读写分离由类型系统闭环。包内提供 6 个计数器示例 + ObservableValue / ObservableCollections / MiniEvent / AesirTimer / RuntimeInitializeLoadType 五个进阶示例，逐课可导入（第一次接触建议从 Counter-Mvp-Quick 开始，MVC 备选从 Counter-Mvc-Quick 开始）；另有不随包分发的完整游戏案例 `Assets/PlaneWar/`（纵版射击，宿主工程内可玩）。
 
 ### 核心机制速览
 
@@ -198,9 +198,9 @@ https://github.com/yuumixcode/AesirFramework.git?path=Assets/Runestone/AesirModu
 
 ### 5 分钟跑通第一个示例（第一次接触从这里开始）
 
-1. 装包后打开 **Package Manager → Aesir Architecture → Samples → 导入 Counter-Mvc-Quick**（第一课，快捷档）
-2. 打开 `Assets/Samples/AesirArchitecture/Counter-Mvc-Quick/Scene/SampleForCounterMvcQuick.unity`
-3. 按 **Play**，点面板上的按钮——数字变化就是框架的完整闭环：View 点击 → Controller 写 Model → `ObservableValue` 通知 → View 刷新
+1. 装包后打开 **Package Manager → Aesir Architecture → Samples → 导入 Counter-Mvp-Quick**（第一课，快捷档，默认模式）
+2. 打开 `Assets/Samples/AesirArchitecture/Counter-Mvp-Quick/Scene/SampleForCounterMvpQuick.unity`
+3. 按 **Play**，点面板上的按钮——数字变化就是框架的完整闭环：View 点击 → Presenter 改 Model → `ObservableValue` 通知 → Presenter 推送 View 刷新
 
 ### Aesir Architecture — 最小五概念（其余概念用到再学）
 
@@ -210,9 +210,9 @@ https://github.com/yuumixcode/AesirFramework.git?path=Assets/Runestone/AesirModu
 |------|--------|
 | **Context** | 模块容器——`Configure()` 里注册 Model / Service，`Instance` 全局访问 |
 | **Model** | 数据层——持有 `ObservableValue`（响应式属性），只能被写入命令修改 |
-| **ObservableValue** | 值变了自动通知订阅者的属性（View 只读订阅） |
-| **View** | MonoBehaviour 面板——订阅 Model 刷新显示 |
-| **Controller** | 业务入口——`ExecuteCommand` 写 Model |
+| **ObservableValue** | 值变了自动通知订阅者的属性（Presenter 订阅） |
+| **View** | 被动面板——抛输入事件、接收显示赋值（默认 MVP 下拿不到 Model） |
+| **Presenter** | 业务入口——订阅 Model、处理 View 事件并写 Model（MVC 备选模式对应 Controller） |
 
 ```csharp
 using Runestone.AesirArchitecture;
@@ -224,7 +224,7 @@ public class CounterContext : AbstractContext<CounterContext>
 }
 ```
 
-标准档（Model 只读暴露 + 写方法）与严格档（接口注册 + Command 写 + Query 读）逐课递进，见包内 README 与 6 个计数器示例（Package Manager → Samples）——View 与 Controller 的分层、每档只加一个新概念，课与课之间可直接对照源码。
+标准档（Model 只读暴露 + 写方法）与严格档（接口注册 + Command 写 + Query 读）逐课递进，见包内 README 与 6 个计数器示例（Package Manager → Samples）——View 与 Presenter / Controller 的分层、每档只加一个新概念，课与课之间可直接对照源码。
 
 > **注意**：示例脚本整体包在 `#if UNITY_EDITOR` 内（编辑器内正常编译运行，玩家构建自动剔除）——请勿把示例脚本抄进运行时程序集。
 

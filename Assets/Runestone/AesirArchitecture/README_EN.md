@@ -1,6 +1,6 @@
 # Aesir Architecture
 
-> A progressive MVC architecture framework for **Tuanjie Engine** / **Unity**, treating Unity native features
+> A progressive MVC / MVP architecture framework for **Tuanjie Engine** / **Unity**, treating Unity native features
 > as first-class citizens.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE.md)
@@ -24,9 +24,10 @@
 AesirArchitecture (RAA) is an architecture framework built on a **Unity-native-first** philosophy. It does not
 build a parallel system to the engine; instead, it deeply integrates with Unity native capabilities such as
 PlayerLoop, ScriptableObject, and the Editor API — keeping things lightweight while providing a clear MVC /
-MVP layering for small to medium-large projects. The framework is **MVC-first**: `IController` is the
-recommended entry point for rapid development; `IPresenter` (MVP) is an optional pattern for stricter
-Model-View separation — MVP is exactly the pattern taught by Unity's official best practices
+MVP layering for small to medium-large projects. The framework defaults to **MVP** (MVP Quick for AI coding:
+passive View + plain C# Presenter) and `IPresenter` is the recommended entry point; `IController` (MVC) is the
+alternative (hand-written or pure pass-through panels) — MVP and MVC are exactly the patterns taught by Unity's
+official best practices
 ([official tutorial](https://learn.unity.com/tutorial/build-a-modular-codebase-with-mvc-and-mvp-programming-patterns)).
 **MVVM is intentionally not provided for now**: its core increment is a data-binding engine, which conflicts
 with the lightweight, Unity-native-first positioning, and `ObservableValue<T>` already covers state
@@ -36,9 +37,9 @@ for the full rationale and re-evaluation triggers.
 
 ### Core Features
 
-- **MVC-first architecture** — `IController` + `ICommand` command pattern + `IQuery<TResult>` query pattern
-  (CQRS); Controller is the primary MVC entry point that directly modifies Model. `IPresenter` (MVP) is an
-  optional pattern for stricter Model-View separation
+- **MVP default / MVC alternative** — `IPresenter` (MVP, passive View) is the default organization; `IController`
+  + `ICommand` command pattern + `IQuery<TResult>` query pattern (CQRS) is the MVC alternative entry point, with
+  Controller as the MVC core entry point that directly modifies Model
 - **Native PlayerLoop lifecycle** — Inject custom subsystems into Unity's PlayerLoop via `AesirPlayerLoop`,
   providing `BeforeUpdate` / `AfterUpdate` frame callbacks without MonoBehaviour
 - **Capability interface composition** — Compose `IModel` / `IService` / `IView` / `IController` /
@@ -68,8 +69,9 @@ for the full rationale and re-evaluation triggers.
 - **Pure C# core + MonoBehaviour adapter** — Framework core is pure C#; the Engine layer does NOT depend on
   any Component layer type. `AesirView<T>` / `MonoView<T>` / `AesirViewController<T>` serve as MonoBehaviour
   adapters
-- **MVC + MVP dual modes** — `IController` (MVC, recommended) for fast development, `IPresenter` (MVP,
-  optional — Unity's official best-practice pattern) for stricter Model-View separation. MVVM is intentionally
+- **MVP + MVC dual modes** — `IPresenter` (MVP, default, AI coding default: passive View, Presenter pushes) is
+  the recommended mode; `IController` (MVC, alternative) suits hand-written or pure pass-through panels — one
+  class fewer. MVVM is intentionally
   not provided for now
   (see [Mode Selection Decisions](https://cnb.cool/runestone-game/AesirFramework/-/blob/main/.codely-cli/extensions/RunestoneGameStudio/skills/aesir-decisions/references/mode-decisions.md))
 
@@ -164,70 +166,106 @@ using Runestone.AesirArchitecture;
 public sealed class CounterModel : AbstractModel
 {
     // Private field + read-only property exposing the writable ObservableValue
-    // (Quick-tier Views may modify it directly — without the encapsulation regression of a public field)
+    // (Quick-tier Presenters may modify it directly — without the encapsulation regression of a public field)
     [SerializeField] ObservableValue<int> count = new ObservableValue<int>(0);
 
     public ObservableValue<int> Count => count;
 }
 ```
 
-### 3. Define a Panel (View doubles as Controller)
+### 3. Define a Passive View (AesirMonoBehaviour)
 
 ```csharp
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 using Runestone.AesirArchitecture;
 
-public class CounterPanel : MonoViewController<CounterContext>
+public class CounterPanel : AesirMonoBehaviour
 {
     [SerializeField] Text countText;
     [SerializeField] Button increaseButton;
 
-    CounterModel _model;
+    CounterPresenter _presenter;
 
-    void Start()
-    {
-        // Cache the model to avoid a dictionary lookup every call
-        _model = this.GetModel<CounterModel>();
-        // AddListenerAndInvoke: subscribe and invoke once immediately (to pick up the current value);
-        // auto-unsubscribes when the GameObject is destroyed
-        _model.Count.AddListenerAndInvoke(UpdateCountText)
-            .RemoveListenerWhenGameObjectOnDestroyed(gameObject);
-    }
+    public event Action IncreaseClicked;
 
-    void OnEnable() => increaseButton.onClick.AddListener(Increase);
-    void OnDisable() => increaseButton.onClick.RemoveListener(Increase);
+    void Awake() => _presenter = new CounterPresenter(this);
+    void OnDestroy() => _presenter.Dispose();
 
-    // Quick-tier style: the View-as-Controller modifies the ObservableValue directly
-    void Increase() => _model.Count.Value++;
+    void OnEnable() => increaseButton.onClick.AddListener(RaiseIncreaseClicked);
+    void OnDisable() => increaseButton.onClick.RemoveListener(RaiseIncreaseClicked);
+    void RaiseIncreaseClicked() => IncreaseClicked?.Invoke();
 
-    public void UpdateCountText(int count) => countText.text = count.ToString();
+    // Mechanical display assignment only — never touches the Model
+    public void SetCount(int count) => countText.text = count.ToString();
 }
 ```
 
-Attach the three scripts to scene objects and press Play. See the `Counter-Mvc-Quick` sample for the full
-version.
+### 4. Define a Presenter (plain C#)
+
+```csharp
+using Runestone.AesirArchitecture;
+
+public sealed class CounterPresenter : IPresenter<CounterContext>
+{
+    readonly CounterPanel _view;
+    readonly CounterModel _model;
+    AutoRemoveListenerHandle _countHandle;
+
+    public CounterPresenter(CounterPanel view)
+    {
+        _view = view;
+        // Cache the model to avoid a dictionary lookup every call
+        _model = this.GetModel<CounterModel>();
+        // Subscribe to Model changes; the handle is disposed in Dispose()
+        _countHandle = _model.Count.AddListener(OnCountChanged);
+        _view.IncreaseClicked += OnIncreaseClicked;
+        // Sync the initial value so the UI does not show stale text
+        OnCountChanged(_model.Count.Value);
+    }
+
+    void OnCountChanged(int count) => _view.SetCount(count);
+
+    // Quick-tier style: the Presenter modifies the ObservableValue directly
+    void OnIncreaseClicked() => _model.Count.Value++;
+
+    public void Dispose()
+    {
+        _countHandle.Dispose();
+        _view.IncreaseClicked -= OnIncreaseClicked;
+    }
+}
+```
+
+Attach the four scripts to scene objects and press Play. See the `Counter-Mvp-Quick` sample for the full
+version (default mode). The MVC alternative is `Counter-Mvc-Quick` (`MonoViewController<T>` doubles as View and
+Controller — one script fewer).
 
 > **Three-tier progressive path** (Model exposure narrows tier by tier, write paths converge tier by tier;
-> file counts are script counts):
-> - **Lesson 1 (Quick tier, ~3 scripts)**: Context + Model (writable ObservableValue behind a read-only
->   property) + `MonoViewController<T>` panel (View doubles as Controller, writes directly), see
->   `Counter-Mvc-Quick` sample;
-> - **Lesson 2 (Standard tier, ~4 scripts)**: Model narrowed to read-only interface exposure + write methods;
->   View becomes `MonoView`, separated from the Controller instance while sharing the same Model (write
->   methods called directly, no Command), see `Counter-Mvc-Standard` sample;
-> - **Lesson 3 (Strict tier, ~10 scripts)**: Model registered by interface; Controller issues Commands via
->   Context, processed reads go through Query, View holds the Model as the interface type with subscription
->   refresh and holds the Controller via a narrow business interface, see `Counter-Mvc-Strict` sample.
->   The three MVP tiers (`Counter-Mvp-Quick` / `Counter-Mvp-Standard` / `Counter-Mvp-Strict`) mirror the MVC
->   structure — the Model exposure is identical at each tier; the only difference is the refresh path: MVC
->   Views subscribe to the Model themselves, MVP Views are passive and refreshed by the Presenter.
+> start at Quick and upgrade only when a trigger fires; file counts are script counts):
+> - **Lesson 1 (Quick tier, default)**: MVP ~4 scripts / MVC ~3 scripts. Context + Model (writable ObservableValue
+>   behind a read-only property) + passive View + plain C# Presenter (`IPresenter<T>` subscribes to the Model and
+>   pushes), see `Counter-Mvp-Quick` sample; MVC uses a `MonoViewController<T>` panel (View doubles as Controller,
+>   writes directly), see `Counter-Mvc-Quick` sample;
+> - **Lesson 2 (Standard tier, MVP ~5 scripts / MVC ~4 scripts)**: Model narrowed to read-only interface exposure +
+>   write methods; MVP Views implement an `IXxxView` contract while the Presenter calls write methods directly and
+>   reads the Model; MVC Views split into `MonoView`, separated from the Controller instance while sharing the same
+>   Model (write methods called directly, no Command), see `Counter-Mvp-Standard` / `Counter-Mvc-Standard` samples;
+> - **Lesson 3 (Strict tier, ~10–11 scripts)**: Model registered by interface; writes go through Commands issued via
+>   Context, processed reads go through Query, Views hold Presenters / Controllers via narrow business interfaces,
+>   see `Counter-Mvp-Strict` / `Counter-Mvc-Strict` samples.
+>   MVC and MVP strict tiers are structurally symmetrical — the Model exposure is identical at each tier; the only
+>   difference is the refresh path: MVC Views subscribe to the Model themselves, MVP Views are passive and refreshed
+>   by the Presenter.
 
 ### Going further: Standard and Strict tiers
 
-From the Standard tier onward the Model narrows to **read-only exposure + write methods** (View splits into
-`MonoView<T>`, separated from the Controller); the Strict tier additionally **registers by interface**, routes
-writes through **Commands** and processed reads through **Queries**:
+The example below shows the MVC side (the MVP side is structurally identical — the View is passive and the Presenter
+subscribes to the Model and pushes updates; from the Standard tier the View is exposed as an `IXxxView` contract,
+see `Counter-Mvp-Standard` / `Counter-Mvp-Strict`). From the Standard tier onward the Model narrows to **read-only
+exposure + write methods** (View splits into `MonoView<T>`, separated from the Controller); the Strict tier
+additionally **registers by interface**, routes writes through **Commands** and processed reads through **Queries**:
 
 ```csharp
 public interface ICounterModel : IModel
@@ -323,25 +361,25 @@ this.ExecuteCommand<AddScoreCommand>();
 > a port or copy.
 
 The package provides 16 importable samples (Package Manager → Aesir Architecture → Samples). The counter
-family follows a **three-tier progressive** layout, with MVC and MVP mirroring each other tier by tier — the
-Model exposure is identical at each tier; the only difference is the refresh path (MVC: Views subscribe to the
-Model; MVP: Views are passive, the Presenter pushes).
+family follows a **three-tier progressive** layout, with **MVP as the default mode** and MVC as the alternative;
+MVC and MVP mirror each other tier by tier — the Model exposure is identical at each tier; the only difference is
+the refresh path (MVC: Views subscribe to the Model; MVP: Views are passive, the Presenter pushes).
 
-### MVC family (View subscribes itself)
-
-| Sample                 | Tier                | Model exposure                                                            | Write / read path                                            |
-|------------------------|---------------------|---------------------------------------------------------------------------|--------------------------------------------------------------|
-| `Counter-Mvc-Quick`    | Lesson 1 · Quick    | Concrete-class registration, writable `ObservableValue` modified directly | View-as-Controller writes / reads directly                   |
-| `Counter-Mvc-Standard` | Lesson 2 · Standard | Concrete-class registration, read-only exposure + write methods           | Controller calls write methods / View read-only subscription |
-| `Counter-Mvc-Strict`   | Lesson 3 · Strict   | Interface registration, read-only exposure + write methods                | Controller issues Commands / processed reads via Query       |
-
-### MVP family (View passive, Presenter pushes)
+### MVP family (View passive, Presenter pushes; default mode)
 
 | Sample                 | Tier                | Model exposure                                                            | Write / read path                                      |
 |------------------------|---------------------|---------------------------------------------------------------------------|--------------------------------------------------------|
 | `Counter-Mvp-Quick`    | Lesson 1 · Quick    | Concrete-class registration, writable `ObservableValue` modified directly | Presenter writes / reads directly and pushes           |
 | `Counter-Mvp-Standard` | Lesson 2 · Standard | Concrete-class registration, read-only exposure + write methods           | Presenter calls write methods / reads Model and pushes |
 | `Counter-Mvp-Strict`   | Lesson 3 · Strict   | Interface registration, read-only exposure + write methods                | Command writes / Query pulls and pushes                |
+
+### MVC family (View subscribes itself; alternative)
+
+| Sample                 | Tier                | Model exposure                                                            | Write / read path                                            |
+|------------------------|---------------------|---------------------------------------------------------------------------|--------------------------------------------------------------|
+| `Counter-Mvc-Quick`    | Lesson 1 · Quick    | Concrete-class registration, writable `ObservableValue` modified directly | View-as-Controller writes / reads directly                   |
+| `Counter-Mvc-Standard` | Lesson 2 · Standard | Concrete-class registration, read-only exposure + write methods           | Controller calls write methods / View read-only subscription |
+| `Counter-Mvc-Strict`   | Lesson 3 · Strict   | Interface registration, read-only exposure + write methods                | Controller issues Commands / processed reads via Query       |
 
 > **MVP View boundary**: all three MVP Views are plain `MonoBehaviour` (passive views carry no Context
 > capability); the Quick tier has no interface abstractions at all (the Presenter holds the concrete panel
@@ -592,10 +630,10 @@ cn.runestone.aesir.architecture/
 │   └── Editor/
 │       └── Runestone.AesirArchitecture.Tests.Editor.asmdef
 ├── Samples/ (moved to repo root Assets/Samples/AesirArchitecture/; only Samples~ mirror remains in package)
-│   ├── Counter-Mvc-Quick/         # MVC-1 quick tier (MonoViewController writes writable ObservableValue directly, lesson 1)
+│   ├── Counter-Mvc-Quick/         # MVC-1 quick tier (MVC alternative; MonoViewController writes writable ObservableValue directly, lesson 1)
 │   ├── Counter-Mvc-Standard/      # MVC-2 standard tier (read-only exposure + write methods, View/Controller separated sharing Model, lesson 2)
 │   ├── Counter-Mvc-Strict/        # MVC-3 strict tier (interface registration + Command writes + Query processed reads, lesson 3)
-│   ├── Counter-Mvp-Quick/         # MVP-1 quick tier (Presenter writes writable ObservableValue directly, lesson 1)
+│   ├── Counter-Mvp-Quick/         # MVP-1 quick tier (default mode; Presenter writes writable ObservableValue directly, lesson 1)
 │   ├── Counter-Mvp-Standard/      # MVP-2 standard tier (read-only exposure + write methods, Presenter calls write methods directly, lesson 2)
 │   ├── Counter-Mvp-Strict/        # MVP-3 strict tier (Command writes + Query reads, View holds Presenter via narrow interface, lesson 3)
 │   ├── ObservableValue/           # ObservableValue Inspector demo (Odin Inspector)
@@ -676,7 +714,7 @@ cn.runestone.aesir.architecture/
 
 ## Roadmap
 
-- [x] Core MVC / MVP layering (MVC-first)
+- [x] Core MVC / MVP layering (MVP default / MVC alternative)
 - [x] MVVM evaluated — intentionally not adopted for now (2026-11-16;
   see [Mode Selection Decisions](https://cnb.cool/runestone-game/AesirFramework/-/blob/main/.codely-cli/extensions/RunestoneGameStudio/skills/aesir-decisions/references/mode-decisions.md)
   for rationale and re-evaluation triggers)

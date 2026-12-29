@@ -1,5 +1,5 @@
 ---
-description: "AesirFramework 是面向 Unity / 团结引擎 2022.3+ 的渐进式 MVC 架构框架与功能模块集合。"
+description: "AesirFramework 是面向 Unity / 团结引擎 2022.3+ 的渐进式 MVC / MVP 架构框架与功能模块集合。"
 hide:
   - navigation
   - toc
@@ -11,7 +11,7 @@ hide:
 
 <h1 class="aesir-hero__title">
 <span class="aesir-hero__word">AesirFramework</span>
-<span class="aesir-hero__claim">面向 Unity / 团结引擎的渐进式 MVC 架构</span>
+<span class="aesir-hero__claim">面向 Unity / 团结引擎的渐进式 MVC / MVP 架构</span>
 </h1>
 
 <p class="aesir-hero__lead">从一个简单的 <code>MonoBehaviour</code> 开始,按项目复杂度逐步引入 Context、Model、Service、Command / Query 与 View。AesirFramework 不替你重建 Unity,而是把 Unity 原生能力组织成清晰、可测试、可扩展的工作流。</p>
@@ -119,7 +119,7 @@ AesirFramework 由两个同号发布的包组成。先用 **Aesir Architecture**
 
 ## 代码一瞥
 
-最小 MVC 闭环(快捷档):Context 注册 Model,面板订阅 `ObservableValue` 完成数据驱动 UI —— 不建 Command、不建独立 Controller。
+最小 MVP 闭环(快捷档,默认模式):Context 注册 Model,Presenter 订阅 `ObservableValue` 并推送被动 View —— 不建 Command、不建接口。
 
 ```csharp
 // 1. Context:注册 Model(快捷档按具体类注册,不做接口抽象)
@@ -131,24 +131,53 @@ public sealed class CounterContext : AbstractContext<CounterContext>
 // 2. Model:可写 ObservableValue 直接暴露
 public sealed class CounterModel : AbstractModel
 {
-    [SerializeField] public ObservableValue<int> count = new ObservableValue<int>(0);
+    [SerializeField] ObservableValue<int> count = new ObservableValue<int>(0);
+    public ObservableValue<int> Count => count;
 }
 
-// 3. 面板(View 兼 Controller):订阅刷新 + 按钮直改
-public class CounterPanel : MonoViewController<CounterContext>
+// 3. 被动 View:只抛输入事件 + 机械赋值显示(编译期拿不到 Model)
+public class CounterPanel : AesirMonoBehaviour
 {
     [SerializeField] Text countText;
     [SerializeField] Button increaseButton;
 
-    void Start()
+    CounterPresenter _presenter;
+
+    public event Action IncreaseClicked;
+
+    void Awake() => _presenter = new CounterPresenter(this);
+    void OnDestroy() => _presenter.Dispose();
+    void OnEnable() => increaseButton.onClick.AddListener(RaiseIncreaseClicked);
+    void OnDisable() => increaseButton.onClick.RemoveListener(RaiseIncreaseClicked);
+    void RaiseIncreaseClicked() => IncreaseClicked?.Invoke();
+
+    public void SetCount(int count) => countText.text = count.ToString();
+}
+
+// 4. Presenter:订阅 Model 并推送 View(纯 C#)
+public sealed class CounterPresenter : IPresenter<CounterContext>
+{
+    readonly CounterPanel _view;
+    readonly CounterModel _model;
+    AutoRemoveListenerHandle _countHandle;
+
+    public CounterPresenter(CounterPanel view)
     {
-        var model = this.GetModel<CounterModel>();
-        model.count.AddListenerAndInvoke(UpdateText)
-             .RemoveListenerWhenGameObjectOnDestroyed(gameObject);
-        increaseButton.onClick.AddListener(() => model.count.Value++);
+        _view = view;
+        _model = this.GetModel<CounterModel>();
+        _countHandle = _model.Count.AddListener(OnCountChanged);
+        _view.IncreaseClicked += OnIncreaseClicked;
+        OnCountChanged(_model.Count.Value);
     }
 
-    void UpdateText(int count) => countText.text = count.ToString();
+    void OnCountChanged(int count) => _view.SetCount(count);
+    void OnIncreaseClicked() => _model.Count.Value++;
+
+    public void Dispose()
+    {
+        _countHandle.Dispose();
+        _view.IncreaseClicked -= OnIncreaseClicked;
+    }
 }
 ```
 

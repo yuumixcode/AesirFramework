@@ -9,9 +9,9 @@
 
 先按[安装与升级](../start/installation.md)添加 Aesir Architecture。三种安装方式、`latest` 分支机制与升级卸载都在那里统一说明。
 
-## 第一个 MVC 应用
+## 第一个 MVP 应用（默认档）
 
-第一课(快捷档)3 个脚本跑通数据闭环:Context + Model + View 兼 Controller 面板。
+第一课(快捷档)4 个脚本跑通数据闭环:Context + Model + 被动 View + 纯 C# Presenter。
 
 ### 1. 定义 Context
 
@@ -36,47 +36,90 @@ public class CounterContext : AbstractContext<CounterContext>
 [Serializable]
 public sealed class CounterModel : AbstractModel
 {
-    // 私有字段 + 只读属性暴露可写 ObservableValue(快捷档 View 可直改,封装不倒退)
+    // 私有字段 + 只读属性暴露可写 ObservableValue(快捷档 Presenter 可直改,封装不倒退)
     [SerializeField] ObservableValue<int> count = new ObservableValue<int>(0);
 
     public ObservableValue<int> Count => count;
 }
 ```
 
-### 3. 定义面板(View 兼 Controller)
+### 3. 定义被动 View(AesirMonoBehaviour)
 
 ```csharp
-public class CounterPanel : MonoViewController<CounterContext>
+using System;
+using UnityEngine;
+using UnityEngine.UI;
+using Runestone.AesirArchitecture;
+
+public class CounterPanel : AesirMonoBehaviour
 {
     [SerializeField] Text countText;
     [SerializeField] Button increaseButton;
 
-    CounterModel _model;
+    CounterPresenter _presenter;
 
-    void Start()
-    {
-        // GetModel 缓存为字段,避免每次字典查找
-        _model = this.GetModel<CounterModel>();
-        // AddListenerAndInvoke:订阅并立即触发一次(拿到当前值);物体销毁自动退订
-        _model.Count.AddListenerAndInvoke(UpdateCountText)
-            .RemoveListenerWhenGameObjectOnDestroyed(gameObject);
-    }
+    public event Action IncreaseClicked;
 
-    void OnEnable() => increaseButton.onClick.AddListener(Increase);
-    void OnDisable() => increaseButton.onClick.RemoveListener(Increase);
+    void Awake() => _presenter = new CounterPresenter(this);
+    void OnDestroy() => _presenter.Dispose();
 
-    // 快捷档特有写法:View 兼 Controller 直改 ObservableValue
-    void Increase() => _model.Count.Value++;
+    void OnEnable() => increaseButton.onClick.AddListener(RaiseIncreaseClicked);
+    void OnDisable() => increaseButton.onClick.RemoveListener(RaiseIncreaseClicked);
+    void RaiseIncreaseClicked() => IncreaseClicked?.Invoke();
 
-    public void UpdateCountText(int count) => countText.text = count.ToString();
+    // 只负责机械赋值,不接触 Model
+    public void SetCount(int count) => countText.text = count.ToString();
 }
 ```
 
-三个脚本挂上场景物体、按 Play 即可运行。完整示例见 `Counter-Mvc-Quick`。
+### 4. 定义 Presenter(纯 C#)
+
+```csharp
+using Runestone.AesirArchitecture;
+
+public sealed class CounterPresenter : IPresenter<CounterContext>
+{
+    readonly CounterPanel _view;
+    readonly CounterModel _model;
+    AutoRemoveListenerHandle _countHandle;
+
+    public CounterPresenter(CounterPanel view)
+    {
+        _view = view;
+        // GetModel 缓存为字段,避免每次字典查找
+        _model = this.GetModel<CounterModel>();
+        // 订阅 Model 变化,句柄在 Dispose 中退订
+        _countHandle = _model.Count.AddListener(OnCountChanged);
+        _view.IncreaseClicked += OnIncreaseClicked;
+        // 同步初始值,避免界面停留在旧文本
+        OnCountChanged(_model.Count.Value);
+    }
+
+    void OnCountChanged(int count) => _view.SetCount(count);
+
+    // 快捷档特有写法:Presenter 直改 ObservableValue
+    void OnIncreaseClicked() => _model.Count.Value++;
+
+    public void Dispose()
+    {
+        _countHandle.Dispose();
+        _view.IncreaseClicked -= OnIncreaseClicked;
+    }
+}
+```
+
+四个脚本挂上场景物体、按 Play 即可运行。完整示例见 `Counter-Mvp-Quick`(默认档)。MVC 备选写法见 `Counter-Mvc-Quick`(`MonoViewController<T>` 一个类兼 View 与 Controller,少一个脚本)。
+
+> **三档渐进路径**(Model 暴露面逐档收窄,写入路径逐档归口;默认停在 Quick,按触发条件升档):
+> - **第一课(快捷档,默认)**:MVP ~4 个脚本 / MVC ~3 个脚本,Context + Model(可写 ObservableValue)+ 被动 View + Presenter(MVC 为 `MonoViewController<T>` 面板直改值);
+> - **第二课(标准档)**:Model 收窄为只读暴露 + 写方法;MVP 的 View 实现 `IXxxView` 契约,Presenter 直调写方法;
+> - **第三课(严格档,~10–11 个脚本)**:Model 接口注册,写入经 Command 分发、加工读取走 Query,View 按业务窄接口持有 Presenter / Controller。
+>
+> 六份计数器示例逐课同构对照,差异只在刷新路径:MVC 的 View 自订阅 Model,MVP 的 View 被动、由 Presenter 推送。
 
 ### 进阶:标准档与严格档
 
-标准档起 Model 收窄为**只读暴露 + 写方法**(View 拆出 `MonoView<T>` 与 Controller 分离);严格档进一步**按接口注册**、写入经 Command 分发、加工读取走 Query:
+下面以 MVC 侧为例(MVP 侧结构同构,只是 View 被动、由 Presenter 订阅 Model 并推送;标准档起 View 以 `IXxxView` 契约暴露,见 `Counter-Mvp-Standard` / `Counter-Mvp-Strict`)。标准档起 Model 收窄为**只读暴露 + 写方法**(View 拆出 `MonoView<T>` 与 Controller 分离);严格档进一步**按接口注册**、写入经 Command 分发、加工读取走 Query:
 
 ```csharp
 public interface ICounterModel : IModel
@@ -139,7 +182,7 @@ public class AddScoreCommand : AbstractCommand
     }
 }
 
-// Controller 中执行
+// Controller / Presenter 中执行
 this.ExecuteCommand<AddScoreCommand>();
 ```
 
@@ -149,8 +192,8 @@ Package Manager → Aesir Architecture → **Samples** 标签页,按需导入:
 
 | 示例 | 档次 | 亮点 |
 |------|------|------|
-| `Counter-Mvc-Quick / Standard / Strict` | MVC 三课 | View 兼 Controller 直改 → 只读暴露 + 写方法 → Command 写 + Query 读 |
-| `Counter-Mvp-Quick / Standard / Strict` | MVP 三课 | 与 MVC 逐课同构,View 被动、Presenter 推送 |
+| `Counter-Mvp-Quick / Standard / Strict` | MVP 三课(默认模式) | 与 MVC 逐课同构,View 被动、Presenter 推送 |
+| `Counter-Mvc-Quick / Standard / Strict` | MVC 三课(备选) | View 兼 Controller 直改 → 只读暴露 + 写方法 → Command 写 + Query 读 |
 | `MiniEvent` / `ObservableValue` | 工具类 | MiniEvent 用法 / Odin Drawer 演示(后者需 Odin) |
 | `ObservableCollections` | 工具类 | 单轨变更通知 `AddListener` 与集合运算(ContextMenu 驱动) |
 | `RuntimeInitializeLoadType` | 进阶 | 五个初始化时机的执行顺序与静态重置最佳实践(Editor-only) |

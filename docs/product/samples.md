@@ -19,18 +19,18 @@ description: "AesirFramework 两包共 19 个可导入示例:计数器六档对�
 
 ## Aesir Architecture(16 个)
 
-### 计数器六档(MVC / MVP 各三课)
+### 计数器六档(MVP 默认 / MVC 备选)
 
-同一个"计数器界面"用六种写法实现,逐课同构对照 —— 这是学习框架的主线教程。每档只有一个核心增量:
+同一个"计数器界面"用六种写法实现,逐课同构对照 —— 这是学习框架的主线教程。**默认模式为 MVP(AI 编码默认)**,MVC 作为备选与 MVP 逐课同构;每档只有一个核心增量:
 
 | 档位 | 示例 | Model 暴露面 | 读写路径 | View 边界 |
 | --- | --- | --- | --- | --- |
-| MVC 第一课 | `Counter-Mvc-Quick` | 具体类,可写 `ObservableValue` | View 兼 Controller 直写直读 | `MonoViewController<T>` 单类 |
-| MVC 第二课 | `Counter-Mvc-Standard` | 具体类,只读暴露 + 写方法 | Controller 直调写方法 | View 与 Controller 分离,共享 Model |
-| MVC 第三课 | `Counter-Mvc-Strict` | 接口注册,只读暴露 + 写方法 | Command 写 + Query 加工读 | View 按业务窄接口持有 Controller |
 | MVP 第一课 | `Counter-Mvp-Quick` | 具体类,可写 `ObservableValue` | Presenter 直改值并推送 | 纯 MonoBehaviour,零接口抽象 |
 | MVP 第二课 | `Counter-Mvp-Standard` | 具体类,只读暴露 + 写方法 | Presenter 直调写方法 | View 契约 `IXxxView` |
 | MVP 第三课 | `Counter-Mvp-Strict` | 接口注册,只读暴露 + 写方法 | Command 写 + Query 读 | View 按窄接口持有 Presenter |
+| MVC 第一课 | `Counter-Mvc-Quick` | 具体类,可写 `ObservableValue` | View 兼 Controller 直写直读 | `MonoViewController<T>` 单类 |
+| MVC 第二课 | `Counter-Mvc-Standard` | 具体类,只读暴露 + 写方法 | Controller 直调写方法 | View 与 Controller 分离,共享 Model |
+| MVC 第三课 | `Counter-Mvc-Strict` | 接口注册,只读暴露 + 写方法 | Command 写 + Query 加工读 | View 按业务窄接口持有 Controller |
 
 各档要点:
 
@@ -40,7 +40,7 @@ description: "AesirFramework 两包共 19 个可导入示例:计数器六档对�
 
 === "标准档(Standard)"
 
-    **推荐起步档位**。Model 只读暴露 + 写方法封装修改入口;MVC 中 View 与 Controller 分离共享 Model;MVP 中 View 实现 `IXxxView` 契约,Presenter 直调写方法 + 读 Model 推送。
+    **按需升档**:Model 只读暴露 + 写方法封装修改入口;MVC 中 View 与 Controller 分离共享 Model;MVP 中 View 实现 `IXxxView` 契约,Presenter 直调写方法 + 读 Model 推送。
 
 === "严格档(Strict)"
 
@@ -84,6 +84,6 @@ description: "AesirFramework 两包共 19 个可导入示例:计数器六档对�
 
 ## 继续阅读
 
-- [Architecture 快速开始](../architecture/getting-started.md) —— 手写第一个 MVC 计数器
+- [Architecture 快速开始](../architecture/getting-started.md) —— 手写第一个 MVP 计数器（默认档）
 - [架构概念](../architecture/concepts.md) —— 示例背后的能力接口与 Context 机制
 - [UI 框架](../modules/ui.md) · [事件模块](../architecture/events.md) · [音频模块](../modules/audio.md) · [场景模块](../modules/scene.md) · [保存模块](../modules/save.md)

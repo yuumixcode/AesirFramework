@@ -23,8 +23,8 @@
 | `IService` | GetModel, GetService | 可直写 Model;**故意不能**执行 Command/Query(命令入口应由 Controller/Presenter 触发) |
 | `IView` | GetModel, GetService | 只读 |
 | `IView<T>` | GetModel, GetService | 只读;声明泛型参数即自动绑定 `AbstractContext<T>.Instance` 单例(默认接口实现) |
-| `IController` | GetModel, GetService, ExecuteCommand, ExecuteQuery | MVC 入口 |
-| `IPresenter` | 同 Controller + `IDisposable` | MVP 中介 |
+| `IController` | GetModel, GetService, ExecuteCommand, ExecuteQuery | MVC 入口（MVC 备选） |
+| `IPresenter` | 同 Controller + `IDisposable` | MVP 中介（默认模式） |
 | `ICommand` / `IQuery<TResult>` | GetModel, GetService + 自身执行能力 | 写 / 读分发单元 |
 
 对应抽象基类:`AbstractModel` / `AbstractService` / `AbstractCommand` / `AbstractQuery<TResult>`(共同继承 `AbstractSubmodule`,提供 `Initialize()` / `Dispose()` 模板方法与 `OnInitialize()` / `OnDispose()` 钩子)。

@@ -1,7 +1,7 @@
 [project]
 site_name = "AesirFramework"
 site_url = "https://yuumixcode.github.io/AesirFramework/"
-site_description = "AesirFramework 官方站点 —— 渐进式 MVC 架构框架 Aesir Architecture 与功能模块 Aesir Modules(Unity / 团结引擎)"
+site_description = "AesirFramework 官方站点 —— 渐进式 MVC / MVP 架构框架 Aesir Architecture 与功能模块 Aesir Modules(Unity / 团结引擎)"
 site_author = "yuumixcode"
 copyright = "© 2026 Runestone Yuumix · MIT License"
 repo_url = "https://github.com/yuumixcode/AesirFramework"
