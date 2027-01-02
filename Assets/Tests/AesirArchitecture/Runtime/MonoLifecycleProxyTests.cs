@@ -498,5 +498,81 @@ namespace Runestone.AesirArchitecture.Tests
             CollectionAssert.AreEqual(new[] { "existing" }, _log, "同趟内先加后删的监听应相互抵消，下一趟不执行");
             AesirArchitectureDebug.LogTestInfo("快照语义验证: 同趟内先加后删相互抵消");
         }
+
+        /// <summary>
+        /// 验证同一回调跨 order 注册时，句柄只移除它代表的那一次注册，不改变剩余监听的执行顺序。
+        /// <para>预期：释放 -100 档句柄后执行 Marker、Tick；再释放 100 档句柄后只执行 Marker。</para>
+        /// </summary>
+        /// <remarks>
+        /// 句柄按注册编号精确移除；旧实现按委托倒查会误删最后一个同委托项（100 档），破坏剩余顺序。
+        /// </remarks>
+        [UnityTest]
+        public IEnumerator AddListener_SameCallbackAcrossOrders_HandleDisposeRemovesOnlyItsOwn()
+        {
+            Action tick = () => _log.Add("Tick");
+            var early = _proxy.AddListener(MonoLifecycleEvent.Update, tick, -100);
+            _proxy.AddListener(MonoLifecycleEvent.Update, () => _log.Add("Marker"), 0);
+            var late = _proxy.AddListener(MonoLifecycleEvent.Update, tick, 100);
+
+            yield return null;
+            CollectionAssert.AreEqual(new[] { "Tick", "Marker", "Tick" }, _log, "首轮按 order 升序执行");
+
+            _log.Clear();
+            early.Dispose();
+            yield return null;
+            CollectionAssert.AreEqual(new[] { "Marker", "Tick" }, _log, "释放 -100 档句柄后仅移除该档 Tick");
+
+            _log.Clear();
+            late.Dispose();
+            yield return null;
+            CollectionAssert.AreEqual(new[] { "Marker" }, _log, "释放剩余 Tick 句柄后只执行 Marker");
+        }
+
+        /// <summary>
+        /// 验证手动 <see cref="MonoLifecycleProxy.RemoveListener" /> 仍按委托倒查移除最后一个同委托注册，
+        /// 与句柄按编号移除的语义区分。
+        /// <para>预期：移除后保留 -100 档 Tick 与 Marker，执行顺序为 Tick、Marker。</para>
+        /// </summary>
+        [UnityTest]
+        public IEnumerator RemoveListener_SameCallbackAcrossOrders_RemovesLastRegistrationByDelegate()
+        {
+            Action tick = () => _log.Add("Tick");
+            _proxy.AddListener(MonoLifecycleEvent.Update, tick, -100);
+            _proxy.AddListener(MonoLifecycleEvent.Update, () => _log.Add("Marker"), 0);
+            _proxy.AddListener(MonoLifecycleEvent.Update, tick, 100);
+
+            _proxy.RemoveListener(MonoLifecycleEvent.Update, tick);
+
+            yield return null;
+            CollectionAssert.AreEqual(new[] { "Tick", "Marker" }, _log, "手动移除按委托倒查删最后一个同委托项");
+        }
+
+        /// <summary>
+        /// 验证遍历期间先注册再立即释放同委托句柄时，本趟按原顺序执行、下一趟只保留原监听且顺序不变。
+        /// </summary>
+        /// <remarks>
+        /// 注册与句柄注销都进入挂起队列按发生顺序应用后相互抵消，本趟快照不受影响。
+        /// </remarks>
+        [UnityTest]
+        public IEnumerator AddListener_DuringInvocation_AddThenDisposeSameCallback_KeepsOriginalOrder()
+        {
+            Action duplicate = () => _log.Add("Dup");
+
+            _proxy.AddListener(MonoLifecycleEvent.Update, () =>
+            {
+                _log.Add("First");
+                var transient = _proxy.AddListener(MonoLifecycleEvent.Update, duplicate, 0);
+                transient.Dispose();
+            }, 0);
+            _proxy.AddListener(MonoLifecycleEvent.Update, duplicate, 0);
+            _proxy.AddListener(MonoLifecycleEvent.Update, () => _log.Add("Last"), 0);
+
+            yield return null;
+            CollectionAssert.AreEqual(new[] { "First", "Dup", "Last" }, _log, "本趟按原顺序执行");
+
+            _log.Clear();
+            yield return null;
+            CollectionAssert.AreEqual(new[] { "First", "Dup", "Last" }, _log, "下一趟只保留原监听且相对顺序不变");
+        }
     }
 }

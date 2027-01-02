@@ -25,16 +25,16 @@ public interface ICustomOnApplicationFocus
 
 | 名称 | 描述 |
 | :--- | :--- |
-| [`OnCustomApplicationFocus()`](#method-oncustomapplicationfocus) | 在应用获得或失去焦点时执行的自定义逻辑 |
+| [`OnCustomApplicationFocus(bool)`](#method-oncustomapplicationfocus-bool) | 在应用获得或失去焦点时执行的自定义逻辑，参数为 Unity 原值 focused |
 
 </div>
 
-### OnCustomApplicationFocus() {#method-oncustomapplicationfocus}
+### OnCustomApplicationFocus(bool) {#method-oncustomapplicationfocus-bool}
 
-在应用获得或失去焦点时执行的自定义逻辑
+在应用获得或失去焦点时执行的自定义逻辑，传递 Unity 原值 `focused`（重复布尔值逐次送达，不靠次序推断）。
 
 ``` csharp
-public abstract void OnCustomApplicationFocus()
+public abstract void OnCustomApplicationFocus(bool focused)
 ```
 
 ## Additional Notes

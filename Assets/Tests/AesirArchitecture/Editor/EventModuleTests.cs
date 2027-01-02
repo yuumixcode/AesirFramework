@@ -360,19 +360,41 @@ namespace Runestone.AesirArchitecture.Tests.Editor
         }
 
         [Test]
-        public void ThrowingFilter_Isolated_OtherSubscribersStillReceive()
+        public void ThrowingFilter_PropagatesAndStopsDispatch()
         {
             var blocked = NewGameObject("Blocked");
             var normal = NewGameObject("Normal");
 
             var normalHits = 0;
+            var args = new TestEventArgs().WithFilter(new ThrowForSubscriberFilter(blocked));
             EventModule.AddListener<TestEventArgs>(blocked, e => Assert.Fail("不应收到事件"));
             EventModule.AddListener<TestEventArgs>(normal, e => normalHits++);
 
-            LogAssert.Expect(LogType.Error, new Regex("事件分发异常"));
-            new TestEventArgs().WithFilter(new ThrowForSubscriberFilter(blocked)).Invoke(_module.gameObject);
+            var ex = Assert.Throws<InvalidOperationException>(() => args.Invoke(_module.gameObject));
+            Assert.AreEqual("boom", ex.Message, "过滤器业务异常应原样传播");
+            Assert.AreEqual(0, normalHits, "首个业务异常应终止后续订阅者");
+            Assert.IsFalse(args.Dispatching, "异常路径 finally 应复位分发标记");
+        }
 
-            Assert.AreEqual(1, normalHits, "过滤器异常不应中断其他订阅者");
+        [Test]
+        public void ThrowingSubscriber_Propagates_CanRepublishSameArgsAfterRemoval()
+        {
+            var bad = NewGameObject("Bad");
+            var good = NewGameObject("Good");
+            var goodHits = 0;
+            var args = new TestEventArgs();
+
+            var badHandle = EventModule.AddListener<TestEventArgs>(bad, e => throw new InvalidOperationException("boom"));
+            EventModule.AddListener<TestEventArgs>(good, e => goodHits++);
+
+            var ex = Assert.Throws<InvalidOperationException>(() => args.Invoke(_module.gameObject));
+            Assert.AreEqual("boom", ex.Message, "订阅者业务异常应原样传播");
+            Assert.AreEqual(0, goodHits, "后续监听未执行");
+            Assert.IsFalse(args.Dispatching, "失败后分发标记复位，同一参数可再次发布");
+
+            badHandle.Dispose();
+            Assert.DoesNotThrow(() => args.Invoke(_module.gameObject), "移除故障监听后同参数可再次发布");
+            Assert.AreEqual(1, goodHits, "第二趟独立分发且无重复回调");
         }
 
         #endregion
@@ -570,6 +592,25 @@ namespace Runestone.AesirArchitecture.Tests.Editor
         }
 
         [Test]
+        public void ReentrantDispatch_SameArgsInstance_Rejected_KeepsOuterCancellationState()
+        {
+            var canceller = new object();
+            var args = new TestEventArgs();
+            var handle = EventModule.AddListener<TestEventArgs>(canceller, e =>
+            {
+                e.Cancel(canceller);
+                LogAssert.Expect(LogType.Error, new Regex("禁止重入发布同一实例"));
+                e.Invoke(canceller);
+            });
+
+            args.Invoke(canceller);
+
+            Assert.IsTrue(args.IsCancelled, "同实例重入被拒绝，不应复位外层取消状态");
+            Assert.AreSame(canceller, args.CancelledBy);
+            handle.Dispose();
+        }
+
+        [Test]
         public void ReentrantDispatch_ThreeLevels_EachLevelReceivesOwnArgs()
         {
             var go = NewGameObject("ThreeLevel");
@@ -762,6 +803,32 @@ namespace Runestone.AesirArchitecture.Tests.Editor
 
             Assert.AreEqual(0, hits, "该对象的全部订阅应被移除");
             Assert.AreEqual(1, otherHits, "其它对象的订阅不受影响");
+        }
+
+        #endregion
+
+        #region 空订阅不传递上次的取消结果
+
+        [Test]
+        public void EmptyDispatch_AfterCancelAndUnsubscribe_ResetsCancellationAndSender()
+        {
+            var canceller = new object();
+            var args = new TestEventArgs();
+            var handle = EventModule.AddListener<TestEventArgs>(canceller, e => e.Cancel(canceller));
+            args.Invoke(canceller);
+            Assert.IsTrue(args.IsCancelled, "第一趟被取消");
+
+            handle.Dispose();
+            args.NonCancellable();
+            args.WithFilter(new WithPriority(SubscriberPriority.Medium));
+            var newSender = new object();
+            args.Invoke(newSender);
+
+            Assert.AreSame(newSender, args.Sender, "Sender 指向新发布者");
+            Assert.IsFalse(args.IsCancelled, "无监听者空投递也应清除上一趟取消结果");
+            Assert.IsNull(args.CancelledBy);
+            Assert.IsTrue(args.IsNonCancellable, "不可取消配置不随趟复位");
+            Assert.AreEqual(1, args.Filters.Count, "过滤器配置不随趟复位");
         }
 
         #endregion

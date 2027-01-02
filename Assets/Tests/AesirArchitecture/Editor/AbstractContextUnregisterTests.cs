@@ -74,7 +74,7 @@ namespace Runestone.AesirArchitecture.Tests.Editor
         {
             var context = UnregisterContext.Instance;
             context.UnregisterModel<CountingModel>();
-            context.RegisterModel(new CountingModel());
+            context.ReRegisterModel(new CountingModel());
 
             var order = new List<Type>();
             foreach (var m in context.GetAllModels())
@@ -132,6 +132,9 @@ namespace Runestone.AesirArchitecture.Tests.Editor
                 RegisterModel(new OtherModel());
                 RegisterService(new CountingService());
             }
+
+            // 注册权限收窄为 protected 后，测试经派生类内部入口触发再注册
+            internal void ReRegisterModel(CountingModel model) => RegisterModel(model);
         }
 
         class CountingModel : AbstractModel

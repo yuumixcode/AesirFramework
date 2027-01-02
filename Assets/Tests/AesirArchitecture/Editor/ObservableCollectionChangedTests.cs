@@ -84,7 +84,7 @@ namespace Runestone.AesirArchitecture.Tests.Editor
         }
 
         [Test]
-        public void List_RemoveRange_NotifiesPerItemWithPreRemovalIndices()
+        public void List_RemoveRange_NotifiesPerItemWithPreRemovalIndicesInDescendingOrder()
         {
             var list = new ObservableList<int> { 10, 20, 30, 40 };
             var capture = new Capture<int>();
@@ -93,10 +93,52 @@ namespace Runestone.AesirArchitecture.Tests.Editor
             list.RemoveRange(1, 2);
 
             Assert.AreEqual(2, capture.Calls, "RemoveRange 应逐项通知");
-            Assert.AreEqual(20, capture.Events[0].OldItem);
-            Assert.AreEqual(1, capture.Events[0].OldStartingIndex, "索引应为移除前位置且按原始顺序递增");
-            Assert.AreEqual(30, capture.Events[1].OldItem);
-            Assert.AreEqual(2, capture.Events[1].OldStartingIndex);
+            Assert.AreEqual(30, capture.Events[0].OldItem);
+            Assert.AreEqual(2, capture.Events[0].OldStartingIndex, "按删除前索引降序通知");
+            Assert.AreEqual(20, capture.Events[1].OldItem);
+            Assert.AreEqual(1, capture.Events[1].OldStartingIndex);
+        }
+
+        [Test]
+        public void List_RemoveRange_DescendingNotificationReplaysIntoMirror()
+        {
+            var source = new ObservableList<string> { "A", "B", "C", "D", "E" };
+            var mirror = new List<string>(source);
+            var firstCallbackSource = string.Empty;
+            var indices = new List<int>();
+
+            source.AddListener(e =>
+            {
+                if (indices.Count == 0)
+                {
+                    firstCallbackSource = string.Join(",", source);
+                }
+
+                indices.Add(e.OldStartingIndex);
+                mirror.RemoveAt(e.OldStartingIndex);
+            });
+
+            source.RemoveRange(1, 3);
+
+            CollectionAssert.AreEqual(new[] { 3, 2, 1 }, indices, "通知顺序应为 D@3、C@2、B@1");
+            Assert.AreEqual("A,E", firstCallbackSource, "首次回调时源已是 [A,E]");
+            CollectionAssert.AreEqual(new[] { "A", "E" }, mirror, "镜像逐条按 OldStartingIndex 删除后与源一致");
+        }
+
+        [Test]
+        public void List_AddRange_StillNotifiesAscending()
+        {
+            var list = new ObservableList<string> { "A", "E" };
+            var capture = new Capture<string>();
+            list.AddListener(capture.OnChanged);
+
+            list.AddRange(new[] { "X", "Y" });
+
+            Assert.AreEqual(2, capture.Calls);
+            Assert.AreEqual("X", capture.Events[0].NewItem);
+            Assert.AreEqual(2, capture.Events[0].NewStartingIndex);
+            Assert.AreEqual("Y", capture.Events[1].NewItem);
+            Assert.AreEqual(3, capture.Events[1].NewStartingIndex, "新增仍按升序通知");
         }
 
         [Test]

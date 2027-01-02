@@ -48,7 +48,7 @@ public WithTag(string tag)
 
 | 名称 | 类型 | 说明 |
 | :--- | :--- | :--- |
-| `tag` | `string` | 目标 Tag，须已在 TagManager 中定义，否则 CompareTag 会抛异常并被分发隔离捕获。 |
+| `tag` | `string` | 目标 Tag，须已在 TagManager 中定义，否则 CompareTag 会抛异常并按 fail-fast 终止当趟分发。 |
 
 </div>
 

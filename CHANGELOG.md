@@ -20,8 +20,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 | 子包 / Sub-Package | 包名 / Package ID | 版本 / Version |
 |---|---|---|
-| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.39.2** |
-| Aesir Modules | `cn.runestone.aesir.modules` | **0.39.2** |
+| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.40.0** |
+| Aesir Modules | `cn.runestone.aesir.modules` | **0.40.0** |
 
 > **安装方式 / Installation**：本仓库作为单一 monorepo 发布，两个子包均通过 [UPM Git URL](https://github.com/yuumixcode/AesirFramework.git) 拉取（推荐常驻 `latest` 分支 `#AesirArchitecture-latest` / `#AesirModules-latest`——一次输入持续更新，升级 = 移除后用同一 URL 重新添加；钉旧版本用 Release tag），按需选用。
 > *The repository is published as a single monorepo. Both sub-packages are pulled via [UPM Git URL](https://github.com/yuumixcode/AesirFramework.git) (evergreen `latest` branches recommended — enter the URL once and re-add it to upgrade; pin older releases via Release tags) and used on demand.*
@@ -29,6 +29,42 @@ versions follow [Semantic Versioning](https://semver.org/).
 > **依赖关系 / Dependency**:
 > - **Aesir Architecture** — 不依赖任何 Aesir 子包 / depends on no Aesir sub-package
 > - **Aesir Modules** — 仅依赖 Aesir Architecture / depends on Aesir Architecture only
+
+---
+
+## [0.40.0] - 2027-01-02
+
+> **破坏性变更版本**：Aesir Architecture 5 项公开契约收窄 / 行为变更与 6 项缺陷修复，均附迁移要求；升级前请备份工程。Aesir Modules 无运行时变更，仅同步版本号。
+
+### [architecture] Aesir Architecture
+
+**Fixed**
+
+- **事件诊断开关与记录失真**：`AesirEventDiagnostics.Enabled` 删除死字段 `_enabled`，改用编译期默认值初始化与重置；`TraceCapacity` 调容按旧到新回填保留最新在前；`ClearTraces()` 释放参与者强引用；`EventModule.RemoveFromRegistry` 仅在真实移除成功时记解绑。
+- **Interval 漏触发与卡顿追赶**：`IntervalTimer` 改用双精度累计有效时间与单一边界规则 `PlanPoints`，恰好落在终点的完整间隔同样有效、不足一间隔的尾段不触发；一帧跨过多个计划点只回调一次并跳到最新点，不补发过期点。
+- **Frequency 长期偏慢**：`FrequencyTimer` 改用双精度相位累计 `有效秒数 × Hz`，跨过整数只回调一次并减去全部完整周期保留小数余量，维持目标平均频率；不再宣称与 `Every` 等价。
+- **事件空分发与退订副作用**：`EventModule.InvokeEvent` 缺席日志按事件参数运行期实际类型去重；`RaiseEvent` 复位提前到查订阅表之前，无监听者时亦清除上一趟取消结果；`RemoveListener` 两个无句柄入口改走非创建查询，不创建模块或宿主。
+- **PlayerLoop 与生命周期精确退订**：`AesirPlayerLoop.Register` 与 `MonoLifecycleProxy.AddListener` 在入队前分配 `InsertionIndex`，自动注销句柄按编号精确移除本次注册，避免同一委托跨优先级注册时误删其它档位。
+- **HashSet 删除通知载荷**：`ObservableHashSet<T>.Remove` 经 `TryGetValue` 取回集合中实际存储的元素后删除，`OldItem` 携带该元素而非等值查询参数；`RemoveRange` 复用同一路径。
+
+**Changed（破坏性）**
+
+- **BREAKING — Context 注册权限收窄**：`IContext` 移除 `RegisterModel` / `RegisterService`，`AbstractContext<T>` 的两个注册方法改为 `protected`，移除初始化完成后的即时装配分支；注册只在派生类 `Configure()` 中完成。**迁移要求**：把外部注册统一前移到 `Configure()`；运行时状态变化改由业务模块写 Model 的可观察值，测试隔离用 `Context.Instance.Dispose()` 后重新访问 `Instance` 重建。
+- **BREAKING — 只读观察者接口不再暴露全局管理能力**：`InvokeEvent()` / `ClearListeners()` 从 `IReadOnlyObservableValue<T>` 移到可写接口 `IObservableValue<T>`；`ClearListeners()` 从 `IObservableCollection<T>` 移到可写集合接口。**迁移要求**：强制刷新与对象池归还前清理改由持有可写接口或具体类的通知源所有者执行；只读消费者各自 Dispose 自己的句柄。
+- **BREAKING — `ObservableList<T>.RemoveRange` 按原索引降序通知**：整批删除后按删除前索引从大到小逐项发 `Remove`（如 `[A,B,C,D,E]` 删 `RemoveRange(1,3)` 发 `D@3 → C@2 → B@1`）。**迁移要求**：移除消费端为升序删除维护的索引偏移修正。
+- **BREAKING — 生命周期自动接口传递焦点 / 暂停状态**：`ICustomOnApplicationFocus.OnCustomApplicationFocus(bool focused)` 与 `ICustomOnApplicationPause.OnCustomApplicationPause(bool paused)` 传递 Unity 原值，重复布尔值逐次送达；与无参手动 `AddListener` 共用同一有序回调链。**迁移要求**：实现者补 `bool` 参数，删除按次数翻转的推断逻辑。
+- **BREAKING — `EventModule` 业务异常改 fail-fast**：过滤器或订阅者抛出的首个业务异常原样向发布方传播并终止当趟分发（含 `Last`），不再逐监听吞异常后继续投递；本层缓冲与分发标记由 `finally` 复位。**迁移要求**：必须执行的收尾用业务侧 `finally` 承担，不要依赖 `Last` 档在异常路径执行。
+
+**Changed**
+
+- **Timer 引擎统一完成与首次入队挂钩**：`Rearm()` 返回 false 时由引擎收口完成态；驱动钩子改为首次入队才注册、未使用不挂钩；`Countdown` / `Every` 共用普通倒计时推进，删去 `AesirTimer` 的同名内部静态转发。
+- **内部精简与调用约定**：精简角色接口与定位器的重复继承、复用无参 Command 注入路径、`CloneCollection` 以 `ArraySegment<T>` 表达有效段、订阅方法名改为按需读取；`AesirPlayerLoop.EnsureInjected` 单次读取 PlayerLoop 树、最多写回一次，`MonoLifecycleProxy` 持有两份驱动句柄精确释放；在 Context / 模块 / 句柄 XML 与文档写明单一所有者、初始化与释放禁区及替代写法，不新增防御代码。
+
+---
+
+### [modules] Aesir Modules
+
+本包无运行时变更，与 Aesir Architecture 0.40.0 同号发版（仅同步版本号）。
 
 ---
 

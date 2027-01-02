@@ -130,19 +130,19 @@ public class GameModel : AbstractModel, IGameModel
 ### 禁忌
 
 - **Configure() 中禁止访问 `Instance`**——会递归创建第二个上下文
+- **注册只在 `Configure()` 内完成**——`RegisterModel` / `RegisterService` 为 protected，初始化完成后不支持外部装配或动态替换（替换会让缓存的 Model 与既有订阅指向旧实例）；要切换运行时状态就改由业务模块写 Model 的可观察值
 - **Register 与 Get 类型参数必须一致**——按接口注册就按接口获取
 - **被依赖的模块先注册**——框架按注册顺序初始化 Model → Service
 
-### 摘除与替换（测试/调试用途）
+### 测试隔离
 
 ```csharp
-// 按类型键摘除：被摘除实例被 Dispose（订阅不迁移），未注册时幂等无操作
-GameContext.Instance.UnregisterModel<IGameModel>();
-GameContext.Instance.UnregisterService<IAudioService>();
-
-// 运行时替换：输出 Warning 并 Dispose 旧实例后覆盖
-GameContext.Instance.RegisterModel<IGameModel>(new GameModel());
+// 统一 Dispose 后再次访问 Instance 会重建全新上下文（含全部订阅）
+GameContext.Instance.Dispose();
+var fresh = GameContext.Instance;
 ```
+
+`UnregisterModel` / `UnregisterService` 为 internal（仅框架测试用），不作为业务 API；不要在运行时替换已注册模块。
 
 ## GenericLocator\<T\> — 类型键控定位器
 
@@ -244,11 +244,13 @@ stopwatch.Cancel();
 
 > - 没有 `Start()` / `Tick()`：工厂方法即开始；全局暂停靠 `Time.timeScale`（默认时间源跟随缩放，`unscaled` 不受影响），单实例暂停用 `Pause()` / `Resume()`。
 > - `Every` 的首次回调在 `interval` 之后；`repeatCount < 0` 无限、`0` 表示一次也不执行、有限次数用尽自动出队转 `IsFinished`。
-> - `Every` **一帧卡顿跨越多个间隔只回调一次**（不补发），避免"越慢越忙"的回调雪崩。
+> - `Every` **一帧卡顿跨越多个间隔只回调一次**（不补发），避免"越慢越忙"的回调雪崩；每次触发后等待完整间隔，需严格最小等待时用它。
+> - `Interval` 以双精度累计时间与单一边界规则统一触发点与 `RemainingExecutions`：恰好落在终点的完整间隔同样有效、末尾不足一间隔的余量不触发；一帧跨过多个计划点只回调一次并跳到最新点，不补发过期点。
+> - `Frequency` 以双精度相位累计 `有效秒数 × Hz`，跨过整数只回调一次并减去全部完整周期、保留小数余量维持目标平均频率，单步至多一次；部分相邻回调间隔可短于标称周期，**不与 `Every` 等价**（`Remaining` / `Progress` 由同一相位换算）。
 > - `NextFrame` 落在"此后第一次结算"：在 `Update` / 协程 / 到期回调里创建 → 下一帧执行；在 `AfterAssembliesLoaded` 里创建 → 当帧结算。
 > - 到期自动出队，**不需要 Dispose**，也不会泄漏；但取消必须持有引用（丢弃引用即放弃 `Cancel` 的能力）。
 > - 同一次结算内多个到期按创建顺序回调；在到期回调里新建的计时器下一帧才推进。
-> - **正计时**用 `AesirTimer.Stopwatch()` 读 `Elapsed`（只想要时间戳时直接用 `Time.time` 差值更省）；它无终点，须持有引用并在合适时机 `Cancel`。无限重复的 `Every` / `Frequency` 同样必须能在合适时机 `Cancel`。`Interval` 以总时长为终点，末尾不足一个间隔的余量不再触发事件。
+> - **正计时**用 `AesirTimer.Stopwatch()` 读 `Elapsed`（只想要时间戳时直接用 `Time.time` 差值更省）；它无终点，须持有引用并在合适时机 `Cancel`。无限重复的 `Every` / `Frequency` 同样必须能在合适时机 `Cancel`。
 > - 需要另一种时长就新建实例（框架不做对象池）；同一冷却位复用请用 `Restart()`（同时重置执行计数与暂停态）。
 > - 运行时排查看 `Tools → Aesir → Architecture → Timer Debugger`（Odin / IMGUI 双版本）：状态、形态、时间源、剩余、进度、已执行 / 还剩几次、存活时长、回调归属，并可按时间或按帧调低拉取频率以降低调试开销；编辑模式下没有数据源，面板数据恒为零。
 > - 想在自己组件的 Inspector 里看计时器：字段是普通（非 `[SerializeReference]`）引用时，给组件写自定义 Inspector，读 `Progress` / `Remaining` / `RemainingExecutions` 画即可（`Samples/AesirTimer` 的 `AesirTimerSampleInspector` 是完整范例：数据抽成一行结构，运行时面板与 Inspector 各用一套样式）。

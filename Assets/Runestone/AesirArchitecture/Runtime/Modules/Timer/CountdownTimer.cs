@@ -15,18 +15,8 @@ namespace Runestone.AesirArchitecture
             onFinished, unscaled) { }
 
         /// <inheritdoc />
-        protected override bool Advance(float deltaTime, float unscaledDeltaTime)
-        {
-            RemainingValue -= SelectDelta(deltaTime, unscaledDeltaTime);
-
-            if (RemainingValue > 0f)
-            {
-                return false;
-            }
-
-            RemainingValue = 0f;
-            return true;
-        }
+        protected override bool Advance(float deltaTime, float unscaledDeltaTime) =>
+            AdvanceCountdown(deltaTime, unscaledDeltaTime);
 
         /// <inheritdoc />
         protected override bool Rearm() => RescheduleOrFinish();

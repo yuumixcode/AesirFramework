@@ -169,7 +169,7 @@ public int Count { get; }
 | [`Move(int, int)`](#method-move-int-int) | 把元素从 oldIndex 移动到 newIndex，触发单次 Move 通知。 |
 | [`RemoveAt(int)`](#method-removeat-int) | 移除指定索引的元素，触发 Remove 通知（参数含移除前索引与被移除元素）。 |
 | [`RemoveListener(Action<CollectionChangedEventArgs<T>>)`](#method-removelistener-action-collectionchangedeventargs-t) | — |
-| [`RemoveRange(int, int)`](#method-removerange-int-int) | 从指定索引移除指定数量的元素，逐项触发 Remove 通知（按原始顺序，索引为移除前位置）。 |
+| [`RemoveRange(int, int)`](#method-removerange-int-int) | 从指定索引移除指定数量的元素，逐项触发 Remove 通知（按删除前索引降序，镜像列表逐条按 OldStartingIndex 删除不错位）。 |
 | [`Reverse()`](#method-reverse) | 反转全表，以 Reset 通知（少于 2 个元素时反转无变化，不通知）。 |
 | [`Sort()`](#method-sort) | 对全表排序，以 Reset 通知（少于 2 个元素时排序无变化，不通知）。 |
 | [`Sort(IComparer<T>)`](#method-sort-icomparer-t) | 使用指定比较器对全表排序，以 Reset 通知（少于 2 个元素时排序无变化，不通知）。 |
@@ -542,7 +542,7 @@ public void RemoveListener(Action<CollectionChangedEventArgs<T>> callback)
 
 ### RemoveRange(int, int) {#method-removerange-int-int}
 
-从指定索引移除指定数量的元素，逐项触发 Remove 通知（按原始顺序，索引为移除前位置）。
+从指定索引移除指定数量的元素，逐项触发 Remove 通知（按删除前索引降序，镜像列表逐条按 OldStartingIndex 删除不错位）。
 
 ``` csharp
 public void RemoveRange(int index, int count)

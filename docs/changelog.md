@@ -11,11 +11,25 @@
 
 | 子包 | 包名 | 版本 |
 |------|------|------|
-| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.39.2** |
-| Aesir Modules | `cn.runestone.aesir.modules` | **0.39.2** |
+| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.40.0** |
+| Aesir Modules | `cn.runestone.aesir.modules` | **0.40.0** |
 
 !!! tip "版本策略"
     两包同号发版(CI 校验一致),推荐同版本安装。Aesir Modules 依赖 Aesir Architecture;Aesir Architecture 不依赖任何 Aesir 子包。
+
+## [0.40.0] - 2027-01-02
+
+> 破坏性变更版本:Aesir Architecture 5 项公开契约收窄与行为变更、6 项缺陷修复,均附迁移要求;升级前请备份工程。Aesir Modules 无运行时变更。
+
+**Aesir Architecture(破坏性)**
+
+- 修复 6 项缺陷:事件诊断开关与记录失真、Interval 漏触发与卡顿追赶、Frequency 长期偏慢、事件空分发与退订副作用、PlayerLoop 与生命周期精确退订、HashSet 删除通知载荷。
+- 5 项破坏性契约收窄与行为变更(均附迁移要求):Context 注册权限收窄(只在 `Configure()` 注册)、只读观察者接口不再暴露 `InvokeEvent` / `ClearListeners`、`ObservableList.RemoveRange` 改按原索引降序通知、生命周期自动接口传递焦点 / 暂停状态、`EventModule` 业务异常改 fail-fast。
+- 其他:Timer 引擎统一完成与首次入队挂钩;内部精简(角色接口与定位器重复继承、`ArraySegment<T>` 有效段、PlayerLoop 单次读树写回)与调用约定文档化。
+
+**Aesir Modules**
+
+- 无运行时变更,与 Aesir Architecture 0.40.0 同号发版;仅同步版本号。
 
 ## [0.39.2] - 2026-12-29
 

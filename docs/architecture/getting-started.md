@@ -140,8 +140,8 @@ public sealed class CounterModel : AbstractModel, ICounterModel
     protected override void OnInitialize() { }
 }
 
-// 严格档:按接口注册(Register 与 Get 类型参数必须一致)
-RegisterModel<ICounterModel>(new CounterModel());
+// 严格档:在 Configure() 内按接口注册(Register 与 Get 类型参数必须一致)
+protected override void Configure() => RegisterModel<ICounterModel>(new CounterModel());
 ```
 
 ```csharp

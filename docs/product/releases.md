@@ -8,8 +8,8 @@ description: "AesirFramework 当前版本、版本策略、发布产物与更新
 
 | 包 | 包名 | 版本 | 发布 |
 | --- | --- | --- | --- |
-| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.39.2** | 2026-12-29 |
-| Aesir Modules | `cn.runestone.aesir.modules` | **0.39.2** | 2026-12-29 |
+| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.40.0** | 2027-01-02 |
+| Aesir Modules | `cn.runestone.aesir.modules` | **0.40.0** | 2027-01-02 |
 
 两包**同号发版**(CI 校验一致),推荐始终安装同版本。完整变更见[更新日志](../changelog.md)。
 

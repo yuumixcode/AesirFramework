@@ -61,7 +61,7 @@ public static AutoRemoveListenerHandle AddListener<TEventArgs>(object subscriber
 public static AutoRemoveListenerHandle AddListener<TEventArgs>(object subscriber, Action<TEventArgs> callback, SubscriberPriority priority);
 public static AutoRemoveListenerHandle AddListener(object subscriber, AesirEventArgs eventArgs, Action<AesirEventArgs> callback);  // 非泛型版
 
-// 按对象退订（退订方无句柄时的补充路径）
+// 按对象退订（退订方无句柄时的补充路径；仅作用于已存在的模块，不创建模块或宿主）
 public static void RemoveListener<TEventArgs>(object subscriber);  // 精确退订该对象的某事件类型（O(1) 查表）
 public static void RemoveListener(object subscriber);              // 批量退订该对象全部订阅（O(n) 冷路径）
 
@@ -77,7 +77,9 @@ public static EventModule Instance { get; }
 
 ### 模块缺席时的行为与升级迁移
 
-- `InvokeEvent` 在事件模块不存在时不再静默 `return`：每种事件类型在一个「模块缺失期」内记录一条错误日志，避免逐帧刷屏。
+- `InvokeEvent` 在事件模块不存在时不再静默 `return`：按事件参数的**运行期实际类型**去重，每种具体事件类型在一个「模块缺失期」内记录一条错误日志，避免逐帧刷屏，也不把不同派生事件合并为基类（经 `Invoke(sender)` 或资产 `Raise()` 以基类泛型入口发布时尤其如此）。
+- 模块存在但无监听者属于正常空投递：即使无人订阅，也会清除上一趟的取消结果（`IsCancelled` / `CancelledBy`），保留过滤器与不可取消配置。
+- 无句柄退订入口 `RemoveListener` 仅作用于已存在的模块，不创建模块或宿主。
 - 应用退出与场景卸载属于正常生命周期收尾，全程不记录日志、不抛异常；卸载完成后若新场景仍无模块，再发事件会重新记录一次。
 - 事件参数类型与命名空间随模块迁入 `Runestone.AesirArchitecture`；既有 `AesirEventArgsSO` 资产因
   `[SerializeReference]`
@@ -234,7 +236,7 @@ new OnTick().WithFilter(new WithPriority(SubscriberPriority.Medium)).Invoke(this
 自定义过滤器：实现 `ISubscriberFilter.ShouldReceive(AesirEventArgs, object subscriber, SubscriberPriority)` 即可。
 
 > **fail-closed 约定**：过滤器无法解析对象（发布者/订阅者不是 GameObject 或
-> Component、已销毁）时按"不通过"处理，避免过滤条件失效导致事件意外扩散。过滤器抛出的异常与订阅者回调一样被分发隔离（不影响其他订阅者）。
+> Component、已销毁）时按"不通过"处理，避免过滤条件失效导致事件意外扩散。
 >
 > **生命周期**：过滤器随事件参数实例存在；缓存复用的参数实例（如 `AesirEventArgsSO`）会保留已添加的过滤器。
 
@@ -374,6 +376,16 @@ _handle = EventModule.AddListener<OnPanelClose>(this, OnBeforeClose, SubscriberP
 
 典型用途：输入吞噬、伤害减免链、互斥 UI 抢先响应。
 
+## 异常策略（fail-fast）
+
+与 `MiniEvent` 一致，过滤器或订阅者抛出的**首个业务异常原样向发布方传播**，终止当趟分发（含 `Last`
+档），后续监听不再执行；异常不会使参数或后续分发永久失效——发布方捕获并移除故障监听后，同一参数可再次发布。
+失败投递**不记录成功分发快照**，本层迭代缓冲、死绑定缓冲与分发标记由 `finally` 复位。
+
+- **与主动取消的区别**：`Cancel` 属正常控制流，仍允许通过过滤的 `First` / `Last` 收到事件；业务异常则立即中止，不保证执行 `Last`。
+- **必须执行的收尾**：不要依赖 `Last` 档在异常路径执行清理，业务侧请用 `finally` 自行承担（如资源释放、状态复位）。
+- **诊断监听隔离**：`AesirEventDiagnostics.TraceProduced` 回调抛出的异常仍被门面隔离并记录，不影响业务发布者。
+
 ## 可观测性与调试
 
 `AesirEventDiagnostics` 是全部监控数据的**公开门面**，只依赖运行时类型、零 Odin 依赖——未安装 Odin
@@ -406,7 +418,8 @@ AesirEventDiagnostics.ClearTraces();            // 清空
 
 `AesirEventTraceSnapshot` 记录种类（Raised / SubscriberBound / SubscriberUnbound）、时间戳（**UTC**，展示时
 `ToLocalTime()`）、事件类型、参与者、命中订阅者数、耗时、是否取消、过滤器数。参与者名称在首次采集时弱表缓存（运行期改名不反映）。采集默认在编辑器与
-Development Build 开启、正式包关闭；关闭时分发热路径零分配。
+Development Build 开启、正式包关闭，运行期仍可经 `Enabled` 显式切换；关闭时分发热路径零分配。
+调整 `TraceCapacity` 保留最新记录且最新在前，`ClearTraces()` 清空历史并解除对参与者的强引用（容量不变）；解绑记录只在绑定实际被移除时产生一次。
 
 ### 无内置调试窗口
 

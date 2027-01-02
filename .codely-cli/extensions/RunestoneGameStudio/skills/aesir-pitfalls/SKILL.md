@@ -61,11 +61,11 @@ description: Aesir 的十条高频陷阱清单。写 Aesir 代码报错、行为
 - **原因**：`public Action Xxx { get; set; }` 的 public setter 把委托链管理权开放给所有引用持有者
 - **修法**：声明 `event Action Xxx;`——编译期限制外部只能 `+=`/`-=`
 
-## 10. 运行时替换 Model 后期望旧订阅自动迁移
+## 10. 想通过替换 Model 改变运行时状态
 
-- **现象**：`RegisterModel` 替换实例后，View 收不到新实例的通知
-- **原因**：替换时旧实例被 Dispose，其上的订阅**不会迁移**
-- **修法**：运行时替换仅用于测试/调试；已订阅的 View 需自行重新订阅（`Model => this.GetModel<T>()` 属性形式保证始终拿到最新实例）
+- **现象**：以为运行中换一个 Model 实例就能刷新状态，却发现外部已无法调用 `RegisterModel`（protected，仅限派生类 `Configure()`）
+- **原因**：注册权限已收窄，初始化完成后不支持外部装配或动态替换——替换会让缓存的 Model 与既有订阅指向旧实例，订阅不会迁移
+- **修法**：状态变化写 Model 的可观察值（`ObservableValue<T>`，实例身份不变、订阅自动送达）；测试隔离用 `Context.Instance.Dispose()` 后重新访问 `Instance` 重建全新上下文
 
 ---
 

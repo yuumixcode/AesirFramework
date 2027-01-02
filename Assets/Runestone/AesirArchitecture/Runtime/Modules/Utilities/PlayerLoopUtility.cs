@@ -47,6 +47,33 @@ namespace Runestone.AesirArchitecture
             return ContainsSystemInternal(ref loop, typeof(TTarget));
         }
 
+        // 单次读取当前 PlayerLoop 树，按引用先查后补两个注入点，仅实际插入才写回一次。
+        // 不跨帧缓存树，避免覆盖第三方 SDK 在其后对 PlayerLoop 的修改。
+        // 返回是否发生了写回。
+        internal static bool EnsureSystems(
+            Type beforeMarkerType, Type beforeTargetType, PlayerLoopSystem beforeSystem,
+            Type afterMarkerType, Type afterTargetType, PlayerLoopSystem afterSystem)
+        {
+            var loop = PlayerLoop.GetCurrentPlayerLoop();
+            var changed = false;
+            if (!ContainsSystemInternal(ref loop, beforeMarkerType))
+            {
+                changed |= InsertBeforeInternal(ref loop, beforeTargetType, beforeSystem);
+            }
+
+            if (!ContainsSystemInternal(ref loop, afterMarkerType))
+            {
+                changed |= InsertAfterInternal(ref loop, afterTargetType, afterSystem);
+            }
+
+            if (changed)
+            {
+                PlayerLoop.SetPlayerLoop(loop);
+            }
+
+            return changed;
+        }
+
         // 按执行顺序输出整棵子系统树，框架注入的子系统加 [Aesir Architecture] 前缀
         internal static string GetCurrentPlayerLoopDescription()
         {

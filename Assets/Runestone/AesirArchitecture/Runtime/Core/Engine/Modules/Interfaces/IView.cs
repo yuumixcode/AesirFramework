@@ -11,7 +11,7 @@ namespace Runestone.AesirArchitecture
     /// Service 若暴露可变状态，View 在类型层面仍可直调。快捷档 / 标准档按各自档位约定放开（快捷档 View 兼 Controller 直写）。
     /// </para>
     /// </remarks>
-    public interface IView : IContextHolder, ICanGetModel, ICanGetService { }
+    public interface IView : ICanGetModel, ICanGetService { }
 
     /// <summary>
     /// 泛型表现层接口：经默认接口实现把 <see cref="IContextHolder.Context" /> 自动绑定到 <see cref="AbstractContext{T}.Instance" />，

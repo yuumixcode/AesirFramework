@@ -5,6 +5,10 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.40.0] - 2027-01-02
+
+同步版本号，无运行时变更。本包与 Aesir Architecture 0.40.0 同号发版；Aesir Architecture 的破坏性契约收窄与缺陷修复详见其本版本条目。
+
 ## [0.39.2] - 2026-12-29
 
 ### Fixed

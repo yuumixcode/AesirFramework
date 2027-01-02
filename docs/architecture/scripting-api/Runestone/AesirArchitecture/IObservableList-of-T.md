@@ -70,6 +70,7 @@ public int Count { get; }
 | 名称 | 描述 |
 | :--- | :--- |
 | [`AddRange(IEnumerable<T>)`](#method-addrange-ienumerable-t) | 批量添加元素。逐项添加并逐项触发 Add 通知。 |
+| [`ClearListeners()`](#method-clearlisteners) | 断开全部变更监听（清的是监听者，不是集合元素）。仅通知源所有者可调用，对象池归还前统一摘除监听。 |
 
 </div>
 
@@ -94,6 +95,14 @@ public abstract void AddRange(IEnumerable<T> items)
 | `items` | `IEnumerable<T>` | 要添加的元素序列。 |
 
 </div>
+
+### ClearListeners() {#method-clearlisteners}
+
+断开全部变更监听（清的是监听者，不是集合元素）。仅通知源所有者可调用，对象池归还前统一摘除监听。
+
+``` csharp
+public abstract void ClearListeners()
+```
 
 ## Additional Notes
 

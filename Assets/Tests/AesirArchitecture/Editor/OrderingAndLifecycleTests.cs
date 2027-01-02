@@ -299,7 +299,7 @@ namespace Runestone.AesirArchitecture.Tests.Editor
             {
                 OrderLog.Add("R0.Init");
                 // 初始化期注册新模块（不受支持的用法）：快照已取定，新模块不会被本轮初始化覆盖
-                _context.RegisterModel(new RegisteredLaterModel());
+                _context.RegisterDuringInitialize(new RegisteredLaterModel());
             }
         }
 
@@ -315,6 +315,9 @@ namespace Runestone.AesirArchitecture.Tests.Editor
             {
                 RegisterModel(new RegisteringModel(this));
             }
+
+            // 注册权限收窄为 protected 后，测试经派生类内部入口模拟初始化期补注册
+            internal void RegisterDuringInitialize(RegisteredLaterModel model) => RegisterModel(model);
         }
     }
 }

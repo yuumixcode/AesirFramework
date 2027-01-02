@@ -25,16 +25,16 @@ public interface ICustomOnApplicationPause
 
 | 名称 | 描述 |
 | :--- | :--- |
-| [`OnCustomApplicationPause()`](#method-oncustomapplicationpause) | 在应用被系统暂停或恢复时执行的自定义逻辑 |
+| [`OnCustomApplicationPause(bool)`](#method-oncustomapplicationpause-bool) | 在应用被系统暂停或恢复时执行的自定义逻辑，参数为 Unity 原值 paused |
 
 </div>
 
-### OnCustomApplicationPause() {#method-oncustomapplicationpause}
+### OnCustomApplicationPause(bool) {#method-oncustomapplicationpause-bool}
 
-在应用被系统暂停或恢复时执行的自定义逻辑
+在应用被系统暂停或恢复时执行的自定义逻辑，传递 Unity 原值 `paused`（重复布尔值逐次送达，不靠次序推断）。
 
 ``` csharp
-public abstract void OnCustomApplicationPause()
+public abstract void OnCustomApplicationPause(bool paused)
 ```
 
 ## Additional Notes

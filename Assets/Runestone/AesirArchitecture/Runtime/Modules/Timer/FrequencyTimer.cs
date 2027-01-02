@@ -8,8 +8,13 @@ namespace Runestone.AesirArchitecture
     /// </summary>
     /// <remarks>
     ///     <para>
-    ///     与 <see cref="RepeatingTimer" /> 的 1/frequency 等价，但调用方给出的是 int 频率、无需自行做除法；
-    ///     <see cref="TicksPerSecond" /> 可直接读回。同样遵循"每结算最多一次回调、卡顿不补发"。
+    ///     与 <see cref="RepeatingTimer" /> 的 1/frequency 不同：本类以双精度相位累计 <c>有效秒数 × Hz</c>，
+    ///     跨过整数只回调一次并减去全部完整周期、保留小数余量，因此帧长不是周期整数因子时仍维持目标平均频率；
+    ///     <see cref="AesirTimer.Every" /> 每次触发后等待完整间隔，不承诺与频率计时等价。同样遵循"每结算最多一次回调、卡顿不补发"。
+    ///     </para>
+    ///     <para>
+    ///     不保证高于实际帧率的回调数；部分相邻回调间隔可能短于标称周期（维持平均值所致），
+    ///     需要严格最小等待时用 <see cref="AesirTimer.Every" />。
     ///     </para>
     ///     <para>
     ///     无限触发（<see cref="AbstractTimer.RemainingExecutions" /> 为 -1），持有方须在合适时机取消。
@@ -17,6 +22,8 @@ namespace Runestone.AesirArchitecture
     /// </remarks>
     public sealed class FrequencyTimer : AesirTimer
     {
+        double _phase;
+
         internal FrequencyTimer(int ticksPerSecond, Action onTick, bool unscaled) : base(
             1f / Mathf.Max(1, ticksPerSecond), -1, onTick, unscaled) =>
             TicksPerSecond = Mathf.Max(1, ticksPerSecond);
@@ -26,23 +33,30 @@ namespace Runestone.AesirArchitecture
         /// <inheritdoc />
         protected override bool Advance(float deltaTime, float unscaledDeltaTime)
         {
-            RemainingValue -= SelectDelta(deltaTime, unscaledDeltaTime);
+            _phase += SelectDelta(deltaTime, unscaledDeltaTime) * TicksPerSecond;
 
-            if (RemainingValue > 0f)
+            // 跨过整数只回调一次，减去全部完整周期、保留小数余量维持平均频率
+            var due = _phase >= 1d;
+            if (due)
             {
-                return false;
+                _phase -= Math.Floor(_phase);
             }
 
-            RemainingValue = 0f;
-            return true;
+            // Remaining 与 Progress 由同一相位换算
+            RemainingValue = (float)((1d - _phase) * DurationValue);
+            return due;
         }
 
         /// <inheritdoc />
-        /// <remarks>无限重复：装填间隔后继续驻留。</remarks>
-        protected override bool Rearm()
+        /// <remarks>无限重复：相位已在 Advance 中推进，驻留即可，不重新装填整周期。</remarks>
+        protected override bool Rearm() => true;
+
+        /// <inheritdoc />
+        /// <remarks>重开丢弃上一轮相位余量，从完整首周期开始。</remarks>
+        public override void Restart()
         {
-            RemainingValue = DurationValue;
-            return true;
+            base.Restart();
+            _phase = 0d;
         }
     }
 }

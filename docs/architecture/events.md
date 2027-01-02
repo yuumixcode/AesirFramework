@@ -64,7 +64,7 @@ EventModule.AddListener<OnPlayerScored>(this, e => { ... }, SubscriberPriority.L
 
 ### 4.1 模块缺席时的行为
 
-`InvokeEvent` 在事件模块不存在时不再静默丢弃:同一种事件类型在一个「模块缺失期」内记录一条错误日志,避免逐帧刷屏;不会抛异常。应用退出与场景卸载属于正常生命周期收尾,全程静默;卸载完成后若新场景仍无模块,再发事件会重新记录一次。
+`InvokeEvent` 在事件模块不存在时不再静默丢弃:按事件参数的**运行期实际类型**去重,每种具体事件类型在一个「模块缺失期」内记录一条错误日志,避免逐帧刷屏且不把不同派生事件合并为基类;不会抛异常。模块存在但无监听者时也会清除上一趟取消结果。两个无句柄 `RemoveListener` 入口仅作用于已存在的模块,不创建模块或宿主。应用退出与场景卸载属于正常生命周期收尾,全程静默;卸载完成后若新场景仍无模块,再发事件会重新记录一次。
 
 ### 5. 订阅者过滤器(精确投递)
 
@@ -112,6 +112,12 @@ void OnBeforeClose(OnPanelClose e)
     if (!CanClose) e.Cancel(this);   // 阻止后续 High/Medium 档订阅者关闭面板
 }
 ```
+
+### 6.1 异常策略(fail-fast)
+
+与 `MiniEvent` 一致,过滤器或订阅者抛出的**首个业务异常原样向发布方传播**,终止当趟分发(含 `Last` 档),后续监听不再执行;异常不会使参数或后续分发永久失效,发布方捕获并移除故障监听后同一参数可再次发布。失败投递不记录成功分发快照,本层缓冲与分发标记由 `finally` 复位。
+
+与主动 `Cancel` 的区别:`Cancel` 属正常控制流,`First` / `Last` 仍收到;业务异常立即中止,不保证执行 `Last`。必须执行的收尾由业务侧用 `finally` 自行承担,不要依赖 `Last` 档在异常路径执行清理。诊断监听 `AesirEventDiagnostics.TraceProduced` 抛出的异常仍被门面隔离,不影响业务发布者。
 
 ### 7. SO 资产化(Inspector 配置事件)
 
@@ -206,7 +212,7 @@ AesirEventDiagnostics.TraceProduced += snap => { /* ... */ };
 AesirEventTraceSnapshot[] recent = AesirEventDiagnostics.GetRecentTraces(max: 50);
 ```
 
-采集默认在编辑器与 Development Build 开启、正式包关闭;参与者名称首次采集时弱表缓存(运行期改名不反映)。事件日志 / 订阅监视 / 手动触发三个编辑器窗口及其 Odin 变体已整体移除;需要可视化时请基于公开门面自建 HUD,示例 `05_Diagnostics` 即只用公开 API 实现。
+采集默认在编辑器与 Development Build 开启、正式包关闭,运行期可经 `Enabled` 切换;参与者名称首次采集时弱表缓存(运行期改名不反映)。`TraceCapacity` 调容保留最新在前,`ClearTraces()` 清空历史并释放参与者引用,解绑记录只在绑定实际移除时产生一次。事件日志 / 订阅监视 / 手动触发三个编辑器窗口及其 Odin 变体已整体移除;需要可视化时请基于公开门面自建 HUD,示例 `05_Diagnostics` 即只用公开 API 实现。
 
 ## 示例
 

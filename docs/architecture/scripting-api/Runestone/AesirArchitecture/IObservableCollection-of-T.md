@@ -34,7 +34,7 @@ System.Collections.Generic.IReadOnlyCollection<T>
 
 AddListener 返回 AutoRemoveListenerHandle， 可用 using 语句在作用域结束时自动移除，或经 RemoveListenerExtensions 绑定到 Unity 生命周期（OnDestroy / OnDisable / 场景卸载）自动清理。
 
-集合内部不加锁，不做任何线程同步——与框架整体边界一致，仅约定主线程使用。
+监听者抛异常按原生 C# 事件语义 fail-fast 向上传播（中断后续监听），回调内应自行处理业务异常。集合内部不加锁、不做任何线程同步——与框架整体边界一致，仅约定主线程使用；禁止在变更回调里递归写同一源、虚报 Count 或非法移位（属调用方违约，框架不做防御兜底）；列表范围删除按删除前索引降序通知，字典查询键按其自身键比较语义（非原始键线性扫描）。
 
 ## 方法
 
@@ -43,7 +43,6 @@ AddListener 返回 AutoRemoveListenerHandle， 可用 using 语句在作用域�
 | 名称 | 描述 |
 | :--- | :--- |
 | [`AddListener(Action<CollectionChangedEventArgs<T>>)`](#method-addlistener-action-collectionchangedeventargs-t) | 添加集合变更监听者。回调参数为本次变更（见 CollectionChangedEventArgs{T} 的字段约定）。 |
-| [`ClearListeners()`](#method-clearlisteners) | 清空所有变更监听。 |
 | [`RemoveListener(Action<CollectionChangedEventArgs<T>>)`](#method-removelistener-action-collectionchangedeventargs-t) | 移除集合变更监听者。 |
 
 </div>
@@ -75,19 +74,6 @@ public abstract AutoRemoveListenerHandle AddListener(Action<CollectionChangedEve
 | `AutoRemoveListenerHandle` | 返回一个 AutoRemoveListenerHandle，释放后自动移除监听，避免手动管理生命周期。 |
 
 </div>
-
-### ClearListeners() {#method-clearlisteners}
-
-清空所有变更监听。
-
-**备注**
-
-清除全部监听引用，防止因监听者未释放导致的内存泄漏。 与清空元素的方法（Clear）不同——本方法清除的是监听者而非集合内容。
-供持有只读接口的 View / Presenter 在对象池对象归还前统一摘除全部监听： 实现类型均为 sealed，无法经继承补出该能力，只读接口暴露本成员是"只持有接口"场景下的唯一入口。
-
-``` csharp
-public abstract void ClearListeners()
-```
 
 ### RemoveListener(Action<CollectionChangedEventArgs<T>>) {#method-removelistener-action-collectionchangedeventargs-t}
 

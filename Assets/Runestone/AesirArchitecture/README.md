@@ -3,7 +3,7 @@
 > 面向团结引擎 / Unity 的渐进式 MVC / MVP 架构框架，以 Unity 原生特性为一等公民。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE.md)
-[![Version](https://img.shields.io/badge/version-0.39.2-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.40.0-blue.svg)](./CHANGELOG.md)
 [![Unity](https://img.shields.io/badge/Unity-2022.3%2B-black.svg)](https://unity.com/)
 [![Install via Git URL](https://img.shields.io/badge/UPM-Git%20URL-blueviolet.svg)](#安装)
 [![English](https://img.shields.io/badge/README-English-blue.svg)](./README_EN.md)
@@ -42,8 +42,7 @@ MVC / MVP 分层。框架以 **MVP 为默认模式**（AI 编码默认 MVP Quick
   `AddListener`（无变更不通知、批量逐项、Sort / Reverse / Clear 走 Reset、Move 单事件）+ 监听句柄可绑定 Unity
   生命周期自动移除 + Odin 内联调试面板。队列等其他集合形态与重度能力（同步视图 / R3 / 环形缓冲 / XAML
   绑定等）用上游库。详见[可观察集合](#可观察集合observablecollections-轻量内置子集)
-- **运行时错误日志** — `GetModel<T>()` / `GetService<T>()` 在目标未注册时抛出含调用者类型和目标类型信息的异常，替代前置依赖校验，兼容运行时替换
-  Model 的调试模式
+- **运行时错误日志** — `GetModel<T>()` / `GetService<T>()` 在目标未注册时抛出含调用者类型和目标类型信息的异常（含近失识别提示），替代前置依赖校验；注册只在 `Configure()` 内完成，不支持运行时替换
 - **AbstractSubmodule 统一子模块生命周期** — Model 和 Service 的公共生命周期逻辑提取到 `AbstractSubmodule`
   基类，消除代码重复
 - **GenericLocator 泛型定位器** — 按类型注册/查询的通用定位器，替代旧版 Container，按注册顺序保序
@@ -90,7 +89,7 @@ UPM 会自动通过 `package.json` 的 `name` 字段识别本包（`cn.runestone
 
 > 经 Git URL（UPM）安装的副本不在更新器管辖内——纯 UPM 安装形态下该菜单不显示；Package Manager 也不会对 Git URL
 > 包显示更新提示，升级 = 移除旧包后用同一 URL 重新添加（`latest` 分支名永久固定，无需随发版修改；需钉死旧版本时改用
-> Release tag，如 `?path=Assets/Runestone/AesirArchitecture#v0.39.2`）。
+> Release tag，如 `?path=Assets/Runestone/AesirArchitecture#v0.40.0`）。
 >
 > **Runestone 目录可整体移动到项目任意文件夹**：包根的 `AesirPathLookup.asset` 锚点资产负责带路（机制参照 Odin
 > Inspector 的同款资产——文件夹移动时 .meta GUID 保持不变，定位器按 GUID 找到新位置），更新器、Getting Started
@@ -594,7 +593,7 @@ cn.runestone.aesir.architecture/
 | 监听回调不应抛异常                                                           | 异常直接向上传播并中断同事件后续回调（原生 C# 事件语义），由 Unity 记日志                                                                                                   |
 | `Configure()` 及各模块初始化中禁止访问 `Instance`                            | 会因单例尚未发布而递归创建第二个上下文实例                                                                                                                                  |
 | `Register` 与 `Get` 必须使用相同类型参数                                     | 按键精确匹配，用实现类查询接口键注册的实例返回 null / 抛未注册异常（含近失识别提示）                                                                                        |
-| 运行时替换 Model/Service 仅用于测试调试                                      | 旧实例被 Dispose，其上的订阅不会迁移，已订阅的 View 需自行重新订阅                                                                                                          |
+| 注册只在 `Configure()` 内完成，不支持运行时外部装配 / 动态替换              | `RegisterModel` / `RegisterService` 为 protected；运行时状态变化写 Model 的可观察值，测试隔离用 `Dispose()` 后重建 `Instance`                                              |
 | 第三方 SDK 修改 PlayerLoop 后手动调用一次 `AesirPlayerLoop.EnsureInjected()` | BeforeUpdate / AfterUpdate 钩子静默失效（`Register` 注册回调时会自动检测补插）                                                                                              |
 | **写入纪律档位**                                                             | 快捷档直改可写 ObservableValue 合法；标准档 Model 收窄为只读接口 + 写方法（Controller 直调写方法）；严格档写入必经 Command + 接口注册；Service 可直写。推荐项目从标准档起步 |
 

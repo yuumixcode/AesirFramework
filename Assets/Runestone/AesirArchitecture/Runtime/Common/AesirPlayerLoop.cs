@@ -35,9 +35,9 @@ namespace Runestone.AesirArchitecture
     /// </summary>
     /// <remarks>
     ///     <para>
-    ///     <b>待处理命令机制</b>：在遍历回调执行期间，如果有 <see cref="Register" /> 或 <see cref="Unregister" /> 调用，
-    ///     不会直接修改回调集合（否则会抛出 <see cref="InvalidOperationException" />），
-    ///     而是将操作缓存到 <c>PendingCommands</c> 列表中，待当前遍历结束后统一执行。
+    ///     <b>待处理命令机制</b>：在遍历回调执行期间，如果有 <see cref="Register" />、<see cref="Unregister" />
+    ///     或注册句柄注销调用，不会直接修改回调集合（否则会抛出 <see cref="InvalidOperationException" />），
+    ///     而是将操作缓存到 <c>PendingCommands</c> 列表中，待当前遍历结束后按提交顺序统一执行。
     ///     </para>
     ///     <para>
     ///     <b>稳定排序机制</b>：回调列表使用 <c>Order</c> 字段进行优先级排序，<c>Order</c> 越小越先执行。
@@ -83,11 +83,11 @@ namespace Runestone.AesirArchitecture
         /// 自愈入口，幂等可重复调用，且仅补插缺失的子系统、保留当前 PlayerLoop 中第三方已有的其他修改。
         /// 手动调用不受 <see cref="Register" /> 的每帧限流约束，可立即触发一次完整检测。
         /// <para>
-        /// <b>为什么要限流</b>：本方法内两次 <c>ContainsSystem&lt;T&gt;</c> 各自调用一次
-        /// <c>PlayerLoop.GetCurrentPlayerLoop()</c>，会把整棵 PlayerLoop 树从原生侧完整 marshall 到托管对象
-        /// （每层一次 <c>PlayerLoopSystem[]</c> 分配）。注册是启动期冷路径，若逐次自愈，N 个注册方就是 2N 次全树拷贝；
-        /// 且稳态（每帧新增注册的运行期场景）会因每次注册都做整树封送而无法守住"零分配"承诺
-        /// （限流消除的正是这项自愈检测成本，<see cref="Register" /> 返回句柄时的闭包分配不在其列）。
+        /// <b>为什么要限流</b>：本方法经 <c>PlayerLoopUtility.EnsureSystems</c> 一次
+        /// <c>PlayerLoop.GetCurrentPlayerLoop()</c> 读取整棵 PlayerLoop 树（把原生侧完整 marshall 到托管对象，
+        /// 每层一次 <c>PlayerLoopSystem[]</c> 分配），仅在确有缺失并插入时才写回一次。注册是启动期冷路径，
+        /// 若逐次自愈，N 个注册方就是 N 次全树拷贝；且稳态（每帧新增注册的运行期场景）会因每次注册都做整树封送而
+        /// 无法守住"零分配"承诺（限流消除的正是这项自愈检测成本，<see cref="Register" /> 返回句柄时的闭包分配不在其列）。
         /// 故 <see cref="Register" /> 经 <c>EnsureInjectedIfStaleThisFrame</c> 以 <c>Time.frameCount</c> 限流：
         /// 同一帧内只有第一次注册付检测成本，跨帧的第一次注册必定重新检测——第三方 SDK 覆盖 PlayerLoop 后，
         /// 最迟下一帧的注册即完成自愈，不会留下永久失效的窗口。
@@ -95,24 +95,18 @@ namespace Runestone.AesirArchitecture
         /// </remarks>
         public static void EnsureInjected()
         {
-            // 两个注入点各自独立检查，避免一个缺失导致另一个也跳过
-            if (!PlayerLoopUtility.ContainsSystem<AesirScriptRunBeforeUpdate>())
-            {
-                PlayerLoopUtility.InsertSystemBefore<Update>(new PlayerLoopSystem
+            // 单次读取当前树，两个注入点各自独立先查后补，仅实际插入才写回一次
+            PlayerLoopUtility.EnsureSystems(
+                typeof(AesirScriptRunBeforeUpdate), typeof(Update), new PlayerLoopSystem
                 {
                     type = typeof(AesirScriptRunBeforeUpdate),
                     updateDelegate = OnBeforeUpdate
-                });
-            }
-
-            if (!PlayerLoopUtility.ContainsSystem<AesirScriptRunAfterUpdate>())
-            {
-                PlayerLoopUtility.InsertSystemAfter<PostLateUpdate>(new PlayerLoopSystem
+                },
+                typeof(AesirScriptRunAfterUpdate), typeof(PostLateUpdate), new PlayerLoopSystem
                 {
                     type = typeof(AesirScriptRunAfterUpdate),
                     updateDelegate = OnAfterUpdate
                 });
-            }
         }
 
         /// <summary>
@@ -125,7 +119,7 @@ namespace Runestone.AesirArchitecture
         /// <param name="phase">目标生命周期阶段，决定回调在哪一帧阶段执行</param>
         /// <param name="callback">每帧执行的回调委托，必须为非空委托实例</param>
         /// <param name="order">执行优先级，值越小越先执行；同 order 时按注册顺序执行</param>
-        /// <returns>自动注销句柄，Dispose 时注销本次注册（与手动 <see cref="Unregister" /> 等效，重复调用安全）</returns>
+        /// <returns>自动注销句柄，Dispose 时按本次注册编号精确移除该条目（与手动 <see cref="Unregister" /> 的按委托移除语义不同，重复调用安全）</returns>
         public static AutoRemoveListenerHandle Register(AesirLifecyclePhase phase,
             Action callback,
             int order = 0)
@@ -138,16 +132,19 @@ namespace Runestone.AesirArchitecture
             // 一行调用，限流原理与代价见 EnsureInjected 的 remarks
             EnsureInjectedIfStaleThisFrame();
 
+            // 入队前分配编号，让待添加记录与句柄共享同一次注册的身份；
+            // 句柄按编号精确移除，避免同委托跨 order 注册时误删其它档位的条目
+            var insertionIndex = _nextInsertionIndex++;
             if (_invoking)
             {
-                PendingCommands.Add(() => AddHook(phase, callback, order));
+                PendingCommands.Add(() => AddHook(phase, callback, order, insertionIndex));
             }
             else
             {
-                AddHook(phase, callback, order);
+                AddHook(phase, callback, order, insertionIndex);
             }
 
-            return new AutoRemoveListenerHandle(() => Unregister(phase, callback));
+            return new AutoRemoveListenerHandle(() => RemoveHookByInsertionIndex(phase, insertionIndex));
         }
 
         /// <summary>
@@ -212,7 +209,7 @@ namespace Runestone.AesirArchitecture
 
         internal static void OnAfterUpdate() => InvokeHooks(AesirLifecyclePhase.AfterUpdate);
 
-        static void AddHook(AesirLifecyclePhase phase, Action callback, int order)
+        static void AddHook(AesirLifecyclePhase phase, Action callback, int order, long insertionIndex)
         {
             if (!Hooks.TryGetValue(phase, out var list))
             {
@@ -221,10 +218,41 @@ namespace Runestone.AesirArchitecture
             }
 
             list.Add(new HookEntry
-                { Callback = callback, Order = order, InsertionIndex = _nextInsertionIndex++ });
+                { Callback = callback, Order = order, InsertionIndex = insertionIndex });
             MarkDirty(phase);
         }
 
+        // 按注册编号精确移除句柄对应的条目；_invoking 时入队延迟执行，与 Unregister 一致。
+        static void RemoveHookByInsertionIndex(AesirLifecyclePhase phase, long insertionIndex)
+        {
+            if (_invoking)
+            {
+                PendingCommands.Add(() => RemoveHookByInsertionIndexCore(phase, insertionIndex));
+            }
+            else
+            {
+                RemoveHookByInsertionIndexCore(phase, insertionIndex);
+            }
+        }
+
+        static void RemoveHookByInsertionIndexCore(AesirLifecyclePhase phase, long insertionIndex)
+        {
+            if (!Hooks.TryGetValue(phase, out var list))
+            {
+                return;
+            }
+
+            for (var i = list.Count - 1; i >= 0; i--)
+            {
+                if (list[i].InsertionIndex == insertionIndex)
+                {
+                    list.RemoveAt(i);
+                    return;
+                }
+            }
+        }
+
+        // 手动按委托倒查移除最后一个同委托条目；句柄注销不走此路径，以免误删同委托的其它注册。
         static void RemoveHook(AesirLifecyclePhase phase, Action callback)
         {
             if (!Hooks.TryGetValue(phase, out var list))

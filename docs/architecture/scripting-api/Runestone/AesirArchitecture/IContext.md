@@ -19,12 +19,12 @@ description: "Runestone.AesirArchitecture.IContext 的 API 文档"
 public interface IContext : System.IDisposable
 ```
 
-模块上下文接口。提供模块注册与获取。
+模块上下文接口：模块获取与释放。默认实现为 AbstractContext{T}。
 
 **备注**
 
-此接口定义了上下文的模块注册与获取契约。 AbstractContext{T} 是其默认实现，提供了懒加载单例、统一初始化和有序释放等完整功能。
-实现类应在初始化阶段注册所有需要的 Model 和 Service，运行时通过 GetModel{T} / GetService{T} 获取模块实例——未注册时抛出 InvalidOperationException 而非返回 null。
+注册由具体 Context 派生类在 `Configure()` 中完成（AbstractContext{T} 的 protected 注册方法），不通过本接口暴露——避免外部在初始化完成后替换已注册模块，导致缓存的 Model 与既有订阅指向旧实例。
+`GetModel{T}` / `GetService{T}` 在未注册时抛 InvalidOperationException 而非返回 null——把"忘记注册"暴露在调用点，而不是让它变成下游的空引用。
 
 ## 属性
 
@@ -50,8 +50,6 @@ public bool Initialized { get; }
 | :--- | :--- |
 | [`GetModel()`](#method-getmodel) | 获取已注册的 Model |
 | [`GetService()`](#method-getservice) | 获取已注册的 Service |
-| [`RegisterModel(T)`](#method-registermodel-t) | 注册 Model |
-| [`RegisterService(T)`](#method-registerservice-t) | 注册 Service |
 
 </div>
 
@@ -88,42 +86,6 @@ public abstract T GetService<T>()
 | 类型 | 说明 |
 | :--- | :--- |
 | `T` | 已注册的 Service 实例 |
-
-</div>
-
-### RegisterModel(T) {#method-registermodel-t}
-
-注册 Model
-
-``` csharp
-public abstract void RegisterModel<T>(T model)
-```
-
-**参数**
-
-<div class="api-params-table" markdown="1">
-
-| 名称 | 类型 | 说明 |
-| :--- | :--- | :--- |
-| `model` | `T` | 要注册的 Model 实例 |
-
-</div>
-
-### RegisterService(T) {#method-registerservice-t}
-
-注册 Service
-
-``` csharp
-public abstract void RegisterService<T>(T service)
-```
-
-**参数**
-
-<div class="api-params-table" markdown="1">
-
-| 名称 | 类型 | 说明 |
-| :--- | :--- | :--- |
-| `service` | `T` | 要注册的 Service 实例 |
 
 </div>
 

@@ -234,5 +234,74 @@ namespace Runestone.AesirArchitecture.Tests.Editor
             Assert.IsTrue(set.Contains(1), "容量构造后应可正常添加");
             AesirArchitectureDebug.LogTestInfo("容量构造: 空集合且可正常使用");
         }
+
+        /// <summary>
+        /// 验证按比较器（仅 ID 判等）用等值查询对象删除时，Remove 通知携带集合中实际存储的元素，
+        /// 且通知时集合已不含该键。
+        /// </summary>
+        [Test]
+        public void Remove_ByComparerKey_ReturnsStoredElement()
+        {
+            var set = new ObservableHashSet<Equip>(new EquipByIdComparer());
+            set.Add(new Equip(7, "装备中"));
+            var received = new List<CollectionChangedEventArgs<Equip>>();
+            var containsId7DuringCallback = true;
+
+            set.AddListener(args =>
+            {
+                received.Add(args);
+                containsId7DuringCallback = set.Contains(new Equip(7, "查询"));
+            });
+
+            Assert.IsTrue(set.Remove(new Equip(7, "查询")), "按 ID 判等应删除成功");
+
+            Assert.AreEqual(1, received.Count, "仅一次 Remove 通知");
+            Assert.AreEqual(NotifyCollectionChangedAction.Remove, received[0].Action);
+            Assert.AreEqual("装备中", received[0].OldItem.Name, "OldItem 应是集合中实际存储的元素");
+            Assert.AreEqual(-1, received[0].OldStartingIndex, "集合无索引概念");
+            Assert.IsFalse(containsId7DuringCallback, "通知时集合已不含 ID=7");
+            AesirArchitectureDebug.LogTestInfo("Remove: 按比较器取回实际元素，OldItem 为存入时的数据");
+        }
+
+        /// <summary>
+        /// 验证批量删除时重复键只通知一次、缺失键不通知，载荷来自原有元素，索引仍为 -1。
+        /// </summary>
+        [Test]
+        public void RemoveRange_DuplicateAndMissing_NotifiesOnceWithStoredElement()
+        {
+            var set = new ObservableHashSet<Equip>(new EquipByIdComparer());
+            set.Add(new Equip(7, "装备中"));
+            var received = new List<CollectionChangedEventArgs<Equip>>();
+
+            set.AddListener(received.Add);
+            set.RemoveRange(new[] { new Equip(7, "查询一"), new Equip(7, "查询二"), new Equip(99, "不存在") });
+
+            Assert.AreEqual(1, received.Count, "重复 ID 只通知一次，缺失 ID 不通知");
+            Assert.AreEqual(NotifyCollectionChangedAction.Remove, received[0].Action);
+            Assert.AreEqual("装备中", received[0].OldItem.Name, "载荷应来自原有元素");
+            Assert.AreEqual(-1, received[0].OldStartingIndex, "集合无索引概念");
+            Assert.AreEqual(0, set.Count, "结果应移除存在的 ID=7");
+            AesirArchitectureDebug.LogTestInfo("RemoveRange: 重复与缺失项不多发，载荷来自实际元素");
+        }
+
+        /// <summary>按 ID 判等的装备数据，非键字段 Name 用于验证通知载荷来自原元素。</summary>
+        sealed class Equip
+        {
+            public readonly int Id;
+            public readonly string Name;
+
+            public Equip(int id, string name)
+            {
+                Id = id;
+                Name = name;
+            }
+        }
+
+        sealed class EquipByIdComparer : IEqualityComparer<Equip>
+        {
+            public bool Equals(Equip x, Equip y) => x.Id == y.Id;
+
+            public int GetHashCode(Equip obj) => obj.Id;
+        }
     }
 }

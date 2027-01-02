@@ -25,6 +25,8 @@ model.Count.AddListenerAndInvoke(OnCountChanged)
 
 安装 Odin Inspector 时,`ObservableValue<T>` 有自定义 Drawer(AttributeProcessor 注入),可在 Inspector 直接编辑与预览值变更。
 
+只读接口 `IReadOnlyObservableValue<T>` 只提供读值与单条订阅/退订,不提供 `InvokeEvent()` / `ClearListeners()` —— 强制刷新与全量清理仅由持有可写接口 `IObservableValue<T>` 或具体类的通知源所有者执行;多个 View 共享同一状态源时各自释放自己的句柄,互不干扰。
+
 ## 可观察集合家族
 
 `ObservableList<T>` / `ObservableDictionary<TKey, TValue>` / `ObservableHashSet<T>` —— 组合 BCL 集合存储 + MiniEvent 零分配事件,与 ObservableValue 同一套读写分离与句柄模式。单一变更通知 `AddListener`:无变更不通知、批量操作逐项通知、Sort / Reverse / Clear 走 Reset,监听句柄可绑定 Unity 生命周期自动移除。队列等其他集合形态用上游 Cysharp.ObservableCollections。
@@ -70,6 +72,8 @@ MonoLifecycleProxy.Register(this as MonoBehaviour);   // 扩展方法形式已�
 ```
 
 可用事件:`FixedUpdate`、`BeforeUpdate`、`Update`、`LateUpdate`、`AfterUpdate`、`OnApplicationFocus`、`OnApplicationPause`、`OnApplicationQuit` —— 其中 `BeforeUpdate` / `AfterUpdate` 由 PlayerLoop 驱动,其余由 Unity 原生回调触发。
+
+两个应用级自动接口传递引擎原值:`ICustomOnApplicationFocus.OnCustomApplicationFocus(bool focused)` 与 `ICustomOnApplicationPause.OnCustomApplicationPause(bool paused)`(重复布尔值也会逐次送达,不靠次序推断);手动 `AddListener(evt, Action)` 仍为无参,两类订阅共用同一有序回调链、优先级与退订规则。
 
 调用期增删监听为**快照语义**(挂起队列趟末按发生顺序应用,对齐原生多播委托):监听者在回调中安全地增删监听,不会跳帧或抛集合修改异常。
 

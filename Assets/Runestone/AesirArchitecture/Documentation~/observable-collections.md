@@ -71,12 +71,14 @@ var subscription = list.AddListener(e =>
 语义要点：
 
 - **无变更的写操作不通知**：Remove 不存在的元素、Clear 空集合、索引器赋相同值、Add 重复元素（HashSet）一律静默。
-- **批量操作逐项通知**：`AddRange` / `InsertRange` / `RemoveRange` 每个变更元素触发一次单件事件（零中间集合、零逐项装箱）；回调次数与批量元素数成正比。
+- **批量操作逐项通知**：`AddRange` / `InsertRange` / `RemoveRange` 每个变更元素触发一次单件事件（零中间集合、零逐项装箱）；回调次数与批量元素数成正比。`AddRange` / `InsertRange` 按升序通知；`RemoveRange` 整批删除完成后按**删除前索引降序**通知（如 `[A,B,C,D,E]` 删 `RemoveRange(1,3)` 发 `D@3 → C@2 → B@1`），镜像列表逐条按 `OldStartingIndex` 删除不会错位——若消费端曾为升序删除维护索引偏移修正，请移除。
 - **字典的值更新以 Replace 表达**：为已有键赋新值触发 Replace，旧值在 `OldItem`（键值对形式）。
 - **`Move` 是单次 Move 事件**：`NewItem` 与 `OldItem` 均为被移动元素，两个索引分别为移动前 / 移动后位置。
 - **`Sort` / `Reverse` / `Clear` 以 `Reset` 通知**：无附加字段，监听方按「重建视图」处理；少于 2 个元素的排序 /
   反转视为无变化，不通知。
 - **索引无概念的集合（字典 / HashSet）索引固定 -1**；列表的 Remove / Replace 携带的是**变更前**索引。
+- **HashSet 的 Remove 通知携带集合中实际被删除的元素**：按自定义比较器（如仅按 ID 判等）用等值查询对象删除时，
+  `OldItem` 是原集合存储的元素而非查询参数，监听方可据此解除正确对象的绑定；字典不做原始键线性扫描。
 - **通知在写操作完成后发出**：回调中读取集合已是变更后的状态；监听回调不应抛异常（fail-fast 与原生事件一致）。
 
 ### 订阅生命周期
@@ -94,6 +96,13 @@ handle.Dispose();
 // ③ 绑定 Unity 生命周期：OnDestroy / OnDisable / 场景卸载时自动移除
 list.AddListener(OnChanged).RemoveListenerWhenGameObjectOnDisable(this);
 ```
+
+- **只读消费者只能释放自己的句柄**：`IReadOnlyObservableList<T>` 等只读接口（及共享的 `IObservableCollection<T>`）不提供
+  `ClearListeners()`；全量清理只由持有可写接口（`IObservableList<T>` 等）或具体集合的**通知源所有者**执行（如对象池归还前）。
+  多个表现对象共享同一状态源时，各自 Dispose 自己的句柄即可，互不干扰。`ObservableValue<T>` 同构：`InvokeEvent()` /
+  `ClearListeners()` 仅在可写接口 `IObservableValue<T>` 上，只读侧 `IReadOnlyObservableValue<T>` 只保留读取与单条订阅。
+- 手动释放与交给触发器二选一，不要复制同一句柄分别管理；组件禁用不等于 GameObject 禁用（绑定 GameObject 级触发器时宿主须激活）；
+  多场景对象显式指定归属。
 
 ---
 
@@ -170,9 +179,10 @@ Architecture 包分发——程序集（`ObservableCollections` vs `Runestone.Ae
 ## 六、注意事项
 
 - **线程**：集合内部**不加锁**——与框架整体边界一致，仅约定**主线程使用**；需要跨线程访问时请在外部自行同步。
-- **回调中重入**：在变更回调里再写同一集合是合法的，但会递归通知，请避免。
+- **回调中重入**：在变更回调里再写同一集合是合法的，但会递归通知，请避免；回调中递归写源或虚报 `Count`、非法移位属误用，框架不做兜底。
 - **批量性能**：批量操作本身仍是一次内存写入 + 逐条通知；若监听方需要「整批合并处理」（如一次性刷新 UI
   列表），请在回调内自行缓冲聚合。
+- **字典查询键语义**：`Remove` 按字典自身的键比较语义定位，不以线性扫描匹配原始键对象；批量操作的索引为**删除前**坐标。
 
 ---
 

@@ -54,9 +54,10 @@ var model = GameContext.Instance.GetModel<IScoreModel>();
 3. 按**注册顺序**初始化所有 Model → 再按注册顺序初始化所有 Service
 4. `Dispose()` 时**逆序**销毁:Service → Model(容器内同序逆序)
 
-!!! warning "初始化期的两条铁律"
+!!! warning "初始化期的三条铁律"
 
     - **`Configure()` 与 `OnInitialize()` 中禁止访问 `Instance`** —— 会递归创建第二个上下文实例。模块间互相访问放到 `OnInitialize()` 之后的阶段(此时全部模块已注册完毕)
+    - **注册只在 `Configure()` 内完成** —— `RegisterModel` / `RegisterService` 为 protected,初始化完成后不支持外部装配或动态替换;运行时状态变化写 Model 的可观察值,测试隔离用 `Dispose()` 后重建全新上下文
     - **`Register` 与 `Get` 必须使用相同类型参数** —— 按实现类注册、按接口获取(或反过来)会命中"未注册"异常;异常消息含近失识别提示
 
 ## 注册与获取的失败语义

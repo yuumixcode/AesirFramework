@@ -23,8 +23,8 @@
 
 | 包 | 包 ID | 版本 | 说明 |
 |---|---|---|---|
-| **Aesir Architecture（RAA）** | `cn.runestone.aesir.architecture` | 0.39.2 | 渐进式 MVC / MVP 架构：能力接口组合、Command/Query（CQRS 风格）、MiniEvent、ObservableValue / 可观察集合、AesirPlayerLoop、AesirTimer、事件模块、纯 C# Context + MonoBehaviour 适配层 |
-| **Aesir Modules（RAM）** | `cn.runestone.aesir.modules` | 0.39.2 | 功能模块：UI 框架（Panel + Canvas 根 Window）、音频模块、场景模块、保存模块、脚本文档生成（需 Odin） |
+| **Aesir Architecture（RAA）** | `cn.runestone.aesir.architecture` | 0.40.0 | 渐进式 MVC / MVP 架构：能力接口组合、Command/Query（CQRS 风格）、MiniEvent、ObservableValue / 可观察集合、AesirPlayerLoop、AesirTimer、事件模块、纯 C# Context + MonoBehaviour 适配层 |
+| **Aesir Modules（RAM）** | `cn.runestone.aesir.modules` | 0.40.0 | 功能模块：UI 框架（Panel + Canvas 根 Window）、音频模块、场景模块、保存模块、脚本文档生成（需 Odin） |
 
 依赖关系：**RAA 不依赖任何 Aesir 包**；**RAM 依赖 RAA**（`package.json` 中**不声明**该依赖，见下方"依赖补全"）。
 
@@ -523,9 +523,14 @@ Unity 侧无自定义构建脚本；示例脚本整文件 `#if UNITY_EDITOR`，�
 
 ---
 
-## 当前状态与待办（2026-12-29）
+## 当前状态与待办（2027-01-02）
 
-- 当前版本 **0.39.2**（2026-12-29，补丁版）。上一稳定版 0.39.1（2026-12-15，补丁版）。
+- 当前版本 **0.40.0**（2027-01-02，破坏性次版本）。上一稳定版 0.39.2（2026-12-29，补丁版）。
+- **0.40.0 落地内容**（RAA 审查 15 个变更，经 TJSpec 逐项提案 / 实施 / 归档；6 项缺陷修复 + 9 项变更，含 5 条 BREAKING）：
+  1. **（RAA·修复 6 项）** 事件诊断开关与记录失真（`Enabled` 去死字段、调容回填、清空释放强引用、仅真实移除记账）、Interval 漏触发与卡顿追赶（`PlanPoints` 双精度累计、一帧多计划点只回调一次）、Frequency 长期偏慢（双精度相位累计、保留小数余量）、事件空分发与退订副作用（缺席日志按运行期类型去重、复位前移、无句柄退订走非创建查询）、PlayerLoop 与生命周期精确退订（入队前分配 `InsertionIndex` 按编号精确移除）、HashSet 删除通知载荷（`OldItem` 携带实际存储元素）。
+  2. **（RAA·破坏性 5 项）** Context 注册权限收窄（`IContext` 移除注册方法、`AbstractContext` 注册改 `protected`，只在 `Configure()` 注册）、只读观察者接口不再暴露 `InvokeEvent` / `ClearListeners`（移到可写接口）、`ObservableList<T>.RemoveRange` 按原索引降序通知、生命周期自动接口传递焦点 / 暂停状态（补 `bool` 参数）、`EventModule` 业务异常改 fail-fast（首个异常原样传播终止当趟分发）。各条迁移要求已写入两包 CHANGELOG。
+  3. **（RAA）** Timer 引擎统一完成与首次入队挂钩（`Rearm()` false 由引擎收口完成态、`Countdown` / `Every` 共用推进、删静态转发）；内部精简与调用约定文档化（角色接口与定位器重复继承、`ArraySegment<T>` 有效段、`EnsureInjected` 单次读树写回、`MonoLifecycleProxy` 双句柄精确释放、单一所有者与释放禁区写明）。
+  4. **（RAM）无运行时变更** —— 与 RAA 0.40.0 同号发版，仅同步版本号。文档矩阵同步：两包 CHANGELOG、根 CHANGELOG、Documentation~、包根中英 README、站点页、AI 技能与 references。
 - **0.39.2 落地内容**：
   1. **（RAM·修复）`SceneModule.SceneUnloadedEvent` 自递归** —— 属性的表达式体指向自身（0.39.0 引入、0.39.1 沿带），任何访问都栈溢出崩溃；改为返回 `_sceneUnloadedEvent`。既有用例 `SceneUnloadedEvent_Invoke_ReachesListener` / `SceneEvents_AreIndependent` 覆盖该路径。
   2. **（文档）面向用户的文档对齐 MVP 默认、MVC 备选**（承接 0.39.0 第 6 项裁决）—— 根 README 与 RAA README（中英）、文档站首页与架构各页、示例总览、安装页、RAA 与站点描述。
@@ -592,6 +597,7 @@ Unity 侧无自定义构建脚本；示例脚本整文件 `#if UNITY_EDITOR`，�
   4. **（RAM）UI 实例化简化** —— 移除停用模板机制改 `Instantiate → SetActive(false)`，实例名去重复 `(Clone)`；`Resources.Load` 资产语义实证与文档决策复盘。
   5. **移除 Binder / SDG 的 UI Toolkit 窗口** —— 两个工具只保留原 Odin 窗口，数据层零 Odin 依赖不改。
   6. **（AI 扩展）`AesirFrameworkGame` 1.2.0 → 1.3.0** —— 新增 `aesir-project-structure` 技能（12 技能），统一资产命名去类型前缀与工程目录约定；按 PlaneWar 三篇复盘优化 boot-scene / framework / ui / router 技能。
+- **门禁基线（0.40.0 发版，2027-01-02）**：编译 **0 error**；全量 EditMode **1138 通过 / 0 失败 / 4 已知环境跳过**；**PlayMode 未跑**（本仓 Unity 编辑器 PID 13904 占用 `Temp/UnityLockfile`，无法 batchmode 双开，已在各变更验收任务中如实标注）；`sync_samples --check` 零漂移；扩展 `validate.py` 0 错 0 警；`zensical build --strict` 0 issue；`openspec validate` 主规格 16/16 有效。
 - **门禁基线（0.39.2 发版，2026-12-29，batchmode）**：编译 **0 error**；全量 EditMode **981 total / 977 pass / 0 fail / 4 skip**，全量 PlayMode **47/47**，两者均正常退出；`sync_samples --check` 零漂移；扩展 `validate.py` 0 错 0 警；`zensical build --strict` 0 issue。
 - **门禁基线（0.39.1 发版，2026-12-15）**：按用户明确要求，本轮未运行编译、EditMode / PlayMode、`sync_samples`、扩展 `validate.py` 或 `zensical build --strict`，直接发版；既有验证记录不冒充本轮新结果。
 - **门禁基线（0.39.0 发布前实测，2026-12-14，batchmode）**：编译预热 **0 error**；EditMode 改动相关类 `-testFilter` **61/61 pass**、PlayMode 最小类 `UIRootPlayModeTests` **1/1 pass**；`sync_samples --check` 零漂移；扩展 `validate.py` 0 错 0 警；`zensical build --strict` 0 issue。**全量 EditMode / PlayMode 未取得结果**：batchmode 全量及 PlayMode 多类组合均在 Test Framework 1.1.33 的回调委托链上递归栈溢出退出（exit 132，崩溃报告 `Thread stack size exceeded due to excessive recursion`，`EXC_BAD_ACCESS/SIGILL`），属既有环境问题（0.39.0 前已记录同类 exit 132），非本版改动引入；相关类 `-testFilter` 已全部覆盖改动面并按用户裁决如实记录后勾选。**（2026-12-29 更正）上述 exit 132 不是环境问题**：根因是 `SceneModule.SceneUnloadedEvent` 自递归，0.39.2 已修复，修复后全量两平台均跑通。此后全量再现 exit 132，须先看崩溃报告里的递归帧，不得直接归因于 Test Framework（0.39.0 之前记录的同类 exit 132 是否同因，未核实）。裸类名管道分隔 `-testFilter 'A|B|C'` 可用，`FullyQualifiedName~X|Y` 返回 0。

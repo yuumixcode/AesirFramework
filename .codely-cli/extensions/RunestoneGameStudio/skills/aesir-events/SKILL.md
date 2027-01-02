@@ -97,12 +97,13 @@ new TickEventArgs().WithFilter(new WithPriority(SubscriberPriority.Medium)).Invo
 - **跨实例重入安全，同实例重入 fail-fast 拒绝**：事件链用新参数实例或 `AesirTimer.NextFrame` 延后一帧；`SetSender` 是发布者侧 API。
 - **热路径零反射、零排序、零装箱**；死引用下次分发后自动清理（**该类型不再被发布时不清理**）。
 
-完整语义（重入缓冲、死绑定清理时机、缓冲区复用、`executionMsLimit` 耗时告警）见 [references/dispatch-semantics.md](references/dispatch-semantics.md)。
+完整语义见 [references/dispatch-semantics.md](references/dispatch-semantics.md)。
 
 ## 取消传播与监听调试
 
-- **取消传播**：订阅者调 `e.Cancel(this)` 中止本次分发——`First`/`Last` 两档始终收到（前置校验/收尾清理），`High`/`Medium` 档取消之后的订阅者跳过；`e.NonCancellable()` 让事件免疫取消。每趟分发自动复位取消状态，缓存复用的 SO 参数实例不会串味。用于输入吞噬、伤害减免链、互斥 UI 抢先响应。
-- **公开诊断 API**：`AesirEventDiagnostics`（运行时零 Odin 依赖）提供订阅树查询（`GetSubscriptions` / `GetSubscribers` / `GetSubscriberCount` / `HasSubscribers`）与链路快照（`TraceProduced` 推送 + `GetRecentTraces` 环形缓冲 + `Enabled` / `TraceCapacity` / `ClearTraces`）。**监控数据全部公开**，据此自建监视面板即可。采集默认编辑器/Development Build 开启、正式包关闭，关闭时热路径零分配。
+- **取消传播**：订阅者调 `e.Cancel(this)` 中止本次分发——`First`/`Last` 始终收到，`High`/`Medium` 取消之后的跳过；`e.NonCancellable()` 免疫取消。每趟自动复位取消状态，SO 参数实例复用不串味。
+- **异常策略（fail-fast）**：首个业务异常原样上抛并终止当趟分发（含 `Last`），必须收尾用业务 `finally`；诊断监听 `TraceProduced` 异常仍隔离。
+- **公开诊断 API**：`AesirEventDiagnostics`（运行时零 Odin 依赖）提供订阅树查询（`GetSubscriptions` / `GetSubscribers` / `GetSubscriberCount` / `HasSubscribers`）与链路快照（`TraceProduced` 推送 + `GetRecentTraces` 环形缓冲 + `Enabled` / `TraceCapacity` / `ClearTraces`）。**监控数据全部公开**，据此自建监视面板即可。采集默认编辑器/Development Build 开启、正式包关闭(运行期可切换)，关闭时热路径零分配;调容保留最新在前、清空释放引用。
 - **没有内置监视窗口**：Event Monitor / Log / Tester 三个面板已从框架移除（避免固化未定型的交互面）；诊断 API 是它们的数据底座，需要可视化时基于公开 API 自行实现，不作为框架内置功能。
 
 ## SO 资产化（策划/美术零代码配置）

@@ -21,5 +21,10 @@ namespace Runestone.AesirArchitecture
         /// 批量添加，逐项触发 Add 通知。
         /// </summary>
         void AddRange(IEnumerable<T> items);
+
+        /// <summary>
+        /// 断开全部变更监听（清的是监听者，不是集合元素）。仅通知源所有者可调用，对象池归还前统一摘除监听。
+        /// </summary>
+        void ClearListeners();
     }
 }

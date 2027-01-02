@@ -19,5 +19,10 @@ namespace Runestone.AesirArchitecture
         new int Count { get; }
 
         new bool Contains(T item);
+
+        /// <summary>
+        /// 断开全部变更监听（清的是监听者，不是集合元素）。仅通知源所有者可调用，对象池归还前统一摘除监听。
+        /// </summary>
+        void ClearListeners();
     }
 }

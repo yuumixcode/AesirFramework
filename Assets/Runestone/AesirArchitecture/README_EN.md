@@ -4,7 +4,7 @@
 > as first-class citizens.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE.md)
-[![Version](https://img.shields.io/badge/version-0.39.2-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.40.0-blue.svg)](./CHANGELOG.md)
 [![Unity](https://img.shields.io/badge/Unity-2022.3%2B-black.svg)](https://unity.com/)
 [![Install via Git URL](https://img.shields.io/badge/UPM-Git%20URL-blueviolet.svg)](#installation)
 [![中文](https://img.shields.io/badge/README-中文-red.svg)](./README.md)
@@ -59,7 +59,8 @@ for the full rationale and re-evaluation triggers.
   use the upstream library.
   See [Observable Collections](#observable-collections-a-lean-built-in-subset-of-observablecollections)
 - **Runtime error logging** — `GetModel<T>()` / `GetService<T>()` throws exceptions with caller-type and
-  target-type info when unregistered, replacing pre-flight validation; supports runtime model replacement
+  target-type info (plus near-miss hints) when unregistered, replacing pre-flight validation; registration
+  happens only in `Configure()`, no runtime replacement
 - **`AbstractSubmodule` unified submodule lifecycle** — Shared lifecycle logic for Model and Service is
   extracted into `AbstractSubmodule` base class, eliminating code duplication
 - **`GenericLocator<T>` generic locator** — Type-keyed registration/query locator replacing the legacy
@@ -125,7 +126,7 @@ installed this way live under `Assets/Runestone/` and can be checked and updated
 > `Check for Updates` menu is hidden entirely. Package Manager shows no update prompt for Git URL packages: to
 > upgrade, remove the old package and re-add it with the same URL (the `latest` branch name is permanently
 > fixed, so no per-release edits are needed; to pin an older release, use a Release tag such as
-> `?path=Assets/Runestone/AesirArchitecture#v0.39.2`).
+> `?path=Assets/Runestone/AesirArchitecture#v0.40.0`).
 >
 > **The Runestone folder can be freely moved anywhere inside the project**: the `AesirPathLookup.asset` anchor
 > asset at each package root shows the way (same mechanism as Odin Inspector's counterpart — the .meta GUID
@@ -688,7 +689,7 @@ cn.runestone.aesir.architecture/
 | Listener callbacks must not throw                                                            | Exceptions propagate and interrupt subsequent callbacks of the same event (native C# event semantics); Unity logs the error                                                                                                                                                                                                       |
 | Never access `Instance` inside `Configure()` or module initialization                        | A second context instance is created recursively (the singleton is not published yet)                                                                                                                                                                                                                                             |
 | `Register` and `Get` must use the same type argument                                         | Exact-key matching: querying an interface-keyed registration by implementation type returns null / throws not-registered (with near-miss hint)                                                                                                                                                                                    |
-| Runtime Model/Service replacement is for testing/debugging only                              | The old instance is disposed, its subscriptions are not migrated; subscribed views must re-subscribe                                                                                                                                                                                                                              |
+| Registration happens only in `Configure()`; no external assembly or runtime replacement     | `RegisterModel` / `RegisterService` are protected; change runtime state via Model's observable values; isolate tests with `Dispose()` then re-access `Instance`                                                                                                                                                                        |
 | Call `AesirPlayerLoop.EnsureInjected()` once after a third-party SDK rewrites the PlayerLoop | BeforeUpdate / AfterUpdate hooks silently stop firing (`Register` self-heals on callback registration)                                                                                                                                                                                                                            |
 | **Write-discipline tiers**                                                                   | Quick tier: direct writes to the writable ObservableValue are legal; Standard tier: Model narrowed to read-only interface + write methods (Controller calls write methods directly); Strict tier: writes must go through Command + interface registration; Services may write directly. Recommended: start from the Standard tier |
 

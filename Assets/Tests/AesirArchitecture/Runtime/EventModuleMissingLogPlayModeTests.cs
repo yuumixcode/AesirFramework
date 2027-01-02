@@ -134,6 +134,38 @@ namespace Runestone.AesirArchitecture.Tests
             yield break;
         }
 
+        /// <summary>
+        /// 两个无句柄退订入口走非创建查询：模块与架构宿主皆不存在时调用，不产生新物体、组件或缺席日志。
+        /// </summary>
+        [UnityTest]
+        public IEnumerator RemoveListener_WithoutModuleOrHost_CreatesNothing()
+        {
+            foreach (var host in Object.FindObjectsOfType<AesirArchitecture>(true))
+            {
+                Object.Destroy(host.gameObject);
+            }
+
+            yield return null;
+            ResetStatics.Invoke(null, null);
+
+            var subscriber = new object();
+            Assert.IsFalse(EventModule.TryGetExisting(out _), "退订前不存在事件模块");
+            Assert.IsNull(Object.FindAnyObjectByType<AesirArchitecture>(FindObjectsInactive.Include),
+                "退订前不存在架构宿主");
+
+            Assert.DoesNotThrow(() =>
+            {
+                EventModule.RemoveListener<PlayModeEventArgs>(subscriber);
+                EventModule.RemoveListener(subscriber);
+            });
+            yield return null;
+
+            Assert.IsFalse(EventModule.TryGetExisting(out _), "退订后仍不存在事件模块");
+            Assert.IsNull(Object.FindAnyObjectByType<AesirArchitecture>(FindObjectsInactive.Include),
+                "退订后不应新建架构宿主");
+            LogAssert.NoUnexpectedReceived();
+        }
+
         static IEnumerator UnloadIfLoaded()
         {
             for (var i = 0; i < SceneManager.sceneCount; i++)

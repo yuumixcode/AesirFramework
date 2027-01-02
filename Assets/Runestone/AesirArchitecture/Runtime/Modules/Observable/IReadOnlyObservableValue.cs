@@ -16,19 +16,10 @@ namespace Runestone.AesirArchitecture
         /// <summary>
         /// 添加监听并立即用当前值回调一次，供 View 初始化时同步显示。
         /// </summary>
-        AutoRemoveListenerHandle AddListenerAndInvoke(Action<T> callback);
-
-        /// <summary>
-        /// 强制通知一次当前值（值未变但需要刷新时使用）。
-        /// </summary>
-        void InvokeEvent();
-
-        /// <summary>
-        /// 断开全部监听（清的是监听者，不是值）。
-        /// </summary>
         /// <remarks>
-        /// 实现类型均为 <c>sealed</c>，只持有只读接口的 View / Presenter 无法经继承补出该能力，故由接口暴露。
+        /// 立即回调发生在订阅登记之后，若 <paramref name="callback" /> 抛出异常则异常原样向上传播（fail-fast），
+        /// 但监听已登记——调用方需在外部负责清理，故回调内不应抛异常。
         /// </remarks>
-        void ClearListeners();
+        AutoRemoveListenerHandle AddListenerAndInvoke(Action<T> callback);
     }
 }

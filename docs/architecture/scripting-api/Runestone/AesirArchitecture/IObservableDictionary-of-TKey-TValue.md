@@ -86,6 +86,7 @@ public int Count { get; }
 | :--- | :--- |
 | [`ContainsKey(TKey)`](#method-containskey-tkey) | — |
 | [`TryGetValue(TKey, ref TValue)`](#method-trygetvalue-tkey-ref-tvalue) | — |
+| [`ClearListeners()`](#method-clearlisteners) | 断开全部变更监听（清的是监听者，不是集合元素）。仅通知源所有者可调用，对象池归还前统一摘除监听。 |
 
 </div>
 
@@ -141,6 +142,14 @@ public abstract bool TryGetValue(TKey key, out ref TValue value)
 | `bool` | — |
 
 </div>
+
+### ClearListeners() {#method-clearlisteners}
+
+断开全部变更监听（清的是监听者，不是集合元素）。仅通知源所有者可调用，对象池归还前统一摘除监听。
+
+``` csharp
+public abstract void ClearListeners()
+```
 
 ## Additional Notes
 

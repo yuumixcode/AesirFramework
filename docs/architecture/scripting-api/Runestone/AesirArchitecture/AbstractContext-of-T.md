@@ -74,8 +74,8 @@ public static T Instance { get; }
 | [`GetService()`](#method-getservice) | 获取已注册的 Service。 |
 | [`Dispose()`](#method-dispose) | 释放资源：逆序销毁 Service 与 Model，清空容器并解除单例缓存。 |
 | [`Initialize()`](#method-initialize) | 统一初始化：先调用 Configure 注册模块，再按注册顺序先初始化全部 Model、后全部 Service。 |
-| [`RegisterModel(TModel)`](#method-registermodel-tmodel) | 注册 Model 并绑定上下文。上下文已完成统一初始化时，立即初始化该实例。 |
-| [`RegisterService(TService)`](#method-registerservice-tservice) | 注册 Service 并绑定上下文。上下文已完成统一初始化时，立即初始化该实例。 |
+| [`RegisterModel(TModel)`](#method-registermodel-tmodel) | 注册 Model 并绑定上下文。仅供派生类在 Configure 中调用，由 Initialize 按注册顺序统一初始化。 |
+| [`RegisterService(TService)`](#method-registerservice-tservice) | 注册 Service 并绑定上下文。仅供派生类在 Configure 中调用，由 Initialize 按注册顺序统一初始化。 |
 | [`Configure()`](#method-configure) | 配置上下文模块，子类在此注册 Model 和 Service。 |
 | [`OnDispose()`](#method-ondispose) | 子类可选覆写，在释放前执行自定义清理。 这是本类唯一的释放定制点——Dispose 非 virtual，不可覆写。 |
 
@@ -182,14 +182,14 @@ public void Initialize()
 
 ### RegisterModel(TModel) {#method-registermodel-tmodel}
 
-注册 Model 并绑定上下文。上下文已完成统一初始化时，立即初始化该实例。
+注册 Model 并绑定上下文。仅供派生类在 Configure 中调用，由 Initialize 按注册顺序统一初始化。
 
 **备注**
 
-同一类型重复注册视为动态替换：旧实例先 Dispose 再被覆盖，并输出一条 Warning（首次注册不输出）。 替换属测试 / 调试用途，旧实例上的订阅不会迁移——已订阅的 View 需自行重新订阅。
+注册权限收窄为 protected：初始化完成后不支持外部装配或动态替换，避免缓存的 Model 与既有订阅指向旧实例。 同一类型重复注册仍视为替换：旧实例先 Dispose 再被覆盖并输出一条 Warning（首次注册不输出），但不做即时初始化——所有注册均应前移到 Configure。
 
 ``` csharp
-public void RegisterModel<TModel>(TModel model)
+protected void RegisterModel<TModel>(TModel model)
 ```
 
 **参数**
@@ -204,14 +204,14 @@ public void RegisterModel<TModel>(TModel model)
 
 ### RegisterService(TService) {#method-registerservice-tservice}
 
-注册 Service 并绑定上下文。上下文已完成统一初始化时，立即初始化该实例。
+注册 Service 并绑定上下文。仅供派生类在 Configure 中调用，由 Initialize 按注册顺序统一初始化。
 
 **备注**
 
-同一类型重复注册视为动态替换：旧实例先 Dispose 再被覆盖，并输出一条 Warning（首次注册不输出）。 替换属测试 / 调试用途，旧实例上的订阅不会迁移——已订阅方需自行重新订阅。
+语义与 RegisterModel{TModel} 对称：仅 Configure 阶段装配，不支持运行时替换与即时初始化。
 
 ``` csharp
-public void RegisterService<TService>(TService service)
+protected void RegisterService<TService>(TService service)
 ```
 
 **参数**

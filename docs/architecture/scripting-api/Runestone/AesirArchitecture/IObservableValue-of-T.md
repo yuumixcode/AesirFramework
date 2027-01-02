@@ -56,6 +56,8 @@ public T Value { get; set; }
 | 名称 | 描述 |
 | :--- | :--- |
 | [`SetValueSilently(T)`](#method-setvaluesilently-t) | 静默设置值，不触发通知。用于反序列化或批量更新后统一触发。 |
+| [`InvokeEvent()`](#method-invokeevent) | 强制通知一次当前值（值未变但需要刷新时使用）。仅通知源所有者可调用。 |
+| [`ClearListeners()`](#method-clearlisteners) | 断开全部监听（清的是监听者，不是值）。仅通知源所有者可调用，对象回收前统一摘除监听。 |
 
 </div>
 
@@ -80,6 +82,22 @@ public abstract void SetValueSilently(T value)
 | `value` | `T` | 要设置的新值。 |
 
 </div>
+
+### InvokeEvent() {#method-invokeevent}
+
+强制通知一次当前值（值未变但需要刷新时使用）。仅通知源所有者可调用。
+
+``` csharp
+public abstract void InvokeEvent()
+```
+
+### ClearListeners() {#method-clearlisteners}
+
+断开全部监听（清的是监听者，不是值）。仅通知源所有者可调用，对象回收前统一摘除监听。
+
+``` csharp
+public abstract void ClearListeners()
+```
 
 ## Additional Notes
 

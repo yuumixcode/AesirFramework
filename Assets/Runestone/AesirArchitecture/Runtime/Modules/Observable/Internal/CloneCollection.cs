@@ -1,7 +1,6 @@
 #nullable enable
 using System;
 using System.Buffers;
-using System.Collections;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 
@@ -19,7 +18,8 @@ namespace Runestone.AesirArchitecture.Internal
         // 长度为实际元素数，非租借容量
         public ReadOnlySpan<T> Span => array.AsSpan(0, length);
 
-        public IEnumerable<T> AsEnumerable() => new EnumerableCollection(array!, length);
+        // 以 ArraySegment<T> 表达有效段：只暴露 [0, length) 并按原顺序枚举，省掉自建集合包装类。
+        public IEnumerable<T> AsEnumerable() => new ArraySegment<T>(array!, 0, length);
 
         /// <summary>
         /// 从可枚举源物化克隆。源可提供非枚举计数（<c>TryGetNonEnumeratedCount</c>）时按该计数租借并结算，
@@ -101,44 +101,6 @@ namespace Runestone.AesirArchitecture.Internal
                 ArrayPool<T>.Shared.Return(array, RuntimeHelpers.IsReferenceOrContainsReferences<T>());
                 array = null;
             }
-        }
-
-        // 只读包装：以 ICollection<T> 契约暴露已物化元素，写方法一律不支持（克隆仅作批量操作的输入快照）。
-        class EnumerableCollection : ICollection<T>
-        {
-            readonly T[] array;
-            readonly int count;
-
-            public EnumerableCollection(T[] array, int count)
-            {
-                this.array = array;
-                this.count = count;
-            }
-
-            public int Count => count;
-
-            public bool IsReadOnly => true;
-
-            public void Add(T item) => throw new NotSupportedException();
-
-            public void Clear() => throw new NotSupportedException();
-
-            // 按值扫描已物化区间：实现契约而非抛异常，调用方按 ICollection<T> 约定使用 Contains 不应触雷
-            public bool Contains(T item) => Array.IndexOf(array, item, 0, count) >= 0;
-
-            public void CopyTo(T[] dest, int destIndex) => Array.Copy(array, 0, dest, destIndex, count);
-
-            public IEnumerator<T> GetEnumerator()
-            {
-                for (var i = 0; i < count; i++)
-                {
-                    yield return array[i];
-                }
-            }
-
-            public bool Remove(T item) => throw new NotSupportedException();
-
-            IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
         }
     }
 }

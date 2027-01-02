@@ -12,7 +12,7 @@ Aesir Architecture 为独立游戏内置的三种高频集合 —— `Observable
 | [ObservableDictionary\<TKey, TValue\>](scripting-api/Runestone/AesirArchitecture/ObservableDictionary-of-TKey-TValue.md) | 配置表、属性表、名称索引 | 索引器分流(新键 Add / 已有键 Replace 含旧值) |
 | [ObservableHashSet\<T\>](scripting-api/Runestone/AesirArchitecture/ObservableHashSet-of-T.md) | 在线玩家、去重标记 | Add / Remove / Contains 与批量增删(0.23.0 起不再继承 `ISet<T>`,不含集合代数——需要时用内部 `HashSet<T>` 或上游) |
 
-三者统一经 `AddListener` / `RemoveListener` 订阅变更,并各自提供 `ClearListeners()` 一次清空全部监听(已声明进 `IObservableCollection<T>` / `IReadOnlyObservableValue<T>` 接口面,只持有只读接口的 View / Presenter 同样可调)。
+三者统一经 `AddListener` / `RemoveListener` 订阅变更;只读接口不提供 `ClearListeners()`,全量清理只由持有可写接口(`IObservableList<T>` 等)或具体集合的通知源所有者执行,详见下方「句柄生命周期」。
 
 ## 单轨变更通知
 
@@ -37,10 +37,11 @@ var handle = list.AddListener(e =>
 语义要点:
 
 - **无变更的写操作不通知** —— 索引器赋相同值、Remove 不存在的元素、Clear 空集合、HashSet 添加重复元素,一律静默
-- **批量操作逐项通知** —— `AddRange` / `InsertRange` / `RemoveRange`,每个实际变更的元素触发一次事件(零中间集合);需要整批合并处理时在回调内自行缓冲
+- **批量操作逐项通知** —— `AddRange` / `InsertRange` / `RemoveRange`,每个实际变更的元素触发一次事件(零中间集合);需要整批合并处理时在回调内自行缓冲。`AddRange` / `InsertRange` 升序通知,`RemoveRange` 整批删除后按**删除前索引降序**通知(如 `[A,B,C,D,E]` 删 `RemoveRange(1,3)` 发 `D@3 → C@2 → B@1`),镜像按 `OldStartingIndex` 逐条删除不错位;依赖升序的偏移修正需移除
 - **写操作完成后才通知** —— 回调中读取集合已是变更后的状态;监听回调不应抛异常(fail-fast 与原生事件一致)
 - **Sort / Reverse / Clear 走 Reset** —— 无附加字段,监听方按「重建视图」处理;少于 2 个元素的排序 / 反转视为无变化,不通知
 - **无索引概念的集合索引固定 -1** —— 字典与 HashSet 的载荷索引恒为 -1;列表的 Remove / Replace 携带变更前索引
+- **HashSet 的 Remove 通知携带实际被删除的元素** —— 按自定义比较器用等值查询对象移除时,`OldItem` 是集合原存储的元素而非查询参数(批量 RemoveRange 同规则);字典不做原始键线性扫描
 
 只读接口(`IReadOnlyObservableList<T>` 等)为**不变型**(无 `out`):结构体事件参数与协变冲突(CS1961),这是有意设计。
 
@@ -61,6 +62,8 @@ list.AddListener(OnChanged).RemoveListenerWhenGameObjectOnDisable(this);
 ```
 
 `RemoveListenerExtensions` 家族与 [MiniEvent](observable.md) 共用同一套句柄体系 —— 一次学习,全框架适用。
+
+只读接口不提供 `ClearListeners()`(含共享的 `IObservableCollection<T>`):全量清理只由持有可写接口或具体集合的**通知源所有者**执行(如对象池归还前),多个表现对象共享同一源时各自释放自己的句柄即可;`ObservableValue<T>` 同构,`InvokeEvent()` / `ClearListeners()` 仅在可写接口 `IObservableValue<T>` 上。手动释放与交给触发器二选一,不复制句柄分别管理。
 
 ## 设计边界
 

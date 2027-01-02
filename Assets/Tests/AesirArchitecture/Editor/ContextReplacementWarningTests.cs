@@ -74,7 +74,7 @@ namespace Runestone.AesirArchitecture.Tests.Editor
         }
 
         /// <summary>
-        /// 验证替换已注册的 Model 时输出警告，且替换行为不变（旧实例 Dispose、新实例初始化）。
+        /// 验证派生类内部替换已注册的 Model 时输出警告，且替换行为不变（旧实例 Dispose、新实例登记）。
         /// </summary>
         [Test]
         public void RegisterModel_ReplaceExisting_LogsWarningAndKeepsBehavior()
@@ -82,15 +82,15 @@ namespace Runestone.AesirArchitecture.Tests.Editor
             var context = ReplaceableContext.Instance;
 
             LogAssert.Expect(LogType.Warning, new Regex("动态替换 Model"));
-            context.RegisterModel(new CountingModel());
+            context.ReplaceModel(new CountingModel());
 
             Assert.AreEqual(1, CountingModel.DisposeCount, "旧 Model 实例应被 Dispose");
             Assert.NotNull(context.GetModel<CountingModel>(), "替换后应能正常获取新实例");
-            AesirArchitectureDebug.LogTestInfo("RegisterModel(动态替换): 输出警告，旧实例 Dispose，新实例正常注册");
+            AesirArchitectureDebug.LogTestInfo("RegisterModel(替换): 输出警告，旧实例 Dispose，新实例正常注册");
         }
 
         /// <summary>
-        /// 验证替换已注册的 Service 时输出警告，且替换行为不变（旧实例 Dispose、新实例初始化）。
+        /// 验证派生类内部替换已注册的 Service 时输出警告，且替换行为不变（旧实例 Dispose、新实例登记）。
         /// </summary>
         [Test]
         public void RegisterService_ReplaceExisting_LogsWarningAndKeepsBehavior()
@@ -98,11 +98,11 @@ namespace Runestone.AesirArchitecture.Tests.Editor
             var context = ReplaceableContext.Instance;
 
             LogAssert.Expect(LogType.Warning, new Regex("动态替换 Service"));
-            context.RegisterService(new CountingService());
+            context.ReplaceService(new CountingService());
 
             Assert.AreEqual(1, CountingService.DisposeCount, "旧 Service 实例应被 Dispose");
             Assert.NotNull(context.GetService<CountingService>(), "替换后应能正常获取新实例");
-            AesirArchitectureDebug.LogTestInfo("RegisterService(动态替换): 输出警告，旧实例 Dispose，新实例正常注册");
+            AesirArchitectureDebug.LogTestInfo("RegisterService(替换): 输出警告，旧实例 Dispose，新实例正常注册");
         }
 
         /// <summary>
@@ -136,6 +136,11 @@ namespace Runestone.AesirArchitecture.Tests.Editor
                 RegisterModel(new CountingModel());
                 RegisterService(new CountingService());
             }
+
+            // 注册权限收窄为 protected 后，测试经派生类内部入口触发替换路径
+            internal void ReplaceModel(CountingModel model) => RegisterModel(model);
+
+            internal void ReplaceService(CountingService service) => RegisterService(service);
         }
     }
 }

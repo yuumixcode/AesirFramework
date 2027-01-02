@@ -31,12 +31,14 @@ namespace Runestone.AesirArchitecture
 
     public interface ICustomOnApplicationFocus
     {
-        void OnCustomApplicationFocus();
+        /// <param name="focused">Unity 传入的获焦状态原值，不推断、不合并重复值。</param>
+        void OnCustomApplicationFocus(bool focused);
     }
 
     public interface ICustomOnApplicationPause
     {
-        void OnCustomApplicationPause();
+        /// <param name="paused">Unity 传入的暂停状态原值，不推断、不合并重复值。</param>
+        void OnCustomApplicationPause(bool paused);
     }
 
     public interface ICustomOnApplicationQuit

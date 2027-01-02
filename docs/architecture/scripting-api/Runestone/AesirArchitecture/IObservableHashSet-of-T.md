@@ -59,6 +59,7 @@ public int Count { get; }
 | 名称 | 描述 |
 | :--- | :--- |
 | [`Contains(T)`](#method-contains-t) | — |
+| [`ClearListeners()`](#method-clearlisteners) | 断开全部变更监听（清的是监听者，不是集合元素）。仅通知源所有者可调用，对象池归还前统一摘除监听。 |
 
 </div>
 
@@ -87,6 +88,14 @@ public abstract bool Contains(T item)
 | `bool` | — |
 
 </div>
+
+### ClearListeners() {#method-clearlisteners}
+
+断开全部变更监听（清的是监听者，不是集合元素）。仅通知源所有者可调用，对象池归还前统一摘除监听。
+
+``` csharp
+public abstract void ClearListeners()
+```
 
 ## Additional Notes
 

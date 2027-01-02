@@ -14,13 +14,11 @@ namespace Runestone.AesirArchitecture
     {
         protected BindingInfo(object subscriber,
             SubscriberPriority priority,
-            Type eventType,
-            string memberName)
+            Type eventType)
         {
             Subscriber = subscriber;
             Priority = priority;
             EventType = eventType;
-            MemberName = memberName;
         }
 
         /// <summary>订阅者对象。供死引用清理与按对象退订使用。</summary>
@@ -32,8 +30,8 @@ namespace Runestone.AesirArchitecture
         /// <summary>本绑定监听的事件参数类型，同时是注册表键。</summary>
         public Type EventType { get; }
 
-        /// <summary>委托方法名，供监视面板展示（Lambda 通常显示为编译器生成的名字）。</summary>
-        public string MemberName { get; }
+        /// <summary>委托方法名，供监视面板展示（Lambda 通常显示为编译器生成的名字）。按需读取，避免订阅热路径付出反射代价。</summary>
+        public abstract string MemberName { get; }
 
         /// <summary>
         /// 调用订阅委托。参数类型由注册表键保证（分发按运行期事件类型精确匹配），子类直接强转。
@@ -57,8 +55,10 @@ namespace Runestone.AesirArchitecture
         public ScriptBindingInfo(Action<TEventArgs> callback,
             SubscriberPriority priority,
             object subscriber,
-            Type eventType) : base(subscriber, priority, eventType, callback.Method.Name) =>
+            Type eventType) : base(subscriber, priority, eventType) =>
             _callback = callback;
+
+        public override string MemberName => _callback.Method.Name;
 
         public override void Invoke(AesirEventArgs args) => _callback((TEventArgs)args);
     }

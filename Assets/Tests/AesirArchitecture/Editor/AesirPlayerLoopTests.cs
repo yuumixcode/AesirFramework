@@ -267,6 +267,87 @@ namespace Runestone.AesirArchitecture.Tests.Editor
         }
 
         /// <summary>
+        /// 验证同一回调跨 order 注册时，句柄只移除它代表的那一次注册，不改变剩余回调的执行顺序。
+        /// <para>预期：释放 -100 档句柄后执行 Marker、Tick；再释放 100 档句柄后只执行 Marker。</para>
+        /// </summary>
+        /// <remarks>
+        /// 句柄按注册编号精确移除；旧实现按委托倒查会误删最后一个同委托项（100 档），
+        /// 使剩余顺序变成 Tick、Marker。手动 <see cref="AesirPlayerLoop.Unregister" /> 仍按委托倒查。
+        /// </remarks>
+        [Test]
+        public void Register_SameCallbackAcrossOrders_HandleDisposeRemovesOnlyItsOwnRegistration()
+        {
+            var log = new List<string>();
+            Action tick = () => log.Add("Tick");
+
+            var early = AesirPlayerLoop.Register(AesirLifecyclePhase.BeforeUpdate, tick, -100);
+            AesirPlayerLoop.Register(AesirLifecyclePhase.BeforeUpdate, () => log.Add("Marker"), 0);
+            var late = AesirPlayerLoop.Register(AesirLifecyclePhase.BeforeUpdate, tick, 100);
+
+            AesirPlayerLoop.OnBeforeUpdate();
+            CollectionAssert.AreEqual(new[] { "Tick", "Marker", "Tick" }, log, "首轮按 order 升序执行");
+
+            log.Clear();
+            early.Dispose();
+            AesirPlayerLoop.OnBeforeUpdate();
+            CollectionAssert.AreEqual(new[] { "Marker", "Tick" }, log, "释放 -100 档句柄后仅移除该档 Tick");
+
+            log.Clear();
+            late.Dispose();
+            AesirPlayerLoop.OnBeforeUpdate();
+            CollectionAssert.AreEqual(new[] { "Marker" }, log, "释放剩余 Tick 句柄后只执行 Marker");
+        }
+
+        /// <summary>
+        /// 验证手动按委托注销仍倒查移除最后一个同委托注册，与句柄按编号移除的语义区分。
+        /// <para>预期：注销后保留 -100 档 Tick 与 Marker，执行顺序为 Tick、Marker。</para>
+        /// </summary>
+        [Test]
+        public void Unregister_SameCallbackAcrossOrders_RemovesLastRegistrationByDelegate()
+        {
+            var log = new List<string>();
+            Action tick = () => log.Add("Tick");
+
+            AesirPlayerLoop.Register(AesirLifecyclePhase.BeforeUpdate, tick, -100);
+            AesirPlayerLoop.Register(AesirLifecyclePhase.BeforeUpdate, () => log.Add("Marker"), 0);
+            AesirPlayerLoop.Register(AesirLifecyclePhase.BeforeUpdate, tick, 100);
+
+            AesirPlayerLoop.Unregister(AesirLifecyclePhase.BeforeUpdate, tick);
+
+            AesirPlayerLoop.OnBeforeUpdate();
+            CollectionAssert.AreEqual(new[] { "Tick", "Marker" }, log, "手动注销按委托倒查删最后一个同委托项");
+        }
+
+        /// <summary>
+        /// 验证遍历期间先注册再立即释放同委托句柄时，本趟按原顺序执行、下一趟只保留原监听且顺序不变。
+        /// </summary>
+        /// <remarks>
+        /// 注册与句柄注销都在遍历期入 <c>PendingCommands</c>，按提交顺序应用后相互抵消，本趟快照不受影响。
+        /// </remarks>
+        [Test]
+        public void Register_DuringInvocation_AddThenDisposeSameCallback_KeepsOriginalOrder()
+        {
+            var log = new List<string>();
+            Action duplicate = () => log.Add("Dup");
+
+            AesirPlayerLoop.Register(AesirLifecyclePhase.BeforeUpdate, () =>
+            {
+                log.Add("First");
+                var transient = AesirPlayerLoop.Register(AesirLifecyclePhase.BeforeUpdate, duplicate, 0);
+                transient.Dispose();
+            }, 0);
+            AesirPlayerLoop.Register(AesirLifecyclePhase.BeforeUpdate, duplicate, 0);
+            AesirPlayerLoop.Register(AesirLifecyclePhase.BeforeUpdate, () => log.Add("Last"), 0);
+
+            AesirPlayerLoop.OnBeforeUpdate();
+            CollectionAssert.AreEqual(new[] { "First", "Dup", "Last" }, log, "本趟按原顺序执行");
+
+            log.Clear();
+            AesirPlayerLoop.OnBeforeUpdate();
+            CollectionAssert.AreEqual(new[] { "First", "Dup", "Last" }, log, "下一趟只保留原监听且相对顺序不变");
+        }
+
+        /// <summary>
         /// 验证 <see cref="AesirPlayerLoop.EnsureInjected" /> 在注入点被第三方覆盖后能重新补插缺失的子系统。
         /// <para>预期：注入成功后被模拟覆盖抹掉，调用 <c>EnsureInjected</c> 后两个子系统恢复存在。</para>
         /// </summary>

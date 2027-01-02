@@ -12,76 +12,76 @@ namespace Runestone.AesirArchitecture
     ///     本类以"总时长"为终点（如 10 秒内每 1 秒触发一次）。两者都遵循"每结算最多一次回调、卡顿不补发"。
     ///     </para>
     ///     <para>
-    ///     首个事件在第 <c>interval</c> 秒触发，而非创建当帧；若 <c>interval</c> 不能整除总时长，
-    ///     最后一个完整间隔之后的余量不再触发事件，到点直接结束。
+    ///     首个事件在第 <c>interval</c> 秒触发，而非创建当帧；恰好落在终点的完整间隔同样有效，
+    ///     不足一个间隔的尾段不再触发事件，到点直接结束。
+    ///     </para>
+    ///     <para>
+    ///     触发与剩余次数共用同一条时间轴：以双精度累计有效时间，按间隔序号定位最近已过的计划点；
+    ///     一帧跨过多个计划点时只通知一次并直接跳到最新点，不补发过期点。
     ///     </para>
     /// </remarks>
     public sealed class IntervalTimer : AesirTimer
     {
-        /// <summary>
-        /// 判定"总时长耗尽"的容差。逐帧累减会留下极小正残差（如 0.2 - 0.2 的浮点误差），
-        /// 不按耗尽处理会让区间计时器在到点后永远驻留在注册表。
-        /// </summary>
-        const float EndEpsilon = 0.0001f;
+        /// <summary>判定总时长耗尽的容差，抵消逐帧累加的单精度误差。</summary>
+        const double EndEpsilon = 1e-4d;
+
+        /// <summary>商接近整数时视作整数的相对容差（float 输入精度范围内）。</summary>
+        const double PlanPointEpsilon = 1e-5d;
 
         readonly float _interval;
-        float _nextIntervalAt;
+        readonly int _totalPoints;
+        double _elapsed;
+        int _passedPoints;
 
         internal IntervalTimer(float totalSeconds, float intervalSeconds, Action onInterval, bool unscaled) :
             base(totalSeconds, -1, onInterval, unscaled)
         {
             _interval = Mathf.Max(0f, intervalSeconds);
-            _nextIntervalAt = _interval > 0f ? totalSeconds - _interval : -1f;
+            _totalPoints = PlanPoints(DurationValue, _interval);
         }
 
-        /// <summary>还会触发几次间隔事件（0 表示间隔非法或已结束，未结束时为正数）。</summary>
+        /// <summary>还会触发几次间隔事件：尚未过去的计划触发点数（已结束或间隔非法时为 0）。</summary>
         public override int RemainingExecutions
         {
             get
             {
-                if (IsFinished || IsCancelled || _nextIntervalAt < 0f || _interval <= 0f)
+                if (IsFinished || IsCancelled || _interval <= 0f)
                 {
                     return 0;
                 }
 
-                return Mathf.FloorToInt(_nextIntervalAt / _interval) + 1;
+                return Mathf.Max(0, _totalPoints - _passedPoints);
             }
         }
 
         /// <inheritdoc />
         protected override bool Advance(float deltaTime, float unscaledDeltaTime)
         {
-            RemainingValue -= SelectDelta(deltaTime, unscaledDeltaTime);
+            _elapsed += SelectDelta(deltaTime, unscaledDeltaTime);
+            RemainingValue = Mathf.Max(0f, DurationValue - (float)_elapsed);
 
-            var exhausted = RemainingValue <= EndEpsilon;
+            var passed = Math.Min(PlanPoints(_elapsed, _interval), _totalPoints);
+            var due = passed > _passedPoints;
 
-            if (exhausted)
+            if (due)
             {
-                RemainingValue = 0f;
+                // 序号跨越多点时只通知一次，直接移至最新已过计划点
+                _passedPoints = passed;
             }
-
-            var intervalDue = _nextIntervalAt >= 0f && RemainingValue <= _nextIntervalAt;
-
-            // 总时长耗尽且这一帧没有间隔事件：直接结束，无回调（引擎见 _finished 即出队）
-            if (exhausted && !intervalDue)
+            else if (_elapsed + EndEpsilon >= DurationValue)
             {
+                // 总时长耗尽且本次无新计划点：直接结束，无回调（引擎见 IsFinished 即出队）
                 Finish();
             }
 
-            if (intervalDue)
-            {
-                _nextIntervalAt -= _interval;
-                return true;
-            }
-
-            return false;
+            return due;
         }
 
         /// <inheritdoc />
-        /// <remarks>总时长耗尽则结束（最后一次间隔回调恰与到点同帧时在此收尾），否则继续驻留。</remarks>
+        /// <remarks>最后一次间隔回调恰与到点同帧时在此收尾，否则继续驻留。</remarks>
         protected override bool Rearm()
         {
-            if (RemainingValue <= 0f)
+            if (_elapsed + EndEpsilon >= DurationValue)
             {
                 Finish();
                 return false;
@@ -91,11 +91,31 @@ namespace Runestone.AesirArchitecture
         }
 
         /// <inheritdoc />
-        /// <remarks>重开同时复位下一个间隔触发点。</remarks>
+        /// <remarks>重开复位累计时间轴与已过计划点。</remarks>
         public override void Restart()
         {
             base.Restart();
-            _nextIntervalAt = _interval > 0f ? DurationValue - _interval : -1f;
+            _elapsed = 0d;
+            _passedPoints = 0;
+        }
+
+        /// <summary>
+        /// 计算 <paramref name="seconds" /> 内落入的完整计划点数：商接近整数时取整，其余向下取整。
+        /// 仅换 double 不足以消除误差（<c>0.1f</c> 本身已带偏差），故对 float 输入精度范围内的近整数商取整；
+        /// 触发判定与剩余次数共用此单点规则，避免多处各自追加容差产生分歧。
+        /// </summary>
+        static int PlanPoints(double seconds, double interval)
+        {
+            if (interval <= 0d || seconds <= 0d)
+            {
+                return 0;
+            }
+
+            var quotient = seconds / interval;
+            var nearest = Math.Round(quotient, MidpointRounding.AwayFromZero);
+            return Math.Abs(quotient - nearest) <= PlanPointEpsilon * Math.Max(1d, nearest)
+                ? (int)nearest
+                : (int)Math.Floor(quotient);
         }
     }
 }

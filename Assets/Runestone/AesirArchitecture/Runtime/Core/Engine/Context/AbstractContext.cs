@@ -21,6 +21,14 @@ namespace Runestone.AesirArchitecture
     ///     之所以经助手注册而非类内声明 <c>[RuntimeInitializeOnLoadMethod]</c>：泛型类中的该方法特性
     ///     会被 Unity 静默跳过（不执行也不报错），只能由非泛型的中心位置代为触发。
     ///     </para>
+    ///     <para>
+    ///     <b>调用约定（低频误用只作文档禁止，不加防御代码）</b>：每个 Context 单例的模块由其 <see cref="Configure" />
+    ///     单一所有者装配；禁止在 <see cref="Configure" /> 与各模块初始化中访问 <see cref="Instance" />（会重入，见
+    ///     <see cref="Instance" />）、禁止初始化期补注册（见 <see cref="Initialize" />）、禁止跨容器复用同一模块实例、
+    ///     禁止复活已 <see cref="Dispose" /> 的模块或绕过能力接口直取未注册模块。要切换运行时状态，改由业务模块写
+    ///     Model 的可观察值而非替换容器条目；测试隔离请 Dispose 后重新访问 <see cref="Instance" /> 重建全新上下文。
+    ///     释放时不重建上下文，实例释放后再次访问 <see cref="Instance" /> 才新建。
+    ///     </para>
     /// </remarks>
     [Serializable]
     public abstract class AbstractContext<T> : IContext where T : AbstractContext<T>, new()
@@ -96,13 +104,14 @@ namespace Runestone.AesirArchitecture
         public bool Initialized { get; private set; }
 
         /// <summary>
-        /// 注册 Model 并绑定上下文。上下文已完成统一初始化时，立即初始化该实例。
+        /// 注册 Model 并绑定上下文。仅供派生类在 <see cref="Configure" /> 中调用，由 <see cref="Initialize" /> 按注册顺序统一初始化。
         /// </summary>
         /// <remarks>
-        /// 同一类型重复注册视为动态替换：旧实例先 <see cref="Dispose" /> 再被覆盖，并输出一条 Warning（首次注册不输出）。
-        /// 替换属测试 / 调试用途，旧实例上的订阅不会迁移——已订阅的 View 需自行重新订阅。
+        /// 注册权限收窄为 protected：初始化完成后不支持外部装配或动态替换，避免缓存的 Model 与既有订阅指向旧实例。
+        /// 同一类型重复注册仍视为替换：旧实例先 <see cref="Dispose" /> 再被覆盖并输出一条 Warning（首次注册不输出），
+        /// 但不做即时初始化——所有注册均应前移到 <see cref="Configure" />。
         /// </remarks>
-        public void RegisterModel<TModel>(TModel model) where TModel : class, IModel
+        protected void RegisterModel<TModel>(TModel model) where TModel : class, IModel
         {
             // 与 GenericLocator{T}.Register 的 null 校验对称：此处先于 SetContext 拦下，
             // 否则 null 会先在 SetContext 上炸成裸 NullReferenceException，定位不到真实原因。
@@ -119,25 +128,15 @@ namespace Runestone.AesirArchitecture
 
             model.SetContext(this);
             _modelLocator.Register(model);
-
-            // 集体初始化尚未开始（Configure 阶段）：只登记，交由 Initialize() 按注册顺序统一初始化。
-            // 集体初始化完成后（运行时注册）：立即初始化，使新模块与既有模块状态一致。
-            if (!Initialized)
-            {
-                return;
-            }
-
-            model.Initialize();
         }
 
         /// <summary>
-        /// 注册 Service 并绑定上下文。上下文已完成统一初始化时，立即初始化该实例。
+        /// 注册 Service 并绑定上下文。仅供派生类在 <see cref="Configure" /> 中调用，由 <see cref="Initialize" /> 按注册顺序统一初始化。
         /// </summary>
         /// <remarks>
-        /// 同一类型重复注册视为动态替换：旧实例先 <see cref="Dispose" /> 再被覆盖，并输出一条 Warning（首次注册不输出）。
-        /// 替换属测试 / 调试用途，旧实例上的订阅不会迁移——已订阅方需自行重新订阅。
+        /// 语义与 <see cref="RegisterModel{TModel}" /> 对称：仅 <see cref="Configure" /> 阶段装配，不支持运行时替换与即时初始化。
         /// </remarks>
-        public void RegisterService<TService>(TService service) where TService : class, IService
+        protected void RegisterService<TService>(TService service) where TService : class, IService
         {
             // 与 RegisterModel / GenericLocator{T}.Register 同款：先于 SetContext 拦下 null。
             if (service == null)
@@ -153,14 +152,6 @@ namespace Runestone.AesirArchitecture
 
             service.SetContext(this);
             _serviceLocator.Register(service);
-
-            // 与 RegisterModel 同款：Configure 阶段只登记、运行时注册立即初始化。
-            if (!Initialized)
-            {
-                return;
-            }
-
-            service.Initialize();
         }
 
         /// <summary>
