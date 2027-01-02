@@ -18,13 +18,14 @@ Aesir 的 AI 编码技能统一放在**整包扩展 RunestoneGameStudio（符文
 | `aesir-core-api`          | `ObservableValue`、可观察集合、`MiniEvent`、`AesirTimer`、`AesirPlayerLoop`                    | RAA  |
 | `aesir-decisions`         | MVC 还是 MVP、为什么没有 MVVM、四种通知机制怎么选                                              | RAA  |
 | `aesir-pitfalls`          | 十条高频陷阱（现象 + 原因 + 修法）                                                             | RAA  |
-| `aesir-project-structure` | PC 独立游戏目录模板、按用途 + Global/Shared/Unique 分层、版本控制边界、docs 文档站（不依赖包） | 扩展 |
+| `aesir-project-structure` | PC 独立游戏目录模板、按用途 + Global/Shared/Unique 分层、版本控制边界、docs 文档站 | 扩展 |
 | `aesir-boot-scene`        | 启动场景 `Bootstrap.unity` + `Bootstrap.cs` + Build Settings index 0                           | RAA  |
 | `aesir-ui`                | `UIModule`／`UIRoot`：Panel 与 Window、蒙版、世界空间血条                                      | RAM  |
 | `aesir-events`            | `EventModule`：Script 订阅 + 句柄退订、优先级、订阅者过滤器、取消传播、诊断 API、SO 事件资产   | RAA  |
 | `aesir-audio`             | `AudioModule`：`PlaySfx` 轮询、`PlayBgm` 淡变、三通道音量                                      | RAM  |
 | `aesir-scene`             | `SceneModule`：Single／Additive、进度归一化、UniTask awaitable                                 | RAM  |
 | `aesir-save`              | `SaveModule`：Save/Load 存档槽、事务写入与备份回退、三轨序列化、四扩展点、版本迁移、自动保存   | RAM  |
+| `odin-inspector`          | Odin Inspector 的特性、抽屉、编辑器窗口和序列化，不依赖 AesirFramework | 通用 |
 
 外加 `skills/aesir-framework/references/` 下的完整小游戏骨架与原生 MonoBehaviour 迁移表。
 
@@ -116,7 +117,8 @@ AI 工具里：
 
 ## 依赖提醒
 
-- 技能只教**怎么写代码**，不负责装包。工程里没有 `cn.runestone.aesir.architecture`（RAA）时，架构技能与四个 RAM 模块技能（`aesir-ui` / `aesir-audio` / `aesir-scene` / `aesir-save`）不可用；事件技能 `aesir-events` 也不可用（它自 0.39.0 起归 RAA）。
+- 扩展不会自动安装框架。没有 Aesir Architecture（RAA）时，只有通用的 `odin-inspector` 技能可用。
+- 只装 RAA 即可使用架构、工程和事件技能 `aesir-events`。UI、音频、场景、存档四个技能还需要 Aesir Modules（RAM）。
 - RAM 依赖 RAA：装了 RAM 却缺 RAA 时，先用菜单 `Tools/Aesir/Modules/Install Dependencies` 补装，再让 AI 写模块代码。
 - 安装包本身见包根 `README.md`。
 
