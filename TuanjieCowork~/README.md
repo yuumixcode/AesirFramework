@@ -5,7 +5,7 @@ Modules），不再随单个包分发。本文件只讲两件事：**怎么下�
 
 ## 扩展里有什么
 
-一个扩展 = 13 个技能 + 2 篇实战模板：
+扩展包含 14 个技能（13 个 `aesir-*` 技能和通用的 `odin-inspector`）及 2 篇实战模板：
 
 | 技能                      | 覆盖                                                                                           |
 |---------------------------|------------------------------------------------------------------------------------------------|
@@ -15,13 +15,14 @@ Modules），不再随单个包分发。本文件只讲两件事：**怎么下�
 | `aesir-core-api`          | `ObservableValue`、可观察集合、`MiniEvent`、`AesirTimer`、`AesirPlayerLoop`                    |
 | `aesir-decisions`         | MVC 还是 MVP、为什么没有 MVVM、四种通知机制怎么选                                              |
 | `aesir-pitfalls`          | 十条高频陷阱（现象 + 原因 + 修法）                                                             |
-| `aesir-project-structure` | PC 独立游戏目录模板、按用途 + Global/Shared/Unique 分层、版本控制边界、docs 文档站（不依赖包） |
+| `aesir-project-structure` | PC 独立游戏目录模板、按用途 + Global/Shared/Unique 分层、版本控制边界、docs 文档站 |
 | `aesir-boot-scene`        | 启动场景 `Bootstrap.unity` + `Bootstrap.cs` + Build Settings index 0                           |
 | `aesir-ui`                | `UIModule`／`UIRoot`：Panel 与 Window、蒙版、世界空间血条                                      |
 | `aesir-events`            | `EventModule`：Script 订阅 + 句柄退订、优先级、订阅者过滤器、取消传播、诊断 API、SO 事件资产   |
 | `aesir-audio`             | `AudioModule`：`PlaySfx` 轮询、`PlayBgm` 淡变、三通道音量                                      |
 | `aesir-scene`             | `SceneModule`：Single／Additive、进度归一化、UniTask awaitable                                 |
 | `aesir-save`              | `SaveModule`：Save/Load 存档槽、事务写入与备份回退、三轨序列化、四扩展点、版本迁移、自动保存   |
+| `odin-inspector`          | Odin Inspector 的特性、抽屉、编辑器窗口和序列化，不依赖 AesirFramework |
 
 外加 `skills/aesir-framework/references/` 下的完整小游戏骨架与原生 MonoBehaviour 迁移表。
 
@@ -113,9 +114,8 @@ AI 工具里：
 
 ## 依赖提醒
 
-- 技能只教**怎么写代码**，不负责装包。工程里没有 `cn.runestone.aesir.architecture` 时，架构技能与五个模块技能全部不可用。
-- 五个模块技能（`aesir-ui` / `aesir-events` / `aesir-audio` / `aesir-scene` / `aesir-save`）都要求工程里有
-  `cn.runestone.aesir.modules`，且它依赖 RAA。
+- 扩展不会自动安装框架。没有 Aesir Architecture（RAA）时，只有通用的 `odin-inspector` 技能可用。
+- 只装 RAA 即可使用架构、工程和事件技能 `aesir-events`。UI、音频、场景、存档四个技能还需要 Aesir Modules（RAM）。
 - 安装包本身见包根 `README.md`；RAM 缺 RAA 时用菜单 `Tools/Aesir/Modules/Install Dependencies` 补装。
 
 ## 维护约定
