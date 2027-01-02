@@ -5,6 +5,15 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.40.1] - 2027-01-02
+
+### Changed
+
+- 精简中英文 README，说明 Architecture 依赖、两个包的安装顺序，以及从 UPM 或同版案例包获取 UI 示例的方法。
+- 修正 UI 手册中的 `Create UIRoot` 菜单路径和预制体加载说明。首个面板示例保留基类 `OnShow` / `OnHide` 的默认行为，避免空覆写导致面板无法显示。
+
+相对 0.40.0 仅更新文档和版本号，面板生命周期与公开 API 不变。
+
 ## [0.40.0] - 2027-01-02
 
 同步版本号，无运行时变更。本包与 Aesir Architecture 0.40.0 同号发版；Aesir Architecture 的破坏性契约收窄与缺陷修复详见其本版本条目。
