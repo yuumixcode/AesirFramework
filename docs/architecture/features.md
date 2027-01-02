@@ -1,22 +1,21 @@
 # Aesir Architecture 特性一览
 
-## ObservableValue\<T\> — 响应式属性
+## ObservableValue\<T\> — 响应式属性 {#observable-value}
 
-Model 持有可写实例,View 经 `IReadOnlyObservableValue<T>` 只读订阅,读写分离由类型系统闭环:
+在 [MVP Quick](getting-started.md#presenter) 中,Presenter 订阅 Model 的可写计数并把新值推送给被动 View。下列片段分别放在 Presenter 的构造函数、点击处理方法和 `Dispose()` 中:
 
 ```csharp
-// Model 内部持有与写入
-[SerializeField] ObservableValue<int> count = new ObservableValue<int>(0);
-public IReadOnlyObservableValue<int> Count => count;
-count.Value++;            // 写入并通知
+// 构造时订阅并显示当前计数
+_countHandle = _model.Count.AddListenerAndInvoke(_view.SetCount);
 
-// View 订阅(推荐 AddListenerAndInvoke:订阅即同步初始值)
-model.Count.AddListenerAndInvoke(OnCountChanged)
-    .RemoveListenerWhenGameObjectOnDestroyed(gameObject);
+// 点击时写入并通知
+_model.Count.Value++;
 
-// 静默设置(不触发通知)
-count.SetValueSilently(5);
+// 释放 Presenter 时退订
+_countHandle.Dispose();
 ```
+
+Standard 档可将 `Count` 收窄为 `IReadOnlyObservableValue<int>`,改用 Model 的写方法。Strict 档由 Presenter 执行 Query 再推送,不直接订阅 Model。`SetValueSilently` 只改值、不发通知,不要用它来触发界面刷新。
 
 **可观察集合家族**:`ObservableList<T>` / `ObservableDictionary<TKey, TValue>` / `ObservableHashSet<T>` 提供单轨变更通知 `AddListener`——无变更不通知、批量操作逐项通知、Sort / Reverse / Clear 走 Reset、监听句柄可绑定 Unity 生命周期自动移除,与 ObservableValue 同一套读写分离与句柄模式。队列等其他集合形态与同步视图 / R3 集成等高级能力不做,需要时推荐 [Cysharp/ObservableCollections](https://github.com/Cysharp/ObservableCollections)——两者可共存(程序集与命名空间完全隔离,同一项目可同时安装)。
 
@@ -111,7 +110,7 @@ Engine 层零 MonoBehaviour 依赖,适配层按需选用:
 | `MonoView<T>` | GetModel, GetService(只读) | MVC Standard / Strict 的 View(MVC 备选) |
 | `MonoViewController<T>` | + ExecuteCommand, ExecuteQuery | MVC Quick 的 View 兼 Controller(MVC 备选) |
 | `AesirMonoBehaviour` | 无 Model 访问(仅序列化后端) | MVP 被动 View 基类(默认模式) |
-| `AesirView<T>` / `AesirViewController<T>` | 同上 + Odin 增强 | 需要 Odin 时(功能相同,体验更好) |
+| `AesirView<T>` / `AesirViewController<T>` | 分别提供 View 和 ViewController 能力 | MVC 适配,安装 Odin 后使用其序列化后端 |
 
 默认模式下 Presenter 为纯 C# `IPresenter<T>`,不依赖 MonoBehaviour。
 

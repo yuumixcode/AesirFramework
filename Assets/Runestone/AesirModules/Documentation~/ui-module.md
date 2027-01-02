@@ -30,17 +30,16 @@ UIRoot（预放置或运行时创建）
 ```
 
 依赖方向为单向拉取：`UIModule.EnsureReady` 在每次面板/窗口操作时经 `UIRoot.Instance` 惰性发现 UI
-根节点（未预放置时自动创建全层级）；`UIRoot` 不反向注册 UIModule——这保证编辑器菜单 `Create UIRoot`
-只创建层级本身，不会连带触发运行时单例的创建链。世界空间 Canvas 的跟随组件经 `UIRoot.TryGetExisting()`
+根节点（未预放置时自动创建全层级）；`UIRoot` 不反向注册 UIModule——这保证可选的编辑器菜单
+`GameObject → Aesir Modules → UI → Create UIRoot` 只创建层级本身，不会连带触发运行时单例的创建链。世界空间 Canvas 的跟随组件经 `UIRoot.TryGetExisting()`
 （非创建式）读取相机与配置，不会凭空造出 `[UIRoot]`。
 
 ## 整数层与动态建层
 
-`AesirBasePanel.layer` / `IUIPanel.Layer` 是所属层 Canvas 的 `sortingOrder`。`UILayers` 提供 Background
+`IUIPanel.Layer` 返回的整数是所属层 Canvas 的 `sortingOrder`。`UILayers` 提供 Background
 100、Normal 200、Popup 300、Top 400 四个预设常量，`UIRoot.Build()` 默认只补齐这四个预设层并保留已有动态层。
 
-业务可在面板 Inspector 填任意整数（推荐 401–999）——Odin 下「UI 层 Sorting Order」渲染为**预设下拉按钮 +
-右侧整数输入框**：下拉从四个预设里选，输入框可直接键入 450 这类自定义值，两者同步同一字段。之后照常 `Show` /
+默认使用预设层 `layer`。要使用其他整数层，在面板 Inspector 勾选 `useCustomLayer`，然后将 `customLayer` 设为所需值（默认 450，推荐 401–999）。取消勾选后恢复预设层。调用 `Show` 或
 `Prewarm`，框架会通过 `UIRoot.EnsureLayer(int)` 自动创建并接线层 Canvas；已注册面板再次 `Show` 时也会按当前
 `Layer` 确保目标层并重新挂载。重复调用 `EnsureLayer` 返回同一层，子物体被删除后再次调用会修复。也可提前执行：
 
@@ -50,9 +49,9 @@ UIRoot.Instance.EnsureLayer(450);
 
 401–999 只是推荐约定，不是运行时限制。WorldSpace 默认 1000、Window 默认 2000；使用区间外的值时由业务自行保证排序关系。
 
-**从旧版升级**：枚举字段改成整数后，旧序列化值 0/1/2/3 不会自动变成 100/200/300/400。先备份工程并执行一次
-`Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`，同时迁移面板和 `UIRoot.layerCanvases`
-，再开始使用自定义整数层。由 Builder 生成的预制体还应把 Builder 改为写 `UILayers.*` 或目标整数后重建，不要手改生成物。
+**从旧版升级**：枚举字段改成整数后，旧序列化值 0/1/2/3 不会自动变成 100/200/300/400，需手动把面板和
+`UIRoot.layerCanvases` 中的旧值映射为 100/200/300/400（一次性迁移菜单已移除），再开始使用自定义整数层。由 Builder
+生成的预制体还应把 Builder 改为写 `UILayers.*` 或目标整数后重建，不要手改生成物。
 
 ## 面板生命周期
 
@@ -61,15 +60,15 @@ UIRoot.Instance.EnsureLayer(450);
 新面板首次 `ShowPanel` 的完整时序：
 
 ```
-ResolvePrefab → InstantiateInactive（停用克隆，不触发 Awake/OnEnable）
+ResolvePrefab → InstantiateInactive（先 Instantiate 克隆，再 SetActive(false) 停用）
 → 挂载到所属层 Canvas → 子树递归归入 UI 层（对齐窗口侧；layer 不随父级继承，
    预制体内非 UGUI 渲染器缺这步会被 UICamera 的 cullingMask 挡掉）
-→ Initialize（OnInit，此时组件仍停用） → Show（OnShow → 默认 SetActive(true) → 此刻 Awake/OnEnable 才触发）
+→ Initialize（OnInit） → Show（OnShow → 默认 SetActive(true) 激活）
 ```
 
-该顺序保证：`OnEnable` 可以安全访问 `OnInit` 之后才有值的引用（基类成员、绑定数据等在组件激活前已就绪）。代价是
-`OnInit` 语义上**取代**了 Awake 的初始化角色——子类应把传统 Awake 逻辑放进 `OnInit`，覆写 `Awake` 的执行时机会晚于
-`OnInit`。
+`AesirBasePanel.OnShow` 默认 `SetActive(true)`、`OnHide` 默认 `SetActive(false)` 负责激活与停用；子类覆写时须保留基类行为
+（调用 `base.OnShow(payload)` / `base.OnHide()`）。由于是先克隆再停用，不要假定所有预制体的 `Awake` / `OnEnable` 都晚于
+`OnInit`——把传统 Awake 初始化放进 `OnInit` 更稳妥，但 `Awake` 的执行时机取决于预制体克隆瞬间的激活状态。
 
 再次 Show（激活或停用面板）不会重走 Initialize，会按当前 Layer 确保目标层、必要时重新挂载，再做置顶（
 `SetAsLastSibling`）+ 重新 `OnShow(payload)`。
@@ -90,7 +89,8 @@ ResolvePrefab → InstantiateInactive（停用克隆，不触发 Awake/OnEnable�
 下一次 `HidePanel` / `CloseWindow` 按当时的取值决定分叉，赋值只改当前实例，不写回预制体资产。
 
 **事件解绑、订阅释放必须放在 `OnDestroy`（或 `OnClose` + `OnDestroy` 两处）**。`OnClose` 只在受控销毁路径调用，仅写
-`OnClose` 的清理逻辑会在场景切换时泄漏（MiniEvent / ObservableValue 的订阅没有死引用清理兜底）。
+`OnClose` 的清理逻辑会在场景切换时泄漏（MiniEvent / ObservableValue 的订阅没有死引用清理兜底）。`AesirBasePanel.OnDestroy`
+负责反向清理 UIModule 注册表，子类覆写 `OnDestroy` 时必须调用 `base.OnDestroy()`。
 
 ### 注册键语义
 
@@ -124,8 +124,8 @@ is a kind of `Exception` 式），`XxxCanvas` 会被误读为 `UnityEngine.Canva
 
 ### 基类与生命周期
 
-`AesirBaseWindow`（+ MVP / MVC 变体 `AesirBaseWindowView<T>` / `AesirBaseWindowViewController<T>`）与
-`AesirBasePanel` 同构：`OnInit → OnShow(payload) → OnHide → OnClose`，Awake/OnEnable 推迟到首次激活，
+`AesirBaseWindow`（以及可访问 Context 的变体 `AesirBaseWindowView<T>` / `AesirBaseWindowViewController<T>`）与
+`AesirBasePanel` 类似：`OnInit → OnShow(payload) → OnHide`，受控销毁时调用 `OnClose`。窗口也先克隆再停用，不能假设 `Awake` / `OnEnable` 一定在 `OnInit` 之后触发。
 `DestroyOnHide` 决定关闭销毁或隐藏复用，`CloseSelf()` 便捷关闭自身。与面板的差异点：
 
 - **层级自声明**：`[SerializeField] int sortingOrder = 2000`——挂载时应用到根
@@ -316,7 +316,7 @@ public interface IUIAssetLoader
 }
 ```
 
-- 默认实现 `ResourcesUILoader` 从 Resources 目录加载；
+- 默认实现 `ResourcesUILoader` 按显式传入的 `path` 从 Resources 加载；未注册预制体且未提供 `path` 时报错，不会按类型名推断路径；
 - 自定义实现适用于同步缓存、Addressables 预加载查表等同步可达管线；
 - 异步管线（Addressables 直接 `LoadAssetAsync`）无法经本接口表达等待——`Handle.Result` 同步等待在 WebGL
   会死锁、在其他平台阻塞主线程，接入前请评估。预加载完成后经自定义 loader 同步返回缓存是推荐做法。
@@ -386,22 +386,4 @@ public interface IUIAssetLoader
 
 ## 测试与维护
 
-- 面板生命周期状态机由 `Tests/Editor/UI/UIModuleTests.cs` 锁定（17 用例：三路 Show、Hide 双分叉、Prewarm
-  幂等、键语义诊断、RemovePanelRecord 反清理、缺层中止、生命周期顺序、注册时序（OnShow 内递归 Show 不重复实例化、OnShow
-  抛异常不泄漏）、Awake/OnEnable 推迟到 Show 激活的生命周期契约）；
-- 窗口生命周期与蒙版机制由 `Tests/Editor/UI/UIModuleWindowTests.cs` 锁定（17 用例：挂载接线、sortingOrder 应用、UI
-  层递归、生命周期契约、Close 双分叉、键语义、Panel↔Window 跨契约互斥、根缺 Canvas 中止、反清理，蒙版单遮重算 / 同序
-  tie / 叠遮独立 / 点击蒙版 / 无 Mask 子物体无操作）；Binder 窗口感知由
-  `Tests/Editor/OdinInspector/BinderAssistantWindowTests.cs` 锁定（5 用例：默认脚本名后缀、默认基类、后缀去重、基类下拉窗口家族、Context
-  下拉触发）；
-- 批量关闭与只读状态由 `Tests/Editor/UI/UIModuleBatchTests.cs` 及
-  `Tests/Runtime/UIModuleWindowPlayModeTests.cs` 的新增用例锁定（白名单/返回计数、重入替换实例保护、快照独立与元数据、无模块不创建、真实
-  Destroy 后蒙版一致）；
-- 单例配置资产由 `Tests/Editor/UI/UIModuleConfigSOTests.cs` 锁定（10 用例：Resources 解析与缓存、加载器优先于
-  Resources、重复注册 fail-fast、注销恢复兜底、加载器返回 null 落内存默认、CreateDefault 默认值、UIModule
-  蒙版初值取自配置、运行时切换不改写资产）；
-- Binder 代码生成器另有 20 用例（`BinderCodeGeneratorTests` 14 + `BinderContextSelectorTests` 1 +
-  `BinderHierarchyUtilityTests` 5）；
-- 世界空间 Canvas 预设由 `Tests/Editor/UI/WorldSpaceUICanvasTests.cs` 锁定（7 用例：世界空间默认配置、Canvas
-  接线、世界空间配置跳过屏幕 Scaler、sortingOrder / UI 层、显式跟随目标与偏移、运行时创建入口与配置传递、空目标防呆）；
-- 修改 UIModule 状态机、UIRoot 层级构建逻辑或世界空间 Canvas 接线时，先跑对应 EditMode 测试。
+开发仓库中的 UI 测试位于 `Assets/Tests/AesirModules/Editor/UI/` 和 `Assets/Tests/AesirModules/Runtime/`。前者检查面板与窗口注册、层级、配置和批量关闭等行为；后者验证销毁后的注册表和蒙版状态。发布包不含测试程序集。

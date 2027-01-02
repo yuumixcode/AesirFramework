@@ -1,56 +1,35 @@
 ---
-description: "AesirFramework 当前版本、版本策略、发布产物与更新路径。"
+description: "选择 AesirFramework 安装包与对应的示例,查看版本和升级说明。"
 ---
 
 # 版本与下载
 
-## 当前版本
+[GitHub 最新发布](https://github.com/yuumixcode/AesirFramework/releases/latest){ .md-button .md-button--primary }
+[CNB 国内下载](https://cnb.cool/runestone-game/AesirFramework/-/releases){ .md-button }
 
-| 包 | 包名 | 版本 | 发布 |
+## 该下载哪个文件? {#downloads}
+
+在 Release 的 **Assets** 列表中选择文件。基础包和案例包分开提供,请选择**同一版本**。如果通过 Package Manager 安装,直接用 **Samples** 导入示例,不需要下载这些文件。
+
+| 文件 | 适用情况 |
+| --- | --- |
+| `AesirArchitecture-v<版本>.unitypackage` | 只用架构、事件、计时器,或先试计数器 |
+| `AesirModules-v<版本>.unitypackage` | 已有同版本 Architecture,再加装 UI、音频、场景和存档等模块 |
+| `AesirFramework-v<版本>.unitypackage` | 一次装上两个包,无需再导入上面两份 |
+| `AesirArchitecture-Samples-v<版本>.unitypackage` | 运行计数器等 Architecture 示例,需先安装 Architecture |
+| `AesirModules-Samples-v<版本>.unitypackage` | 运行 UI、音频和存档示例,需先安装两个包 |
+
+**只想试计数器?** 导入第一份和第四份即可。案例包不包含框架本身。具体步骤见[安装与升级](../start/installation.md#assets)和[示例总览](samples.md)。
+
+## 当前文档对应版本 {#versions}
+
+| 包 | 包名 | 版本 | 日期 |
 | --- | --- | --- | --- |
 | Aesir Architecture | `cn.runestone.aesir.architecture` | **0.40.0** | 2027-01-02 |
 | Aesir Modules | `cn.runestone.aesir.modules` | **0.40.0** | 2027-01-02 |
 
-两包**同号发版**(CI 校验一致),推荐始终安装同版本。完整变更见[更新日志](../changelog.md)。
+文档和源码可能先于附件更新。已发布版本以 [GitHub Releases](https://github.com/yuumixcode/AesirFramework/releases) 为准。
 
-## 版本策略
-
-- 版本号遵循[语义化版本](https://semver.org/lang/zh-CN/),变更记录遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)
-- `0.x` 阶段:破坏性 API 变更会在 CHANGELOG 的 **Changed / Removed** 段明确标注,来龙去脉写在提交说明与内部笔记仓的过程记录里(包内不保留设计变更记录)
-- 版本 tag 一旦发布即不可变、永久保留;版本号 bump 后的首次推送才创建新 tag。钉住旧版本请用 tag 而不是分支名
-
-## 如何获取
-
-三种安装方式(Git URL 常驻 `latest` 分支 / Release unitypackage / 钉版本)、依赖补全与升级卸载见[安装与升级](../start/installation.md)。本节只讲版本策略与发布产物。
-
-## 每次 Release 的产物
-
-| 资产 | 内容 |
-| --- | --- |
-| `AesirArchitecture-v<版本>.unitypackage` | 只含 RAA(不含示例 / 测试) |
-| `AesirModules-v<版本>.unitypackage` | 只含 RAM(不含示例 / 测试) |
-| `AesirFramework-v<版本>.unitypackage` | 两包合并(推荐,不含示例 / 测试) |
-| `AesirArchitecture-Samples-v<版本>.unitypackage` | RAA 全部示例(16 个),从工程根编写主位打包 |
-| `AesirModules-Samples-v<版本>.unitypackage` | RAM 全部示例(3 个) |
-
-0.39.0 起示例与测试不再随包分发:Assets 形态安装的包不含任何示例 / 测试程序集,避免污染用户自己的 Assembly 列表与 Test Runner。需要示例时从本页下载对应版本的 `*-Samples-*` 案例包导入,或经 Package Manager 的 **Samples** 标签页导入(UPM 形态)。每份 Release 固定包含上述 5 个资产。
-
-unitypackage 由仓库内的纯 Python 脚本生成(不依赖第三方 CLI),跳过 `~` 后缀与 `.` 开头的目录 —— 包内的 `Samples~` / `Documentation~` 不进包,`.meta` 与主位同 GUID,保证 UPM 与 Assets 两种形态不冲突。案例包例外地从工程根 `Assets/Samples/<包>/` 打包(`Samples~` 会被 `~` 过滤规则跳过)。
-
-## 更新路径
-
-升级方式按安装形态区分(Git URL 移除后重新添加 / unitypackage 用包内更新器 / 开发仓库 `git pull`),见[安装与升级](../start/installation.md)。`latest` 分支由 CI 在每次推送 `main` 时按包目录 subtree split 滚动更新、分支名永久固定,故 Git URL 一次输入持续可用。
-
-## 确认自己装的是哪版
-
-| 形态 | 查看位置 |
-| --- | --- |
-| UPM | Package Manager → 对应包(或 `Packages/packages-lock.json`) |
-| Assets / unitypackage | `Assets/Runestone/<包目录>/package.json` 的 `version` 字段 |
-| 任一形态 | 菜单 `Tools → Aesir → Check for Updates`(仅 Assets 形态可见)会显示本地与远程版本 |
-
-## 历史版本
-
-- [更新日志](../changelog.md) —— 站点摘要视图,按版本倒序
-- [根 CHANGELOG.md](https://github.com/yuumixcode/AesirFramework/blob/main/CHANGELOG.md) —— 完整历史(含 0.14.0 之前)
-- [Releases](https://github.com/yuumixcode/AesirFramework/releases) —— 每个版本的 unitypackage 与发布说明
+- **查本地版本**:UPM 看 Package Manager 中选中包的版本;通过 `.unitypackage` 导入的副本看 `Assets/Runestone/<包目录名>/package.json` 的 `version`。
+- **固定版本**:两包同号发布,已发布的 tag 保持不变。需要可复现的安装时[按 tag 安装](../start/installation.md#pin),而非使用滚动分支。
+- **升级前**:`0.x` 版本可能包含破坏性变更,请查阅[更新日志](../changelog.md)或[完整历史](https://github.com/yuumixcode/AesirFramework/blob/main/CHANGELOG.md),再按[安装来源升级](../start/installation.md#maintenance)。

@@ -1,10 +1,10 @@
 # UI 框架
 
-Aesir Modules 的 UI 框架采用 Manager-of-Managers 单例模式:`UIRoot` 负责层级与画布,`UIModule` 负责面板与窗口生命周期。UI 有三种并列形态 —— **Panel(面板)** 经 `AesirBasePanel` 家族接入、挂载于共享层 Canvas;**Window(窗口, Canvas 根 UI)** 经 `AesirBaseWindow` 家族接入、预制体自带 Canvas、直接挂载于 UIRoot;**World Space Canvas(世界空间 UI)** 以 `WorldSpaceUICanvas` 为渲染根、挂在场景物体上随世界对象移动(血条 / 名字牌 / 交互提示),不进注册表。
+第一次使用请先看[制作第一个面板](getting-started.md#build)。`UIRoot` 负责层级与画布,`UIModule` 负责面板与窗口生命周期。UI 有三种并列形态 —— **Panel(面板)** 经 `AesirBasePanel` 家族接入、挂载于共享层 Canvas;**Window(窗口, Canvas 根 UI)** 经 `AesirBaseWindow` 家族接入、预制体自带 Canvas、直接挂载于 UIRoot;**World Space Canvas(世界空间 UI)** 以 `WorldSpaceUICanvas` 为渲染根、挂在场景物体上随世界对象移动(血条 / 名字牌 / 交互提示),不进注册表。
 
 ## UIRoot —— UI 根节点
 
-菜单 `GameObject → Aesir Modules → Create UIRoot` 一键构建:
+场景中没有 UIRoot 时框架会自动创建;想提前编辑布局,可选菜单 `GameObject → Aesir Modules → UI → Create UIRoot` 构建(只创建层级本身,不触发运行时单例)。构建内容包括:
 
 - **四个预设 Canvas 层**:Background(sortingOrder 100)/ Normal(200)/ Popup(300)/ Top(400),每层为 ScreenSpaceCamera 画布 + CanvasScaler + GraphicRaycaster;自定义整数层由 `EnsureLayer` 动态补齐
 - **UICamera**:正交、depth 1、cullingMask 为 UI 与 TransparentFX 层
@@ -12,11 +12,11 @@ Aesir Modules 的 UI 框架采用 Manager-of-Managers 单例模式:`UIRoot` 负�
 
 层级 Canvas / UICamera / EventSystem 均为**序列化引用持久化** —— 存在性判定只看引用非空,子物体重命名不会破坏引用;构建后可自由调整结构。
 
-画布参数(分辨率 1920×1080、ScaleWithScreenSize 等)由 `UICanvasConfigSO` 统一配置;菜单 `Assets → Create → Aesir Modules → UI → Default UICanvasConfig` 生成默认配置资产,未配置时使用内置默认值。
+画布参数(分辨率 1920×1080、ScaleWithScreenSize 等)由 `UIModuleConfigSO` 统一配置;菜单 `Assets → Create → Aesir Modules → UI → UIModule Config`(或 `Tools → Aesir → Modules → Create Module Config Assets`)显式创建配置资产,未配置时用内存默认值,包导入不会自动写工程。
 
 ### 自定义整数层 {#custom-layers}
 
-面板的 `layer` 字段就是所属层 Canvas 的 `sortingOrder`。`UILayers` 提供四个预设常量,也可在 Inspector 填任意整数(推荐 401–999)——Odin 下「UI 层 Sorting Order」渲染为**预设下拉按钮 + 右侧整数输入框**,下拉选预设、输入框直接键入 450 这类自定义值,两者同步同一字段;`Show` / `Prewarm` 会自动调用 `UIRoot.EnsureLayer(int)` 创建并接线层 Canvas,复用面板再次 `Show` 时也会按当前层号重新挂载。重复调用不重复建层,`Build()` 保留动态层。
+面板的 `Layer` 决定所属 Canvas 的 `sortingOrder`。默认使用 `layer` 选中的预设层。需要自定义时,勾选 `useCustomLayer`,在 `customLayer` 中填入整数(默认 450)。取消勾选即可恢复预设层。`Show` 和 `Prewarm` 通过 `UIRoot.EnsureLayer(int)` 确保目标层存在;复用面板再次 `Show` 时也会按当前层号重新挂载。
 
 ```csharp
 UIRoot.Instance.EnsureLayer(450); // 可选:提前建层;通常直接 Show 即可
@@ -24,7 +24,7 @@ UIRoot.Instance.EnsureLayer(450); // 可选:提前建层;通常直接 Show 即�
 
 WorldSpace 默认 1000,Window 默认 2000。推荐区间不是硬限制,区间外的排序关系由业务自行规划。
 
-从旧版升级时,先备份并执行一次 `Tools → Aesir → Modules → Migrate UI Layers to Sorting Orders`,把面板与 `UIRoot.layerCanvases` 中的旧枚举值 0/1/2/3 映射为 100/200/300/400,再使用自定义整数层。Builder 生成的预制体应修改 Builder 后重建。
+从旧版(枚举层)升级时,旧序列化值 0/1/2/3 不会自动变成 100/200/300/400,需手动把面板与 `UIRoot.layerCanvases` 中的旧值映射为 100/200/300/400(一次性迁移菜单已移除);Builder 生成的预制体应修改 Builder 后重建。
 
 ## UIModule —— 面板管理器
 
@@ -40,7 +40,7 @@ WorldSpace 默认 1000,Window 默认 2000。推荐区间不是硬限制,区间�
 | `UIModule.ContainPrefab<T>()` | 查询预制体是否已注册 |
 | `UIModule.Prewarm<T>(path)` | 预实例化并隐藏,首次 Show 直接复用 |
 
-`PrewarmAll()` 通过协程**逐帧**预实例化,分摊首次打开的实例化卡顿。
+`UIModule.Instance.PrewarmAll()` 通过协程**逐帧**预实例化,分摊首次打开的实例化卡顿。
 
 !!! warning "注册键 = 面板实例的实际类型"
     面板注册表以实例的**实际类型**为键。预制体上挂载的脚本是注册类型的派生类时:
@@ -54,14 +54,15 @@ WorldSpace 默认 1000,Window 默认 2000。推荐区间不是硬限制,区间�
 ## 面板生命周期
 
 ```
-实例化(停用状态,Awake/OnEnable 不触发)
-  → 挂到对应层 Canvas → Initialize → Show(payload)
-  → Hide ── DestroyOnHide=false → 停用缓存(SetActive(false),下次 Show 复用)
+先克隆再停用(Instantiate → SetActive(false))
+  → 挂到对应层 Canvas → Initialize(OnInit) → Show(OnShow → 默认 SetActive(true) 激活)
+  → Hide ── DestroyOnHide=false → OnHide(默认 SetActive(false)) 停用缓存,下次 Show 复用
          └ DestroyOnHide=true  → DestroyPanel(OnHide → OnClose → Destroy)
 ```
 
-- 面板以**停用状态**实例化:`Awake` / `OnEnable` 推迟到 Show 激活时才触发,保证 `OnEnable` 可安全访问 `OnInit` 之后才有值的引用
-- 面板被外部销毁 / 场景卸载时,`AesirBasePanel.OnDestroy` 自动反向清理 UIModule 注册表,无残留
+- 面板先克隆再 `SetActive(false)` 停用,再挂层、`Initialize`、`Show`;不要假定所有预制体的 `Awake` / `OnEnable` 都晚于 `OnInit`
+- `AesirBasePanel.OnShow` 默认 `SetActive(true)`、`OnHide` 默认 `SetActive(false)` 负责激活与停用;覆写这两个方法时请保留基类行为(调用 `base.OnShow(payload)` / `base.OnHide()`)
+- 面板被外部销毁 / 场景卸载时,`AesirBasePanel.OnDestroy` 自动反向清理 UIModule 注册表;子类覆写 `OnDestroy` 时必须调用 `base.OnDestroy()`
 
 ### OnClose 与 OnDestroy 的职责分界
 
@@ -79,7 +80,7 @@ WorldSpace 默认 1000,Window 默认 2000。推荐区间不是硬限制,区间�
 | 基类 | 角色 | 用途 |
 |------|------|------|
 | `AesirBasePanel` | `IUIPanel` | 通用面板基类,虚方法 `OnInit` / `OnShow(payload)` / `OnHide` / `OnClose`,便捷方法 `HideSelf()` |
-| `AesirBasePanelView<T>` | + RAA `IView` | MVP 模式面板:按 Context 类型绑定,只读访问 Model / Service |
+| `AesirBasePanelView<T>` | + RAA `IView` | 按 Context 类型绑定,可访问 Model / Service;默认的被动 View 直接用 `AesirBasePanel` |
 | `AesirBasePanelViewController<T>` | + RAA `IController` | MVC 模式面板:可执行 Command / Query |
 
 ## 窗口(Canvas 根 UI)
@@ -105,14 +106,14 @@ XxxWindow(根: Canvas + CanvasScaler + GraphicRaycaster + 窗口脚本; 类名 =
 | `UIModule.RegisterWindowPrefab<T>(prefab)` | 注册窗口预制体(与面板共用注册表, 类型系统天然分桶) |
 | `UIModule.PrewarmWindow<T>(path)` | 预实例化并隐藏, 首次 Open 直接复用 |
 
-生命周期与面板完全同构(`AesirBaseWindow` 虚方法 `OnInit` / `OnShow(payload)` / `OnHide` / `OnClose`, 便捷方法 `CloseSelf()`; MVP / MVC 变体 `AesirBaseWindowView<T>` / `AesirBaseWindowViewController<T>` 同款)。差异仅在根节点与挂载: 根 Canvas 挂载时统一接线 UICamera / 渲染模式 / Canvas 缩放配置, 按窗口声明的 `sortingOrder` 排序, 并递归设置 UI 层; 注册键 = 窗口实例的实际类型, 键语义与面板同款; 面板与窗口入口互斥, 类型误入会报错并指向正确入口。
+生命周期与面板完全同构(`AesirBaseWindow` 虚方法 `OnInit` / `OnShow(payload)` / `OnHide` / `OnClose`, 便捷方法 `CloseSelf()`; 可访问 Context 的变体 `AesirBaseWindowView<T>` / `AesirBaseWindowViewController<T>` 同款)。差异仅在根节点与挂载: 根 Canvas 挂载时统一接线 UICamera / 渲染模式 / Canvas 缩放配置, 按窗口声明的 `sortingOrder` 排序, 并递归设置 UI 层; 注册键 = 窗口实例的实际类型, 键语义与面板同款; 面板与窗口入口互斥, 类型误入会报错并指向正确入口。
 
 !!! note "命名后缀取 Window 而非 Canvas"
     按 .NET 命名惯例(派生类以基类名结尾是阅读预期), `XxxCanvas` 会被误读为 `UnityEngine.Canvas` 派生类; Unity 运行时不存在 `Window` 类型, 零误导。
 
 ### 蒙版机制(单遮 / 叠遮)
 
-蒙版不是独立物体, 而是窗口预制体内的 `Mask` 子物体: 位于自身 Canvas 内、`Content` 之下、其余一切 UI 之上 —— 天然挡住本窗口以下的面板与其他窗口的射线与视觉。`UIModule` 按全局配置资产 `UIModuleConfigSO` 的 `maskMode` 统一调度, 每次窗口 Open / Close / 销毁后重算。配置资产由编辑器自动创建于 `Assets/Resources/UIModuleConfig/`, 在 Project 窗口直接编辑即可, 无需预放置 `[UIModule]`:
+蒙版不是独立物体, 而是窗口预制体内的 `Mask` 子物体: 位于自身 Canvas 内、`Content` 之下、其余一切 UI 之上 —— 天然挡住本窗口以下的面板与其他窗口的射线与视觉。`UIModule` 按全局配置资产 `UIModuleConfigSO` 的 `maskMode` 统一调度, 每次窗口 Open / Close / 销毁后重算。配置资产经 `Tools → Aesir → Modules → Create Module Config Assets` 或 `Assets → Create → Aesir Modules → UI → UIModule Config` 显式创建(包导入不会写工程), 未创建时用内存默认值, 无需预放置 `[UIModule]`:
 
 | 模式 | 语义 |
 |------|------|
@@ -166,7 +167,7 @@ var nameplate = UIRoot.Instance.CreateWorldSpaceCanvas(character.transform, "Nam
 nameplate.Billboard = WorldSpaceUICanvas.WorldSpaceBillboardMode.CameraFacingYLocked;
 ```
 
-配置来源优先级:**组件上显式指定的配置 → `UIRoot.WorldSpaceCanvasConfig` → 内存默认 `UICanvasConfigSO.CreateWorldSpaceDefault()`**。世界空间配置与屏幕空间配置(层 Canvas / 窗口根)是两条独立链,互不覆盖:世界空间专用字段为 `Dynamic Pixels Per Unit`(默认 100,决定 UI 在世界中的物理大小)与 `Reference Pixels Per Unit`(默认 100,影响字体 / 精灵基准尺寸),屏幕缩放字段不参与世界空间配置。
+配置来源优先级:**组件上显式指定的配置 → `UIRoot.WorldSpaceCanvasConfig` → 内存默认 `UIModuleConfigSO.CreateWorldSpaceDefault()`**。世界空间配置与屏幕空间配置(层 Canvas / 窗口根)是两条独立链,互不覆盖:世界空间专用字段为 `Dynamic Pixels Per Unit`(默认 100,决定 UI 在世界中的物理大小)与 `Reference Pixels Per Unit`(默认 100,影响字体 / 精灵基准尺寸),屏幕缩放字段不参与世界空间配置。
 
 !!! warning "世界空间 UI 不进注册表"
     `WorldSpaceUICanvas` 只提供渲染根:生命周期随宿主场景物体(目标销毁 / 场景卸载),内容由业务代码直接驱动子节点;**不参与** `UIModule` 的 Show / Hide / 蒙版调度。需要面板 / 窗口那种生命周期与注册表管理时,按 Panel 或 Window 形态接入。
@@ -194,7 +195,7 @@ nameplate.Billboard = WorldSpaceUICanvas.WorldSpaceBillboardMode.CameraFacingYLo
 
 ## 可插拔资源加载
 
-默认 `ResourcesUILoader`(预制体路径约定为**面板类型名**)。实现 `IUIAssetLoader` 可替换为其他同步可达方案:
+默认 `ResourcesUILoader` 按显式传入的 `path` 从 Resources 加载;未注册预制体且未提供 `path` 时会报错,不会按类型名推断路径。实现 `IUIAssetLoader` 可替换为其他同步可达方案:
 
 ```csharp
 public interface IUIAssetLoader

@@ -1,57 +1,41 @@
 # Aesir Architecture 概览
 
-**Aesir Architecture(RAA)** 是以 **Unity 原生优先** 为核心理念的渐进式 MVC / MVP 架构框架。它不构建与引擎平行的自建体系,而是深度绑定 Unity 的 PlayerLoop、ScriptableObject、Editor API 等原生能力,在保持轻量的同时为中小型到中大型项目提供清晰的 MVC / MVP 分层。
+**Aesir Architecture (RAA)** 用纯 C# 组织游戏数据和规则,再由 Unity 组件处理输入和显示。可以独立安装,事件、计时器和可观察集合也在这个包里。
 
-框架以 **MVP 为默认模式**(AI 编码默认 MVP Quick:被动 View + 纯 C# Presenter),`IPresenter` 是推荐的开发入口;`IController`(MVC)作为备选模式(人手写或纯透传面板)—— MVP 与 MVC 正是 Unity 官方最佳实践所教授的范式([官方教程](https://learn.unity.com/tutorial/build-a-modular-codebase-with-mvc-and-mvp-programming-patterns))。**暂不提供 MVVM**:其核心增量是数据绑定引擎,与框架轻量、Unity 原生优先的定位不符 —— 这是经调研评估后的架构决策,完整论述与重评触发条件见[模式选择决策](mode-decisions.md)。
+第一次使用? 先[运行 MVP Quick 计数器](getting-started.md#sample)。从 `+1` 按钮跟一次代码,就能看到下面几个角色如何协作。
 
-## 架构角色与能力接口
+## 默认写法: MVP Quick {#quick}
 
-框架采用**能力接口组合**模式 —— 每个角色通过组合细粒度能力接口(`ICanGetModel`、`ICanExecuteCommand` 等)按需暴露能力,而非继承大而全的基类接口:
+| 角色 | 计数器中的职责 | 类型 |
+| --- | --- | --- |
+| Context | 在 `Configure()` 里注册计数器 Model | `AbstractContext<T>` |
+| Model | 保存计数,值发生变化时通知订阅者 | `AbstractModel`、`ObservableValue<int>` |
+| View | 转发点击,显示 Presenter 传来的数值 | `AesirMonoBehaviour` |
+| Presenter | 处理输入、更新计数、订阅变化并刷新 View,在 `Dispose()` 时退订 | `IPresenter<T>` |
 
-| 角色 | 接口 | 能力 | 职责 |
-|------|------|------|------|
-| **Model** | `IModel` → `AbstractModel` | GetModel | 数据层;持有 `ObservableValue<T>`,修改必经写方法 |
-| **Service** | `IService` → `AbstractService` | GetModel, GetService | 跨模块协调;可直写 Model,不能执行 Command/Query |
-| **View** | `IView` | GetModel, GetService(只读) | 表现层;MVC 下自订阅 Model 通知刷新,MVP 下为被动 View(默认) |
-| **Controller** | `IController` | GetModel, GetService, **ExecuteCommand**, **ExecuteQuery** | MVC 模式入口(MVC 备选) |
-| **Presenter** | `IPresenter` | 全部 Controller + IDisposable | MVP 模式(默认,AI 编码默认);中介 Model ↔ View,View 被动 |
-| **Command** | `ICommand` → `AbstractCommand` | `Execute()` | 写操作(同步、无返回值) |
-| **Query** | `IQuery<TResult>` | `Execute() → TResult` | 读操作(无副作用),CQRS 风格 |
+View 是唯一需要挂到场景上的组件。它不持有 Model,也不必实现能访问 Model 的 `IView`。想让 View 自己订阅数据时,可改用 [MVC 备选模式](mode-decisions.md)。
 
-`AbstractContext<T>`(CRTP 泛型静态单例)是架构根:子类在 `Configure()` 中注册 Model / Service,`Instance` 首次访问触发初始化(按注册顺序初始化 Model → Service),未注册类型抛含修复提示的异常而非返回 null。
+## 按需要引入分层 {#tiers}
 
-## 三档渐进路径(核心设计)
+| 档位 | Model | MVP | MVC |
+| --- | --- | --- | --- |
+| Quick (默认) | 以具体类注册,直接暴露可写值 | Presenter 直接写值并推送 | `MonoViewController<T>` 兼任 View 和 Controller |
+| Standard | 对外暴露只读值和写方法 | Presenter 调写方法,通过 View 接口推送 | Controller 调写方法,View 单独订阅 |
+| Strict | 按接口注册,集中分派读写 | Command 写,Query 读,Presenter 显式推送 | 通过业务接口调用 Controller,Command 写,Query 加工读取 |
 
-RAA 最鲜明的特征是**按档位渐进** —— 从最少概念跑通闭环,到读写全解耦的严格分层,每档只有一个核心增量。MVC 与 MVP 各三档逐课同构对照:
+想集中校验金币余额,把扣款规则放进 Model 的写方法就够了。需要统一读写入口时再用 Strict。对比[六份计数器示例](../product/samples.md#counter),不必一次引入全部角色。
 
-| 档位 | Model 暴露面 | MVC(View 自订阅) | MVP(View 被动、Presenter 推送) |
-|------|-------------|--------------------|------------------------------|
-| **第一课 · 快捷档** | 具体类注册,可写 `ObservableValue` 直改 | `MonoViewController<T>` 直改值 | Presenter 直改值并推送 |
-| **第二课 · 标准档** | 只读暴露 + 写方法 | Controller 直调写方法 | Presenter 直调写方法 |
-| **第三课 · 严格档** | 接口注册 + 只读暴露 + 写方法 | Command 写 + Query 加工读 | Command 写 + Query 读 |
+## 能力与生命周期 {#capabilities}
 
-默认停在快捷档(直改合法、适合原型);需要封装修改入口时升标准档(只读暴露 + 写方法);需要读写全解耦 / 运行期替换实现时再升严格档。View / Controller / Presenter 在严格档按**业务窄接口**存储(类型层面拿不到 `ExecuteCommand` 等框架能力),读写分离由类型系统闭环。
+- `AbstractContext<T>` 为每个具体上下文类型提供一个共享实例。首次访问 `Instance` 时依次初始化 Model、Service。只在 `Configure()` 注册,注册与查找的类型必须一致。按接口装配并不支持运行中替换 Model。
+- Model 可以读取其他 Model。`IService` 用于跨模块协调,能取 Model 和 Service,但不能分派 Command 或 Query。
+- MVC 的 `IView` 可获取 Model 和 Service,`IController` 还可执行 Command 和 Query。`IPresenter` 具备同样的分派能力,并实现 `IDisposable`。
+- `ICommand` 表示同步写操作,`IQuery<TResult>` 读取并返回结果。两者都不是 Quick 档的前置条件。
+- 在 Unity 主线程调用框架。需要面板缓存、弹窗和蒙版时,可加装 [Aesir Modules](../modules/index.md)。
 
-## 设计哲学
+## 继续阅读 {#next}
 
-1. **Unity 原生优先** — 用引擎能力(PlayerLoop / ScriptableObject / Editor API),不自建平行体系
-2. **极简边界** — 不做事件总线、Context 多实例、Command 池化 / async / Undo;低概率问题用文档约定与编辑期提示杜绝,不加运行时防御兜底
-3. **样式与逻辑分离** — Inspector 呈现经 Odin AttributeProcessor 动态注入,运行时程序集零样式特性
-4. **Domain Reload 安全(铁律)** — 静态变量全部显式重置,反复进出 Play Mode 无残留
-
-## 设计边界
-
-框架明确**不做**的事:事件总线 / EventChannel(跨模块通信用互相 GetModel + ObservableValue 订阅或 MiniEvent)、Context 多实例(多存档在业务层建模)、Command/Query 池化 / async / 队列 / Undo、线程安全(仅保证主线程使用)、MVVM(已评估暂不采纳,见[模式选择决策](mode-decisions.md))。完整边界与编写约定见包内 README 与[常见陷阱](../faq.md)。
-
-## 继续阅读
-
-- [快速开始](getting-started.md) — 安装与第一个 MVP 示例(默认档)
-- [特性一览](features.md) — ObservableValue / MiniEvent / PlayerLoop 等核心机制
-- [内置功能模块](modules.md) — Event / Observable / CustomLifecycle / Locator / Utilities 五大模块详解
-- [架构概念](concepts.md) — 能力接口组合 / Context 生命周期 / Domain Reload 安全
-- [模式选择决策](mode-decisions.md) — MVP 默认(首推)/ MVC 备选 / 为什么暂不提供 MVVM
-- [响应式与事件](observable.md) — 通知体系与事件机制决策表
-- [可观察集合](observable-collections.md) — 四种高频集合与单轨变更通知
-- [示例总览](../product/samples.md) — 计数器六档对照 + 工具类用法(11 个可导入示例;PlaneWar 为仓库级完整游戏案例,不随包分发)
-- [包内更新器](updater.md) — unitypackage 安装的一键更新
-- [兼容性](../start/compatibility.md) — Unity 版本 / Odin 可选集成
+- [架构概念](concepts.md) · [模式选择](mode-decisions.md) · [架构特性](features.md)
+- [可观察值与轻量事件](observable.md) · [三种可观察集合](observable-collections.md) · [事件模块](events.md)
+- [内置功能模块](modules.md) · [API 参考](scripting-api/index.md)
+- [兼容性](../start/compatibility.md) · [包内更新器](updater.md) · [常见问题](../faq.md)

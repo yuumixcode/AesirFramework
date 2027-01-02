@@ -13,7 +13,7 @@ description: "AesirFramework 的反馈渠道、提问前自查、贡献流程与
 ## 提问前自查 {#self-check}
 
 1. 版本是否为最新?(`Tools → Aesir → Check for Updates` 或 Package Manager 检查)
-2. 是否踩中高频陷阱?框架异常消息(fail-fast)大多已含修复指引,详见[常见问题 FAQ](../faq.md)
+2. 是否踩中高频陷阱?框架异常消息(fail-fast)大多已含修复指引,详见[常见问题 FAQ](faq.md)
 3. Odin / Addressables / Input System 相关问题请注明是否安装(可选项影响代码路径)
 
 ## 如何贡献 {#contributing}
@@ -22,6 +22,8 @@ description: "AesirFramework 的反馈渠道、提问前自查、贡献流程与
 
 - 阅读主仓库 [CONTRIBUTING.md](https://github.com/yuumixcode/AesirFramework/blob/main/CONTRIBUTING.md) 了解提交流程
 - 遵循 [CODE_OF_CONDUCT.md](https://github.com/yuumixcode/AesirFramework/blob/main/CODE_OF_CONDUCT.md)
+- 克隆本仓后、**首次打开工程前**先按[环境还原说明](https://github.com/yuumixcode/AesirFramework/blob/main/.codely-cli/RESTORE.md)安装工作区扩展 TJGenerators —— `Packages/manifest.json` 含指向它的本地路径依赖,只安装发布包的用户不需要这一步
+- 示例编写主位在 `Assets/Samples/<包>/`、测试在 `Assets/Tests/<包>/`,均在包目录之外
 - 推荐从 `main` 拉分支;提交信息遵循 Conventional Commits
 - 文档问题(含本站点)可直接对主仓 [docs/ 目录](https://github.com/yuumixcode/AesirFramework/tree/main/docs) 提 PR(站点与主仓同仓;页面源文件路径与 URL 路径一致)
 - 贡献示例场景、迁移经验或对某个模式的使用心得,也可以开 Issue 讨论后沉淀进文档

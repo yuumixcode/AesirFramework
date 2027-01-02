@@ -1,35 +1,34 @@
 # Aesir Modules 特性一览
 
-## UI 框架
+## UI 框架 {#ui}
 
-### 核心类型
+### 核心类型 {#ui-types}
 
 | 类型 | 说明 |
 |------|------|
 | `UIModule` | UI 管理器单例(共享核心/Panel/Window partial):注册、显示、隐藏、预热、批量关闭白名单与完整只读状态;提供静态快捷 API 全局调用 |
-| `UIRoot` | UI 根节点:构建四个预设 Canvas 层并支持 `EnsureLayer(int)` 自定义整数层 + UICamera + EventSystem,Canvas 统一配置经 `UICanvasConfigSO` |
+| `UIRoot` | UI 根节点:构建四个预设 Canvas 层并支持 `EnsureLayer(int)` 自定义整数层 + UICamera + EventSystem,Canvas 统一配置经 `UIModuleConfigSO` |
 | `IUIPanel` | 面板契约:生命周期 `Initialize → Show(payload) → Hide → DestroyPanel`;属性 `Layer` / `DestroyOnHide` / `IsOpen` |
 | `AesirBasePanel` | 面板基类:虚方法 `OnInit` / `OnShow` / `OnHide` / `OnClose`,便捷方法 `HideSelf()` |
-| `AesirBasePanelView<T>` | MVP 模式面板视图基类:继承 `AesirBasePanel` 并按 Context 类型绑定,经 Context 访问 Model / Service |
+| `AesirBasePanelView<T>` | 按 Context 类型绑定,可访问 Model / Service。MVP 默认的被动 View 使用 `AesirBasePanel` |
 | `AesirBasePanelViewController<T>` | MVC 模式面板控制器基类:继承 `AesirBasePanel` 并按 Context 类型绑定,可执行 Command / Query |
 | `IUIAssetLoader` / `ResourcesUILoader` | 可插拔资源加载契约(同步语义)与默认实现 |
-| `UICanvasConfigSO` | Canvas 统一配置资产(层序基准 100/200/300/400 每次初始化强制覆盖) |
+| `UIModuleConfigSO` | UI 模块唯一全局配置资产(屏幕空间 Canvas 配置 + 窗口蒙版初值;层序由面板层字段与层条目决定,非每次强制覆盖) |
 | `UILayers` | 预设层 sortingOrder 常量:Background 100 / Normal 200 / Popup 300 / Top 400;支持自定义整数层 |
 
-### 面板生命周期
+### 面板生命周期 {#panel-lifecycle}
 
 ```
 激活 → 停用(缓存)→ 销毁
 ```
 
-- 面板以停用状态实例化,按 挂层 → `Initialize` → `Show` 顺序驱动
-- `DestroyOnHide = false` 时隐藏仅 SetActive(false) 缓存复用;`true` 时隐藏即销毁(受控销毁走 `OnHide` → `OnClose`)
-- **`OnClose` 仅受控销毁路径调用**;场景卸载 / 外部 Destroy 只触发 `OnDestroy` —— 事件解绑放 `OnDestroy`
+- 面板先克隆再 `SetActive(false)` 停用,按 挂层 → `Initialize` → `Show` 顺序驱动;不要假定所有预制体的 `Awake` / `OnEnable` 都晚于 `OnInit`,`OnShow` 默认 `SetActive(true)`、`OnHide` 默认 `SetActive(false)` 负责激活/停用,覆写时须保留基类行为
+- `DestroyOnHide = false` 时隐藏仅 `OnHide` 停用缓存复用;`true` 时隐藏即销毁(受控销毁走 `OnHide` → `OnClose`)
+- **`OnClose` 仅受控销毁路径调用**;场景卸载 / 外部 Destroy 只触发 `OnDestroy` —— 事件解绑放 `OnDestroy`,覆写 `OnDestroy` 须调 `base.OnDestroy()` 以反清理注册表
 - 注册以实例**实际类型**为键:重复 Show 报错拒绝、基类类型 Hide / Get 警告提示(键语义诊断)
-- `Prewarm<T>()` 逐帧预实例化,`PrewarmAll()` 分摊首次打开的实例化卡顿
-- `AesirBasePanel.OnDestroy` 静态反清理 `UIModule` 注册表,防止域内残留
+- `Prewarm<T>()` 预实例化并 `Initialize`、保持停用,首次 Show 直接复用;`UIModule.Instance.PrewarmAll()` 才经协程逐帧预实例化分摊首次打开的卡顿
 
-### Binder 组件绑定(Odin 可选)
+### Binder 组件绑定(需 Odin Inspector) {#binder}
 
 `BinderAssistant` / `BinderTag` 将 UI 元素自动绑定到面板脚本:
 
@@ -42,7 +41,7 @@
 
 独立程序集;启用 Input System 包时自动以 `InputSystemUIInputModule` 替换 UIRoot 的默认输入模块。
 
-## 事件模块（已迁入 Aesir Architecture）
+## 事件模块 (Aesir Architecture) {#events}
 
 > 事件模块的命名空间与程序集已迁入 `Runestone.AesirArchitecture`，本节仅保留特性速览；完整文档见[事件模块](../architecture/events.md)。
 
@@ -117,7 +116,7 @@ SaveModule.SetAutoSave(() => SaveModule.Save("slot0", Capture()), 60f);
 
 详见[保存模块](save.md)。
 
-## 脚本文档生成模块(需 Odin)
+## 脚本文档生成模块(需 Odin) {#script-doc-generator}
 
 - **Script Doc Generator** — 反射分析 C# 类型生成结构化 API 文档:全离线、增量生成(保留 `## Additional Notes` 之后的手写内容)、支持命名空间子目录与四种来源粒度(单类型 / 多类型 / 单程序集 / 多程序集),Markdown 输出可直接用于 AI 知识库。入口 `Tools → Aesir → Modules → Script Doc Generator`
 - **Summary 工具** — 在 XML `<summary>` 注释与 `[Summary]` 特性之间同步(**特性为权威内容源**):Sync 双向对齐 / Replace 收敛为特性 / Remove 移除(带确认),批量单次刷新。入口 Project 右键 `Assets → Script Doc Generator → Process Summary`

@@ -1,57 +1,70 @@
+---
+description: "用 Aesir Architecture 运行 MVP Quick 计数器,再用四个脚本做一个单按钮计数器。"
+---
+
 # Aesir Architecture 快速开始
 
-## 前置要求
+这一页只需要 [Aesir Architecture](../start/installation.md) 和 Unity UI (uGUI),无需 Aesir Modules 或 Odin Inspector。想先看看效果就运行现成示例;想在自己的场景实现它,可直接跳到[手写单按钮计数器](#build)。
 
-- Unity 或团结引擎 **2022.3+**(开发环境:2022.3.62f3c1)
-- Odin Inspector **可选**(3.3.x+):未安装时核心架构流程完整可用,仅排除 Inspector 增强功能
+## 运行现成示例 {#sample}
 
-## 安装
+1. 根据安装方式取得示例:
 
-先按[安装与升级](../start/installation.md)添加 Aesir Architecture。三种安装方式、`latest` 分支机制与升级卸载都在那里统一说明。
+    - **UPM**:Window → Package Manager → Aesir Architecture → Samples → `Counter-MVP-Quick（快捷档）` → Import。
+    - **安装包**:导入同版 `AesirArchitecture-Samples-v<版本>.unitypackage`。基础包不含示例,[下载案例包](../product/releases.md)。
+    - **开发仓库**:直接打开 `Assets/Samples/AesirArchitecture/Counter-Mvp-Quick/Scene/` 下的场景。
 
-## 第一个 MVP 应用（默认档）
+2. 在 Project 搜索 `SampleForCounterMvpQuick`,双击同名场景,按 **Play**。
+3. 依次点击 `+1`、`+1`、`-1`、`Reset`。数字应从 **0 → 1 → 2 → 1 → 0**。
 
-第一课(快捷档)4 个脚本跑通数据闭环:Context + Model + 被动 View + 纯 C# Presenter。
+试着在 `SampleMvpQuickCounterPresenter.OnIncreaseClicked` 里找到加法。按钮只报告点击,Presenter 改变 Model 中的计数。值变化时,Presenter 再通知 View 更新文字。这就是默认的 **MVP Quick** 写法。
 
-### 1. 定义 Context
+## 手写单按钮计数器 {#build}
+
+新建一个场景。下面只实现 `+1`,不必导入上面的示例。将四个文件放在 `Assets/Scripts/` 等运行时目录下,不要放进 `Editor/`。使用自定义 `.asmdef` 时,先添加 `Runestone.AesirArchitecture` 引用。
+
+### 1. 保存计数: CounterModel.cs {#model}
+
+`Count` 初始为 0。Quick 档允许 Presenter 直接修改 `Count.Value`,不需要先定义命令或业务接口。
+
+```csharp
+using System;
+using Runestone.AesirArchitecture;
+
+[Serializable]
+public sealed class CounterModel : AbstractModel
+{
+    public ObservableValue<int> Count { get; } = new ObservableValue<int>(0);
+}
+```
+
+### 2. 注册 Model: CounterContext.cs {#context}
 
 ```csharp
 using Runestone.AesirArchitecture;
 
-// [InternalContext]:标记为框架内部用途,使其不出现在用户工作流的 Context 选择器中
-//(如 AesirModules Binder 的「Context 类型」下拉)。业务项目通常**不加**该标记。
-public class CounterContext : AbstractContext<CounterContext>
+public sealed class CounterContext : AbstractContext<CounterContext>
 {
     protected override void Configure()
     {
-        // 第一课按具体类注册(无接口抽象)
         RegisterModel(new CounterModel());
     }
 }
 ```
 
-### 2. 定义 Model
+第一次通过 Presenter 获取 Model 时,框架会初始化 Context。只在 `Configure()` 中注册,不要在这里访问 `CounterContext.Instance`。
 
-```csharp
-[Serializable]
-public sealed class CounterModel : AbstractModel
-{
-    // 私有字段 + 只读属性暴露可写 ObservableValue(快捷档 Presenter 可直改,封装不倒退)
-    [SerializeField] ObservableValue<int> count = new ObservableValue<int>(0);
+### 3. 转发点击和显示数字: CounterPanel.cs {#view}
 
-    public ObservableValue<int> Count => count;
-}
-```
-
-### 3. 定义被动 View(AesirMonoBehaviour)
+这是四个脚本里**唯一需要挂到场景物体上的组件**。它不知道数字如何计算,只负责按钮和文字。
 
 ```csharp
 using System;
+using Runestone.AesirArchitecture;
 using UnityEngine;
 using UnityEngine.UI;
-using Runestone.AesirArchitecture;
 
-public class CounterPanel : AesirMonoBehaviour
+public sealed class CounterPanel : AesirMonoBehaviour
 {
     [SerializeField] Text countText;
     [SerializeField] Button increaseButton;
@@ -61,18 +74,16 @@ public class CounterPanel : AesirMonoBehaviour
     public event Action IncreaseClicked;
 
     void Awake() => _presenter = new CounterPresenter(this);
+    void OnEnable() => increaseButton.onClick.AddListener(RaiseClick);
+    void OnDisable() => increaseButton.onClick.RemoveListener(RaiseClick);
     void OnDestroy() => _presenter.Dispose();
 
-    void OnEnable() => increaseButton.onClick.AddListener(RaiseIncreaseClicked);
-    void OnDisable() => increaseButton.onClick.RemoveListener(RaiseIncreaseClicked);
-    void RaiseIncreaseClicked() => IncreaseClicked?.Invoke();
-
-    // 只负责机械赋值,不接触 Model
+    void RaiseClick() => IncreaseClicked?.Invoke();
     public void SetCount(int count) => countText.text = count.ToString();
 }
 ```
 
-### 4. 定义 Presenter(纯 C#)
+### 4. 连接输入和数据: CounterPresenter.cs {#presenter}
 
 ```csharp
 using Runestone.AesirArchitecture;
@@ -86,125 +97,36 @@ public sealed class CounterPresenter : IPresenter<CounterContext>
     public CounterPresenter(CounterPanel view)
     {
         _view = view;
-        // GetModel 缓存为字段,避免每次字典查找
         _model = this.GetModel<CounterModel>();
-        // 订阅 Model 变化,句柄在 Dispose 中退订
-        _countHandle = _model.Count.AddListener(OnCountChanged);
-        _view.IncreaseClicked += OnIncreaseClicked;
-        // 同步初始值,避免界面停留在旧文本
-        OnCountChanged(_model.Count.Value);
+        _countHandle = _model.Count.AddListenerAndInvoke(_view.SetCount);
+        _view.IncreaseClicked += Increase;
     }
 
-    void OnCountChanged(int count) => _view.SetCount(count);
-
-    // 快捷档特有写法:Presenter 直改 ObservableValue
-    void OnIncreaseClicked() => _model.Count.Value++;
+    void Increase() => _model.Count.Value++;
 
     public void Dispose()
     {
+        _view.IncreaseClicked -= Increase;
         _countHandle.Dispose();
-        _view.IncreaseClicked -= OnIncreaseClicked;
     }
 }
 ```
 
-四个脚本挂上场景物体、按 Play 即可运行。完整示例见 `Counter-Mvp-Quick`(默认档)。MVC 备选写法见 `Counter-Mvc-Quick`(`MonoViewController<T>` 一个类兼 View 与 Controller,少一个脚本)。
+`AddListenerAndInvoke` 在订阅时立即显示当前值,所以第一次点击前就能看到 0。现成示例将订阅和首次刷新分开,在 `Start()` 调用 `SyncInitialValue()`。两种写法都要在销毁面板时解除订阅。
 
-> **三档渐进路径**(Model 暴露面逐档收窄,写入路径逐档归口;默认停在 Quick,按触发条件升档):
-> - **第一课(快捷档,默认)**:MVP ~4 个脚本 / MVC ~3 个脚本,Context + Model(可写 ObservableValue)+ 被动 View + Presenter(MVC 为 `MonoViewController<T>` 面板直改值);
-> - **第二课(标准档)**:Model 收窄为只读暴露 + 写方法;MVP 的 View 实现 `IXxxView` 契约,Presenter 直调写方法;
-> - **第三课(严格档,~10–11 个脚本)**:Model 接口注册,写入经 Command 分发、加工读取走 Query,View 按业务窄接口持有 Presenter / Controller。
->
-> 六份计数器示例逐课同构对照,差异只在刷新路径:MVC 的 View 自订阅 Model,MVP 的 View 被动、由 Presenter 推送。
+### 5. 在 Inspector 连接控件 {#wire}
 
-### 进阶:标准档与严格档
+1. 等四个文件编译通过。在 Hierarchy 创建 **UI → Canvas**,确认场景中有一个启用的 EventSystem。
+2. 在 Canvas 下创建 **UI → Legacy → Text** 和一个 **Button**。把文字移到按钮上方,按钮标签改为 `+1`。用于显示数字的组件必须是 `UnityEngine.UI.Text`,不能用 TextMeshPro 文本或按钮自己的标签代替。
+3. 把 `CounterPanel` 挂到 Canvas,将独立的 Text 拖到 **Count Text**,Button 拖到 **Increase Button**。代码已绑定点击事件,无需在 **On Click()** 再绑定一次。
+4. 按 **Play**,连续点击两次。应看到 **0 → 1 → 2**。
 
-下面以 MVC 侧为例(MVP 侧结构同构,只是 View 被动、由 Presenter 订阅 Model 并推送;标准档起 View 以 `IXxxView` 契约暴露,见 `Counter-Mvp-Standard` / `Counter-Mvp-Strict`)。标准档起 Model 收窄为**只读暴露 + 写方法**(View 拆出 `MonoView<T>` 与 Controller 分离);严格档进一步**按接口注册**、写入经 Command 分发、加工读取走 Query:
+**没有变化?** 先检查 Console 和两个 Inspector 引用。若按钮无法点击,检查 [EventSystem 和输入模块](../start/compatibility.md#integrations)。取不到 Model 时,确认 `RegisterModel` 和 `GetModel` 使用相同类型。
 
-```csharp
-public interface ICounterModel : IModel
-{
-    IReadOnlyObservableValue<int> Count { get; }
-    void Increase();
-    void Decrease();
-}
+## 什么时候需要更多分层? {#next}
 
-public sealed class CounterModel : AbstractModel, ICounterModel
-{
-    [SerializeField] ObservableValue<int> count = new ObservableValue<int>(0);
+- **Quick**:像上面这样直接修改计数,适合规则简单的原型。
+- **Standard**:当多个入口都要保证计数不能为负时,把规则放到 Model 的写方法中,对外暴露只读的可观察值。
+- **Strict**:当项目要求统一分派读写时,用 Command 写入,Presenter 通过 Query 读取结果再推送给 View,不直接订阅 Model。
 
-    public IReadOnlyObservableValue<int> Count => count;
-    public void Increase() => count.Value++;
-    public void Decrease() => count.Value--;
-
-    protected override void OnInitialize() { }
-}
-
-// 严格档:在 Configure() 内按接口注册(Register 与 Get 类型参数必须一致)
-protected override void Configure() => RegisterModel<ICounterModel>(new CounterModel());
-```
-
-```csharp
-// 严格档的 View 改用 MonoView<T>(仅只读能力)并按业务窄接口持有纯 C# Controller
-public class UICounterPanel : MonoView<CounterContext>
-{
-    [SerializeField] Text countText;
-    [SerializeField] Button increaseButton;
-
-    ICounterModel _model;
-    CounterController _ctrl;
-
-    void Start()
-    {
-        _model = this.GetModel<ICounterModel>();
-        _model.Count.AddListenerAndInvoke(UpdateCountText)
-            .RemoveListenerWhenGameObjectOnDestroyed(gameObject);
-        _ctrl = new CounterController();
-    }
-
-    void OnEnable() => increaseButton.onClick.AddListener(_ctrl.Increase);
-    void OnDisable() => increaseButton.onClick.RemoveListener(_ctrl.Increase);
-
-    public void UpdateCountText(int count) => countText.text = count.ToString();
-}
-```
-
-### Command / Query(严格档写入 / 加工读取)
-
-```csharp
-// 定义命令(写操作)
-public class AddScoreCommand : AbstractCommand
-{
-    protected override void OnExecute()
-    {
-        var model = this.GetModel<IScoreModel>();
-        model.AddScore(10);
-    }
-}
-
-// Controller / Presenter 中执行
-this.ExecuteCommand<AddScoreCommand>();
-```
-
-## 导入示例
-
-Package Manager → Aesir Architecture → **Samples** 标签页,按需导入:
-
-| 示例 | 档次 | 亮点 |
-|------|------|------|
-| `Counter-Mvp-Quick / Standard / Strict` | MVP 三课(默认模式) | 与 MVC 逐课同构,View 被动、Presenter 推送 |
-| `Counter-Mvc-Quick / Standard / Strict` | MVC 三课(备选) | View 兼 Controller 直改 → 只读暴露 + 写方法 → Command 写 + Query 读 |
-| `MiniEvent` / `ObservableValue` | 工具类 | MiniEvent 用法 / Odin Drawer 演示(后者需 Odin) |
-| `ObservableCollections` | 工具类 | 单轨变更通知 `AddListener` 与集合运算(ContextMenu 驱动) |
-| `RuntimeInitializeLoadType` | 进阶 | 五个初始化时机的执行顺序与静态重置最佳实践(Editor-only) |
-| `AesirTimer` | 工具类 | 延时 / 冷却 / 重复 / 暂停 + 只读查询面板与自定义 Inspector |
-
-本仓库用户也可直接浏览工程根 `Assets/Samples/AesirArchitecture/` 目录;示例场景可运行,构建时自动剔除(整文件 `#if UNITY_EDITOR`)。包用户请从 Release 案例包或 Package Manager 的 Samples 标签页获取示例。完整游戏案例 `Assets/PlaneWar/`(纵版射击)位于仓库根而非包内,克隆仓库后直接打开 `Assets/PlaneWar/Scenes/PlaneWar.unity` 即可运行。
-
-> Getting Started 窗口(Tools → Aesir → Getting Started)可一键导入:未导入示例点击右侧「导入 Sample」按钮,确认框含示例介绍与导入位置(可取消),确认后直接导入到 `Assets/Samples/` 并自动刷新示例清单。
-
-## 下一步
-
-- [特性一览](features.md) — 核心机制速览与选型决策
-- [概览](index.md) — 架构角色与三档渐进路径
-- [FAQ](../faq.md) — 高频问题与陷阱修法
+不需要逐档升级。想比较同一界面的六种写法,看[示例总览](../product/samples.md);偏好让 View 自己订阅时,可对照 [MVC 备选模式](mode-decisions.md)。需要管理预制体和面板显示时,再学[第一个 UI 面板](../modules/getting-started.md)。

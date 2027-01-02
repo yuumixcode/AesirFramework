@@ -1,112 +1,47 @@
 ---
-description: "AesirFramework 能力全景:两包分工、核心机制一览、可选集成与明确的设计边界。"
+description: "按游戏开发任务选择 Aesir Architecture 或 Aesir Modules,了解架构分层、可选依赖及适用边界。"
 ---
 
 # 特性总览
 
-AesirFramework 不是"Unity 全家桶",而是**一套可分层引入的工程骨架**:RAA 负责架构与运行时基础,RAM 在你需要 UI / 事件 / 音频 / 场景能力时补上来。
+**只需要架构、事件和计时器?** 安装 Aesir Architecture 即可。需要管理面板、音频、场景或存档时,再加 Aesir Modules。两个包的[安装顺序和更新方式](../start/installation.md)取决于你的项目使用 Package Manager 还是源码导入。
 
-## 两包分工
+## Aesir Architecture: 组织游戏逻辑 {#architecture}
 
-| | **Aesir Architecture**(RAA) | **Aesir Modules**(RAM) |
+| 游戏中的问题 | 可以使用 | 继续阅读 |
 | --- | --- | --- |
-| 定位 | 渐进式 MVC / MVP 架构核心 | 建立在 RAA 之上的功能模块集合 |
-| 依赖 | 无 | RAA |
-| 组成 | Context、Model/Service、Command/Query、View/Controller/Presenter、响应式属性、轻量事件、PlayerLoop 生命周期、计时器 | UI 框架、事件模块、音频模块、场景模块、脚本文档生成 |
-| 渐进档位 | 快捷 → 标准 → 严格(MVC/MVP 各三档) | 模块可单独删除,模块间零依赖 |
-| 典型使用者 | 项目核心逻辑、数据层、表现层分层 | 需要现成 UI 栈 / 场景管理 / 音频门面的项目 |
+| 分数和血量由谁保存? | Model 持有运行时数据,Context 负责装配和查找,跨模块协调交给 Service | [架构概念](../architecture/concepts.md) |
+| 按钮点击后在哪里改数据? | 默认用 MVP Quick。View 转发点击,纯 C# Presenter 处理输入并刷新显示 | [计数器教程](../architecture/getting-started.md) |
+| 多处界面都要显示背包内容 | `ObservableValue<T>` 通知单值变化,可观察列表、字典和集合通知增删改 | [可观察值](../architecture/observable.md) · [集合](../architecture/observable-collections.md) |
+| 本地回调或跨模块广播 | 直接持有事件时用 `MiniEvent`;跨模块分发、优先级、取消传播和订阅者过滤用 `EventModule` | [事件模块](../architecture/events.md) |
+| 延时、冷却、重复触发与每帧更新 | `AesirTimer` 负责计时,`AesirPlayerLoop` 为纯 C# 对象提供帧回调 | [架构特性](../architecture/features.md) |
 
-## 核心机制
+### 什么时候需要更严格的分层? {#tiers}
 
-<div class="aesir-value-grid" markdown>
+以扣除金币为例。原型阶段直接修改数值就够了。如果商店和升级面板都需要检查余额,可以把扣款规则集中到 Model。若还要统一所有写操作和读取入口,再引入 Command / Query。
 
-<div class="aesir-value-card" markdown>
+| 档位 | 写入 | MVP 如何刷新 |
+| --- | --- | --- |
+| **Quick** (默认) | Presenter 直接修改可写值 | 订阅变化并推送给被动 View |
+| **Standard** | Model 暴露只读值,Presenter 调用写方法 | 订阅变化,通过 View 接口推送 |
+| **Strict** | 按接口注册,通过 Command 写入 | 通过 Query 读取后显式推送 |
 
-**Context 架构根**
+不要求每个项目都走到 Strict。需要 View 自己订阅时可选 MVC,见[模式选择](../architecture/mode-decisions.md)和[六份计数器示例](samples.md)。
 
-`AbstractContext<T>` 是纯 C# 静态单例,在 `Configure()` 里注册 Model / Service,首次访问 `Instance` 触发按序初始化。不用 GameObject,不用场景物体,也不做多实例。
+## Aesir Modules: 接入常用功能 {#modules}
 
-</div>
+| 游戏中的问题 | 可以使用 | 继续阅读 |
+| --- | --- | --- |
+| 显示常驻 HUD、带蒙版的弹窗或角色血条 | `UIModule` 管理面板和窗口,`WorldSpaceUICanvas` 跟随场景物体 | [第一个面板](../modules/getting-started.md) · [UI 手册](../modules/ui.md) |
+| 同时播放音效,切歌时淡入淡出 | `AudioModule` 管理 2D 音效、背景音乐和分通道音量 | [音频](../modules/audio.md) |
+| 切换关卡或叠加加载场景 | `SceneModule` 管理加载、卸载和激活,可选 UniTask 和 Addressables 集成 | [场景](../modules/scene.md) |
+| 存取进度并在主存档损坏时尝试恢复 | `SaveModule` 提供存档槽、备份回退、迁移和自动保存 | [存档](../modules/save.md) |
+| 减少 UI 引用接线工作或生成 API 文档 | Binder、Script Doc Generator (均需 Odin Inspector) | [模块特性](../modules/features.md) |
 
-<div class="aesir-value-card" markdown>
+## 使用边界 {#limits}
 
-**能力接口组合**
+- **生命周期**:每种 Context 使用一个共享实例,只在 `Configure()` 中注册。切换存档时更新业务数据,不要在运行中替换已被订阅的 Model。
+- **执行方式**:框架面向 Unity 主线程。Command / Query 同步执行,不自带异步队列或撤销栈。
+- **资源与音频**:UI 默认用 Resources,自定义加载器需同步返回预制体。场景的 Addressables 集成不改变这一点。3D 空间音频和混音请使用 Unity 的原生能力。
 
-View / Controller / Presenter 按需组合 `ICanGetModel`、`ICanExecuteCommand` 等细粒度能力,而不是继承大而全的基类。`ExecuteCommand` 是硬墙,`GetModel` 是建议性约束。
-
-</div>
-
-<div class="aesir-value-card" markdown>
-
-**ObservableValue**
-
-Model 持有可写实例,View 通过 `IReadOnlyObservableValue<T>` 订阅。`AddListenerAndInvoke` 一次写完"立即刷一次 + 后续订阅",返回句柄可绑定到 GameObject 生命周期。
-
-</div>
-
-<div class="aesir-value-card" markdown>
-
-**MiniEvent**
-
-零分配的轻量事件:直接多播调用,无装箱无字典。返回 `AutoRemoveListenerHandle` 自动退订;异常语义与原生 C# 事件一致(fail-fast)。
-
-</div>
-
-<div class="aesir-value-card" markdown>
-
-**PlayerLoop 帧钩子**
-
-`AesirPlayerLoop.Register(phase, callback)` 把纯 C# 对象挂进 Unity 的 PlayerLoop,不需要 MonoBehaviour 也能收到每帧回调。第三方 SDK 改过 PlayerLoop 后调用 `EnsureInjected()` 自愈。
-
-</div>
-
-<div class="aesir-value-card" markdown>
-
-**计时器**
-
-`AesirTimer.Countdown(5f, OnReady)` 让纯 C# 层直接延时、做冷却、跑完成度进度条:每个计时器是独立实例,到期自动出队,`Progress` 可直接喂 UI。另有 `AesirTimer.NextFrame(...)` 与不受 `Time.timeScale` 影响的 `unscaled` 选项。
-
-</div>
-
-<div class="aesir-value-card" markdown>
-
-**Domain Reload 安全**
-
-静态状态全部显式重置:非泛型单例类内自重置,泛型类经 `ResetStaticsAssistant` 补位(引擎对泛型类的 RIOLM 会静默跳过)。反复进出 Play Mode 无残留。
-
-</div>
-
-</div>
-
-## 功能矩阵
-
-| 领域 | RAA | RAM | 详见 |
-| --- | --- | --- | --- |
-| 分层架构 | Context、Model / Service、Command / Query、View / Controller / Presenter、六档渐进 | — | [架构概念](../architecture/concepts.md) |
-| 数据驱动 UI | `ObservableValue`、可观察集合(List / Dictionary / HashSet) | — | [响应式与事件](../architecture/observable.md) |
-| 事件 | `MiniEvent` / `MiniEvent<T>` | `EventModule`:Script 订阅、4 档优先级、订阅者过滤器、取消传播、SO 资产化、公开诊断 API | [事件模块](../architecture/events.md) |
-| UI | — | `UIRoot` 预设与自定义整数 Canvas 层、`UIModule` 面板/窗口生命周期、批量关闭白名单、完整只读状态、Binder 组件绑定 | [UI 框架](../modules/ui.md) |
-| 场景 | — | `SceneModule` 加载 / 叠加 / 卸载、`SceneAssetWrapper`、协程与 UniTask 双驱动 | [场景模块](../modules/scene.md) |
-| 音频 | — | SFX 独占音源轮询、BGM 淡入淡出、三通道音量持久化 | [音频模块](../modules/audio.md) |
-| 文档 | — | Script Doc Generator(反射生成 API 文档)+ Summary 工具(需 Odin) | [Modules 特性](../modules/features.md) |
-| 编辑器工具 | 更新器、Getting Started、锚点定位、构建剔除 | 场景设置窗口、依赖补全、Binder 工具链 | [包内更新器](../architecture/updater.md) |
-
-## 设计边界
-
-极简是 RAA 的第一排序标准,以下能力**明确不做**,避免你去找不存在的 API:
-
-- **事件总线 / EventChannel** —— 跨模块通信用互相 `GetModel` + `ObservableValue` 订阅,或直接引用 `MiniEvent`
-- **Context 多实例** —— CRTP 泛型单例;多存档 / 多房间在业务层建模
-- **Command / Query 的池化、async、Undo/Redo** —— 保持同步、无缓存
-- **时间调度的完整形态** —— 只保留 `AesirTimer`(一次性延时 / 冷却进度 / 下一帧 / 正计时秒表 / 按间隔重复的 `Every` · `Interval` · `Frequency`,实例可 `Pause()` / `Resume()`);不做对象池,也没有每帧回调形态
-- **View 生命周期脚手架** —— 面板生命周期交由 RAM 的 `UIModule`
-- **线程安全** —— 只保证主线程使用
-- **对象池 / DI 容器 / AudioMixer / 3D 音频** —— 用上游或引擎原生能力
-
-RAM 的边界更宽(功能模块的"面"是价值),但同样不做导航栈、per-panel Canvas、每音效 Stop 等低频能力。
-
-## 继续阅读
-
-- [示例总览](samples.md) —— 两包共 16 个可导入示例
-- [版本与下载](releases.md) —— 版本策略与三种获取方式
-- [路线图](roadmap.md) —— 已知缺口与后续计划
+查看[兼容性](../start/compatibility.md)、[版本与下载](releases.md)或[路线图](roadmap.md)。

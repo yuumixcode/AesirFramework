@@ -81,7 +81,10 @@
 ```bash
 git clone https://github.com/yuumixcode/AesirFramework.git
 # 国内加速 / mainland China: git clone https://cnb.cool/runestone-game/AesirFramework.git
+cd AesirFramework
 ```
+
+**首次打开工程前必须先装工作区扩展 TJGenerators**。宿主工程的 `Packages/manifest.json` 有一条指向 `../.codely-cli/extensions/TJGenerators/Packages/cn.tuanjie.ai.generators` 的本地路径依赖，该目录不入库；未安装就打开 Unity 会报包缺失、相关脚本不编译。按 [`.codely-cli/RESTORE.md`](./.codely-cli/RESTORE.md) 重装扩展（TJGenerators 须先于 Unity 启动）。只安装发布包的用户不需要这一步。
 
 #### 预热包缓存（不开 GUI）
 
@@ -96,12 +99,15 @@ Unity -batchmode -quit -projectPath . -nographics -logFile /dev/null
 > This is a **multi-package monorepo** — two sub-packages live under `Assets/Runestone/`, each with its own `package.json`, `README.md`, and `CHANGELOG.md`.
 
 ```
-Assets/Runestone/
-├── AesirArchitecture/      # Aesir Architecture 包源（不依赖其他 Aesir 子包）
-└── AesirModules/           # Aesir Modules 包源（依赖 Architecture）
+Assets/
+├── Runestone/
+│   ├── AesirArchitecture/  # Aesir Architecture 包源（不依赖其他 Aesir 子包）
+│   └── AesirModules/       # Aesir Modules 包源（依赖 Architecture）
+├── Samples/<子包>/          # 示例编写主位（包内 Samples~/ 为 UPM 镜像）
+└── Tests/<子包>/            # 测试主位（0.39.0 起已移出包目录）
 ```
 
-详细目录与程序集结构见 [`CODELY.md`](./CODELY.md)。
+UPM 用户可按需导入 `Samples~/` 中的示例；基础 `.unitypackage` 不含示例。两者都不含测试。详细目录与程序集结构见 [`CODELY.md`](./CODELY.md)。
 
 ### 编码规范
 
@@ -124,15 +130,15 @@ Assets/Runestone/
 ### 测试要求
 
 - 框架: Unity Test Framework 1.1.33（NUnit 断言）
-- Edit 模式测试放在 `Assets/Runestone/<子包>/Tests/Editor/`
-- Play 模式测试放在 `Assets/Runestone/<子包>/Tests/Runtime/`
+- Edit 模式测试放在 `Assets/Tests/<子包>/Editor/`
+- Play 模式测试放在 `Assets/Tests/<子包>/Runtime/`
 - **每个新行为都要补测试** / Every new behavior must include tests
 - PR 前所有测试必须通过 / All tests must pass before opening a PR
 
-跑测试：
+以下命令在项目根目录运行。请确保该项目未在编辑器中打开。将 `editmode` 换为 `playmode` 即可运行 PlayMode 测试。不要同时传入 `-runTests` 和 `-quit`。
 
 ```bash
-Unity -batchmode -quit -projectPath . \
+Unity -batchmode -projectPath . \
        -testPlatform editmode -runTests \
        -testResults TestResults.xml -logFile test.log
 ```
@@ -216,7 +222,7 @@ Unity -batchmode -quit -projectPath . \
    | Bug 修复 | 该包 `CHANGELOG.md` `[Unreleased]` 的 Fixed + 回归测试 |
    | 改 asmdef 或测试 | 无文档变更，但必须重跑全部测试 |
 
-   > 包内只写"当前怎么用"；设计取舍和历史演进不要写进产品文档。示例主位在 `Samples/`，改完用 `python3 .codely-cli/skills/sync-samples/scripts/sync_samples.py --check` 确认镜像零漂移。
+   > 包内只写"当前怎么用"；设计取舍和历史演进不要写进产品文档。示例主位在 `Assets/Samples/<子包>/`（包内 `Samples~/` 为镜像），改完用 `python3 .codely-cli/skills/sync-samples/scripts/sync_samples.py --check` 确认镜像零漂移。
 
 6. **跑门禁**：编译 0 error → EditMode 全绿 → 改了运行时行为再跑 PlayMode。
 7. **提交**：一个功能一个 commit，message 说清"为什么"；PR 描述引用相关 Issue。
@@ -235,20 +241,20 @@ Unity -batchmode -quit -projectPath . \
 
 ### Table of Contents
 
-- [Code of Conduct](#code-of-conduct-1)
+- [Code of Conduct](#code-of-conduct)
 - [How to Contribute](#how-to-contribute)
   - [Reporting Bugs](#reporting-bugs)
   - [Suggesting Features](#suggesting-features)
   - [Contributing Code](#contributing-code)
   - [Improving Docs](#improving-docs)
-- [Development Setup](#development-setup-1)
-- [Repository Structure](#repository-structure-1)
-- [Coding Standards](#coding-standards-1)
-- [Testing Requirements](#testing-requirements-1)
-- [Commit Conventions](#commit-conventions-1)
-- [Pull Request Workflow](#pull-request-workflow-1)
-- [Iteration Checklist](#iteration-checklist-1)
-- [Getting Help](#getting-help-1)
+- [Development Setup](#development-setup)
+- [Repository Structure](#repository-structure)
+- [Coding Standards](#coding-standards)
+- [Testing Requirements](#testing-requirements)
+- [Commit Conventions](#commit-conventions)
+- [Pull Request Workflow](#pull-request-workflow)
+- [Iteration Checklist](#iteration-checklist)
+- [Getting Help](#getting-help)
 
 ### Code of Conduct
 
@@ -278,9 +284,9 @@ This project follows the [Contributor Covenant v2.1](./CODE_OF_CONDUCT.md). By p
 #### Contributing Code
 
 1. Fork the repo.
-2. Branch from `main` (see [Pull Request Workflow](#pull-request-workflow-1)).
+2. Branch from `main` (see [Pull Request Workflow](#pull-request-workflow)).
 3. Develop under `Assets/Runestone/<sub-package>/`.
-4. Follow [Coding Standards](#coding-standards-1).
+4. Follow [Coding Standards](#coding-standards).
 5. Add / update tests.
 6. Ensure all tests pass.
 7. Open a PR against `main`.
@@ -301,7 +307,10 @@ Clone:
 ```bash
 git clone https://github.com/yuumixcode/AesirFramework.git
 # 国内加速 / mainland China: git clone https://cnb.cool/runestone-game/AesirFramework.git
+cd AesirFramework
 ```
+
+**Install the workspace extension TJGenerators before opening the project for the first time.** The host project's `Packages/manifest.json` declares a local path dependency on `../.codely-cli/extensions/TJGenerators/Packages/cn.tuanjie.ai.generators`, which is not committed; opening Unity without it fails package resolution and leaves related scripts uncompilable. Follow [`.codely-cli/RESTORE.md`](./.codely-cli/RESTORE.md) to restore extensions (TJGenerators must be installed before launching Unity). Users who only install released packages do not need this step.
 
 Pre-warm package cache without GUI:
 
@@ -314,12 +323,15 @@ Unity -batchmode -quit -projectPath . -nographics -logFile /dev/null
 > This is a **multi-package monorepo** — two sub-packages live under `Assets/Runestone/`, each with its own `package.json`, `README.md`, and `CHANGELOG.md`.
 
 ```
-Assets/Runestone/
-├── AesirArchitecture/      # Aesir Architecture source
-└── AesirModules/           # Aesir Modules source (depends on Architecture)
+Assets/
+├── Runestone/
+│   ├── AesirArchitecture/  # Aesir Architecture source
+│   └── AesirModules/       # Aesir Modules source (depends on Architecture)
+├── Samples/<pkg>/          # Authored samples (Samples~/ inside each package is the UPM mirror)
+└── Tests/<pkg>/            # Authored tests (moved out of packages in 0.39.0)
 ```
 
-See [`CODELY.md`](./CODELY.md) for detailed layout.
+UPM users can import samples from `Samples~/`. The base `.unitypackage` excludes samples. Neither distribution includes tests. See [`CODELY.md`](./CODELY.md) for detailed layout.
 
 ### Coding Standards
 
@@ -342,15 +354,15 @@ See [`CODELY.md`](./CODELY.md) for detailed layout.
 ### Testing Requirements
 
 - Framework: Unity Test Framework 1.1.33 (NUnit assertions)
-- Edit-mode tests in `Assets/Runestone/<pkg>/Tests/Editor/`
-- Play-mode tests in `Assets/Runestone/<pkg>/Tests/Runtime/`
+- Edit-mode tests in `Assets/Tests/<pkg>/Editor/`
+- Play-mode tests in `Assets/Tests/<pkg>/Runtime/`
 - **Every new behavior needs tests**
 - All tests must pass before PR
 
-Run tests:
+Run from the project root with the project closed in the editor. For PlayMode tests, replace `editmode` with `playmode`. Do not combine `-runTests` with `-quit`.
 
 ```bash
-Unity -batchmode -quit -projectPath . \
+Unity -batchmode -projectPath . \
        -testPlatform editmode -runTests \
        -testResults TestResults.xml -logFile test.log
 ```
@@ -432,7 +444,7 @@ For one feature from branch to PR, complete the steps below in order. **Finishin
    | Bug fix | that package's `CHANGELOG.md` `[Unreleased]` Fixed + a regression test |
    | asmdef or test change | no doc change, but rerun the full test suite |
 
-   > Package docs describe only "how to use it now"; design rationale and history do not belong in product docs. Samples are authored in `Samples/` — after editing, run `python3 .codely-cli/skills/sync-samples/scripts/sync_samples.py --check` to confirm the mirror has zero drift.
+   > Package docs describe only "how to use it now"; design rationale and history do not belong in product docs. Samples are authored in `Assets/Samples/<pkg>/` (`Samples~/` inside each package is the mirror) — after editing, run `python3 .codely-cli/skills/sync-samples/scripts/sync_samples.py --check` to confirm the mirror has zero drift.
 
 6. **Run the gates**: compile with 0 errors → EditMode all green → PlayMode only if runtime behavior changed.
 7. **Commit**: one feature per commit, message explains "why"; reference the related Issue in the PR description.
