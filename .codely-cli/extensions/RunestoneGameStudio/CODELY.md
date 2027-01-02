@@ -1,6 +1,6 @@
 # 符文石游戏工作室（Runestone Game Studio）
 
-**任意 Unity／团结引擎项目可装的 AI 编码技能扩展**，中文名「符文石游戏工作室」，v2.0.0。13 个 AesirFramework 技能 + 1 个通用 Odin Inspector 技能 = 14 技能，另有 22 篇按需加载的 `references/`（含 2 篇实战模板）。用 Unity／团结引擎 + AesirFramework 做独立游戏时使用——从零规划目录结构与搭工程骨架、组织 Context/Model/View/Controller（默认 Quick 档）、做面板与弹窗、发事件解耦、加音效与背景音乐、切场景与加载进度、存档读档与备份回退、把原生 MonoBehaviour 代码迁进框架；用 Odin Inspector 做编辑器工具时也直接用本扩展，无需 AesirFramework。
+**任意 Unity／团结引擎项目可装的 AI 编码技能扩展**，中文名「符文石游戏工作室」，v2.1.0。13 个 AesirFramework 技能 + 1 个通用 Odin Inspector 技能 = 14 技能，另有 22 篇按需加载的 `references/`（含 2 篇实战模板）。用 Unity／团结引擎 + AesirFramework 做独立游戏时使用——从零规划目录结构与搭工程骨架、组织 Context/Model/View/Controller（默认 Quick 档）、做面板与弹窗、发事件解耦、加音效与背景音乐、切场景与加载进度、存档读档与备份回退、把原生 MonoBehaviour 代码迁进框架；用 Odin Inspector 做编辑器工具时也直接用本扩展，无需 AesirFramework。
 
 **面向独立游戏，主打精简 + 渐进式**：默认走最低档 Quick 且默认模式为 MVP（被动 View 不持有 Model，Presenter 是纯 C#，刷新推荐订阅可观察源）；MVC 降为备选，人手写或纯透传面板更省类。不建接口、不做只读包装、直接持具体类，只在确需扩展时升档；Strict 档保持 Query 拉取 + 显式推送，不订阅。
 

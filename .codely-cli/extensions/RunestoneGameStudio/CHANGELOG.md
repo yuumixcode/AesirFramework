@@ -2,6 +2,14 @@
 
 本扩展的版本号在 `gemini-extension.json` 的 `version`。技能正文的唯一主位是本扩展 `skills/`，包内不再有副本。
 
+## 2.1.0 — 2027-01-02
+
+补齐版本元数据同步，对齐主仓 0.40.0 已落地的技能内容更新；框架包运行时代码零改动，技能正文沿用现行内容。
+
+### 变更
+
+- **版本与变更记录补齐**：主仓 0.40.0 发版提交 `f003c91` 已把破坏性契约对应的技能内容同步进 5 个文件（`aesir-core-api` 的 Interval/Frequency 修复与 Context 注册权限收窄、`aesir-events` 的 fail-fast 与诊断开关、`aesir-pitfalls` 第 10 条），但扩展清单版本、CHANGELOG 与主仓 `CODELY.md` 的版本引用仍停在 2.0.0。本次将清单 `version` 升为 2.1.0、补本条 CHANGELOG 并更新两处版本引用，使扩展版本与已落地内容一致、通过 `validate.py` 一致性门禁。扩展版本号仍为独立 semver 线，不跟随主仓 0.40.x；`bump_version.py` 未登记扩展版本位置是本次滞后的根因，记录在案供后续决定是否纳入发版脚本。
+
 ## 2.0.0 — 2026-12-14
 
 扩展改名为**符文石游戏工作室（Runestone Game Studio）**，从 AesirFramework 专属附录升级为任意 Unity／团结引擎项目可装的通用技能扩展；框架包运行时代码零改动，按用户裁决不进规格文档。

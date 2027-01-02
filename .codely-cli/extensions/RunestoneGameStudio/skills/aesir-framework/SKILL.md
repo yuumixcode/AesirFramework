@@ -5,7 +5,7 @@ description: AesirFramework（RAA）入口编码指南。用 Aesir 写游戏代�
 
 # AesirFramework 入口
 
-**AesirFramework = RAA（渐进式 MVC/MVP 架构）+ RAM（功能模块：UI / 事件 / 音频 / 场景）**。两个包经 Git URL 安装（`AesirArchitecture-latest` / `AesirModules-latest`，GitHub 优先，连不上再走 `cnb.cool/runestone-game/AesirFramework`），RAM 缺 RAA 时经菜单 `Tools/Aesir/Modules/Install Dependencies` 一键补装。
+**AesirFramework = RAA（渐进式 MVC/MVP 架构）+ RAM（功能模块：UI / 音频 / 场景 / 保存）**。两个包经 Git URL 安装（`AesirArchitecture-latest` / `AesirModules-latest`，GitHub 优先，连不上再走 `cnb.cool/runestone-game/AesirFramework`），RAM 缺 RAA 时经菜单 `Tools/Aesir/Modules/Install Dependencies` 一键补装。
 
 > **写代码前先过依赖门禁**：探测工程实际装了哪个包 → 读记忆（记忆明确禁止装 RAM 就不装）→ 没有明确禁止就必须询问开发者是否经 Git URL 安装（GitHub 优先、CNB 兜底）。完整判定表与命令见 `aesir-router` 的「依赖门禁」。缺包时不要用原生 API 顶替。
 

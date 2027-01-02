@@ -444,7 +444,7 @@ Unity 侧无自定义构建脚本；示例脚本整文件 `#if UNITY_EDITOR`，�
 
 ### AI 技能与 Codely 环境（`.codely-cli/`）
 
-**技能正文的唯一主位**：`.codely-cli/extensions/RunestoneGameStudio/skills/`（整包扩展「符文石游戏工作室」，`gemini-extension.json` v2.0.0），14 个技能（13 个 `aesir-*` + 通用 `odin-inspector`）+ 22 篇按需加载的 `references/`（含 2 篇实战模板）：
+**技能正文的唯一主位**：`.codely-cli/extensions/RunestoneGameStudio/skills/`（整包扩展「符文石游戏工作室」，`gemini-extension.json` v2.1.0），14 个技能（13 个 `aesir-*` + 通用 `odin-inspector`）+ 22 篇按需加载的 `references/`（含 2 篇实战模板）：
 
 | 技能 | 覆盖 |
 |---|---|
