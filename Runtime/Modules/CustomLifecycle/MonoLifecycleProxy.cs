@@ -44,7 +44,11 @@ namespace Runestone.AesirArchitecture
         bool _invoking;
 
         long _nextInsertionIndex;
-        bool _playerLoopRegistered;
+
+        // Awake 注册 playerLoop 时保存两份句柄，销毁时精确释放，去掉重复注册状态与方法组注销
+        AutoRemoveListenerHandle _beforeUpdateHandle;
+        AutoRemoveListenerHandle _afterUpdateHandle;
+
         bool _sortDirty;
 
         // Unity 帧回调统一转发为对应的 MonoLifecycleEvent。四个方法私有不 virtual，对外只暴露事件与
@@ -71,12 +75,12 @@ namespace Runestone.AesirArchitecture
 
         void OnApplicationFocus(bool focused)
         {
-            InvokeEvent(MonoLifecycleEvent.OnApplicationFocus);
+            InvokeEvent(MonoLifecycleEvent.OnApplicationFocus, focused);
         }
 
         void OnApplicationPause(bool pauseStatus)
         {
-            InvokeEvent(MonoLifecycleEvent.OnApplicationPause);
+            InvokeEvent(MonoLifecycleEvent.OnApplicationPause, pauseStatus);
         }
 
         void OnApplicationQuit()
@@ -126,7 +130,7 @@ namespace Runestone.AesirArchitecture
         /// <param name="evt">要订阅的生命周期事件类型</param>
         /// <param name="callback">事件触发时执行的回调委托</param>
         /// <param name="order">执行优先级，值越小越先执行；同 order 时按注册顺序执行</param>
-        /// <returns>用于后续自动移除该监听的句柄</returns>
+        /// <returns>用于后续自动移除该监听的句柄，Dispose 时按本次注册编号精确移除该条目</returns>
         public AutoRemoveListenerHandle AddListener(MonoLifecycleEvent evt, Action callback, int order = 0)
         {
             if (callback == null)
@@ -143,7 +147,7 @@ namespace Runestone.AesirArchitecture
 
             if (_invoking)
             {
-                _pendingChanges.Add(new PendingChange { Event = evt, IsAdd = true, Entry = entry });
+                _pendingChanges.Add(new PendingChange { Event = evt, Kind = PendingChangeKind.Add, Entry = entry });
             }
             else
             {
@@ -151,11 +155,40 @@ namespace Runestone.AesirArchitecture
                 MarkDirty(evt);
             }
 
-            return new AutoRemoveListenerHandle(() => RemoveListener(evt, callback));
+            // 句柄按本次注册编号精确移除，避免同委托跨 order 注册时误删其它档位的监听
+            return new AutoRemoveListenerHandle(() => RemoveListenerByInsertionIndex(evt, entry.InsertionIndex));
+        }
+
+        // 自动接口订阅：传递 Unity 原值的有参回调，与无参手动监听共用同一有序列表、排序与退订规则。
+        AutoRemoveListenerHandle AddStateListener(MonoLifecycleEvent evt, Action<bool> callback, int order = 0)
+        {
+            if (callback == null)
+            {
+                throw new ArgumentNullException(nameof(callback));
+            }
+
+            var entry = new ListenerEntry
+            {
+                BoolCallback = callback,
+                Order = order,
+                InsertionIndex = _nextInsertionIndex++
+            };
+
+            if (_invoking)
+            {
+                _pendingChanges.Add(new PendingChange { Event = evt, Kind = PendingChangeKind.Add, Entry = entry });
+            }
+            else
+            {
+                GetOrCreateList(evt).Add(entry);
+                MarkDirty(evt);
+            }
+
+            return new AutoRemoveListenerHandle(() => RemoveListenerByInsertionIndex(evt, entry.InsertionIndex));
         }
 
         /// <summary>
-        /// 移除指定事件的监听者
+        /// 移除指定事件的监听者（按委托倒查最后一个同委托实例；句柄注销走按编号精确移除，两者语义不同）
         /// </summary>
         /// <param name="evt">目标生命周期事件类型</param>
         /// <param name="callback">要移除的回调委托，必须与注册时传入的实例相同</param>
@@ -163,7 +196,8 @@ namespace Runestone.AesirArchitecture
         {
             if (_invoking)
             {
-                _pendingChanges.Add(new PendingChange { Event = evt, IsAdd = false, Callback = callback });
+                _pendingChanges.Add(new PendingChange
+                    { Event = evt, Kind = PendingChangeKind.RemoveByCallback, Callback = callback });
                 return;
             }
 
@@ -171,7 +205,36 @@ namespace Runestone.AesirArchitecture
             {
                 for (var i = list.Count - 1; i >= 0; i--)
                 {
-                    if (list[i].Callback == callback)
+                    // 有参自动接口条目 Callback 为 null，只经句柄按编号移除，不参与手动按委托倒查
+                    if (list[i].Callback != null && list[i].Callback == callback)
+                    {
+                        list.RemoveAt(i);
+                        return;
+                    }
+                }
+            }
+        }
+
+        // 按注册编号精确移除句柄对应的监听项；_invoking 时进入挂起队列，与 RemoveListener 一致。
+        void RemoveListenerByInsertionIndex(MonoLifecycleEvent evt, long insertionIndex)
+        {
+            if (_invoking)
+            {
+                _pendingChanges.Add(new PendingChange
+                    { Event = evt, Kind = PendingChangeKind.RemoveByInsertionIndex, InsertionIndex = insertionIndex });
+                return;
+            }
+
+            RemoveListenerByInsertionIndexCore(evt, insertionIndex);
+        }
+
+        void RemoveListenerByInsertionIndexCore(MonoLifecycleEvent evt, long insertionIndex)
+        {
+            if (_sortedListeners.TryGetValue(evt, out var list))
+            {
+                for (var i = list.Count - 1; i >= 0; i--)
+                {
+                    if (list[i].InsertionIndex == insertionIndex)
                     {
                         list.RemoveAt(i);
                         return;
@@ -225,12 +288,12 @@ namespace Runestone.AesirArchitecture
 
             if (obj is ICustomOnApplicationFocus af)
             {
-                handles.Add(AddListener(MonoLifecycleEvent.OnApplicationFocus, af.OnCustomApplicationFocus));
+                handles.Add(AddStateListener(MonoLifecycleEvent.OnApplicationFocus, af.OnCustomApplicationFocus));
             }
 
             if (obj is ICustomOnApplicationPause ap)
             {
-                handles.Add(AddListener(MonoLifecycleEvent.OnApplicationPause, ap.OnCustomApplicationPause));
+                handles.Add(AddStateListener(MonoLifecycleEvent.OnApplicationPause, ap.OnCustomApplicationPause));
             }
 
             if (obj is ICustomOnApplicationQuit aq)
@@ -272,7 +335,7 @@ namespace Runestone.AesirArchitecture
             InvokeEvent(MonoLifecycleEvent.AfterUpdate);
         }
 
-        void InvokeEvent(MonoLifecycleEvent evt)
+        void InvokeEvent(MonoLifecycleEvent evt, bool state = false)
         {
             if (!_sortedListeners.TryGetValue(evt, out var list) || list.Count == 0)
             {
@@ -286,7 +349,15 @@ namespace Runestone.AesirArchitecture
                 // 快照语义：遍历期间列表被冻结（增删进入挂起队列），循环不受增删影响
                 for (var i = 0; i < list.Count; i++)
                 {
-                    list[i].Callback();
+                    var entry = list[i];
+                    if (entry.BoolCallback != null)
+                    {
+                        entry.BoolCallback(state);
+                    }
+                    else
+                    {
+                        entry.Callback();
+                    }
                 }
             }
             finally
@@ -307,14 +378,18 @@ namespace Runestone.AesirArchitecture
             for (var i = 0; i < _pendingChanges.Count; i++)
             {
                 var change = _pendingChanges[i];
-                if (change.IsAdd)
+                switch (change.Kind)
                 {
-                    GetOrCreateList(change.Event).Add(change.Entry);
-                    MarkDirty(change.Event);
-                }
-                else
-                {
-                    RemoveListener(change.Event, change.Callback);
+                    case PendingChangeKind.Add:
+                        GetOrCreateList(change.Event).Add(change.Entry);
+                        MarkDirty(change.Event);
+                        break;
+                    case PendingChangeKind.RemoveByCallback:
+                        RemoveListener(change.Event, change.Callback);
+                        break;
+                    case PendingChangeKind.RemoveByInsertionIndex:
+                        RemoveListenerByInsertionIndexCore(change.Event, change.InsertionIndex);
+                        break;
                 }
             }
 
@@ -357,26 +432,19 @@ namespace Runestone.AesirArchitecture
 
         void RegisterToPlayerLoop()
         {
-            if (_playerLoopRegistered)
+            if (_beforeUpdateHandle.IsCreated)
             {
                 return;
             }
 
-            AesirPlayerLoop.Register(AesirLifecyclePhase.BeforeUpdate, OnBeforeUpdate);
-            AesirPlayerLoop.Register(AesirLifecyclePhase.AfterUpdate, OnAfterUpdate);
-            _playerLoopRegistered = true;
+            _beforeUpdateHandle = AesirPlayerLoop.Register(AesirLifecyclePhase.BeforeUpdate, OnBeforeUpdate);
+            _afterUpdateHandle = AesirPlayerLoop.Register(AesirLifecyclePhase.AfterUpdate, OnAfterUpdate);
         }
 
         void UnregisterFromPlayerLoop()
         {
-            if (!_playerLoopRegistered)
-            {
-                return;
-            }
-
-            AesirPlayerLoop.Unregister(AesirLifecyclePhase.BeforeUpdate, OnBeforeUpdate);
-            AesirPlayerLoop.Unregister(AesirLifecyclePhase.AfterUpdate, OnAfterUpdate);
-            _playerLoopRegistered = false;
+            _beforeUpdateHandle.Dispose();
+            _afterUpdateHandle.Dispose();
         }
 
         List<ListenerEntry> GetOrCreateList(MonoLifecycleEvent evt)
@@ -396,6 +464,7 @@ namespace Runestone.AesirArchitecture
         struct ListenerEntry
         {
             public Action Callback;
+            public Action<bool> BoolCallback;
             public int Order;
             public long InsertionIndex;
         }
@@ -406,9 +475,20 @@ namespace Runestone.AesirArchitecture
         struct PendingChange
         {
             public MonoLifecycleEvent Event;
-            public bool IsAdd;
+            public PendingChangeKind Kind;
             public Action Callback;
+            public long InsertionIndex;
             public ListenerEntry Entry;
+        }
+
+        /// <summary>
+        /// 挂起变更类型：新增、按委托移除（手动）、按注册编号移除（句柄）。
+        /// </summary>
+        enum PendingChangeKind
+        {
+            Add,
+            RemoveByCallback,
+            RemoveByInsertionIndex
         }
 
         #region 单例

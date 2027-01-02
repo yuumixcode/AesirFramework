@@ -127,11 +127,6 @@ namespace Runestone.AesirArchitecture
         /// <summary>环形缓冲默认容量。</summary>
         public const int DefaultCapacity = 256;
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-#else
-        static bool _enabled = false;
-#endif
-
         static AesirEventTraceSnapshot[] _traces = new AesirEventTraceSnapshot[DefaultCapacity];
         static int _nextWriteIndex;
 
@@ -139,7 +134,11 @@ namespace Runestone.AesirArchitecture
         /// 是否采集诊断数据。默认：编辑器与 Development Build 为 true，正式包为 false。
         /// 可在运行时切换；关闭后不再产生新快照，已有快照保留至 <see cref="ClearTraces" />。
         /// </summary>
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         public static bool Enabled { get; set; } = true;
+#else
+        public static bool Enabled { get; set; } = false;
+#endif
 
         /// <summary>
         /// 环形缓冲容量。设置时会重建缓冲并保留最近 <c>min(原数量, 新容量)</c> 条快照。
@@ -157,9 +156,10 @@ namespace Runestone.AesirArchitecture
 
                 var keep = Mathf.Min(TraceCount, capacity);
                 var next = new AesirEventTraceSnapshot[capacity];
+                // 环形缓冲按旧到新写入，保留区也从旧到新回填，使 GetRecentTraceAt(0) 仍是最新
                 for (var i = 0; i < keep; i++)
                 {
-                    next[i] = GetRecentTraceAt(i);
+                    next[i] = GetRecentTraceAt(keep - 1 - i);
                 }
 
                 _traces = next;
@@ -200,9 +200,10 @@ namespace Runestone.AesirArchitecture
             return result;
         }
 
-        /// <summary>清空所有链路快照。</summary>
+        /// <summary>清空所有链路快照，并解除历史对参与者的强引用（容量不变）。</summary>
         public static void ClearTraces()
         {
+            Array.Clear(_traces, 0, _traces.Length);
             TraceCount = 0;
             _nextWriteIndex = 0;
         }
@@ -407,7 +408,7 @@ namespace Runestone.AesirArchitecture
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             Enabled = true;
 #else
-            _enabled = false;
+            Enabled = false;
 #endif
         }
     }

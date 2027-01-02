@@ -5,6 +5,38 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.40.0] - 2027-01-02
+
+> **破坏性变更版本**：5 项公开契约收窄与行为变更（Context 注册权限、只读观察者接口、RemoveRange 通知顺序、生命周期焦点/暂停状态、EventModule 业务异常 fail-fast）与 6 项缺陷修复，均集中在 Aesir Architecture。升级前请备份工程，详见下方各条迁移要求。Aesir Modules 本版无运行时变更，仅同步版本号。
+
+### Fixed
+
+- **事件诊断开关与记录失真**：`AesirEventDiagnostics.Enabled` 删除死字段 `_enabled`，改用编译期默认值初始化与重置
+  （编辑器与 Development Build 开启、正式包关闭，运行期仍可切换）；`TraceCapacity` 调容按旧到新回填保留最新在前；
+  `ClearTraces()` 清空数组释放参与者强引用；`EventModule.RemoveFromRegistry` 仅在真实移除成功时记解绑，避免批量移除后释放旧句柄重复记账。
+- **Interval 漏触发与卡顿追赶**：`IntervalTimer` 改用双精度累计有效时间与单一边界规则 `PlanPoints` 统一触发点与
+  `RemainingExecutions`，恰好落在终点的完整间隔同样有效、不足一间隔的尾段不触发；一帧跨过多个计划点只回调一次并跳到最新点，不补发过期点。
+- **Frequency 长期偏慢**：`FrequencyTimer` 改用双精度相位累计 `有效秒数 × Hz`，跨过整数只回调一次并减去全部完整周期保留小数余量，
+  帧长非周期整数因子时维持目标平均频率；`Remaining` / `Progress` 由同一相位换算。不再宣称与 `Every` 等价，`Every` 仍每次触发后等待完整间隔。
+- **事件空分发与退订副作用**：`EventModule.InvokeEvent` 缺席日志按事件参数运行期实际类型去重，不把不同派生事件合并为基类；
+  `RaiseEvent` 把复位提前到查订阅表之前，模块存在但无监听者时亦清除上一趟取消结果，且拒绝同实例重入先于复位；
+  `RemoveListener` 两个无句柄入口改走非创建查询，不创建模块或宿主。
+- **PlayerLoop 与生命周期精确退订**：`AesirPlayerLoop.Register` 与 `MonoLifecycleProxy.AddListener` 在入队前分配
+  `InsertionIndex`，自动注销句柄按该编号精确移除本次注册，避免同一委托跨优先级注册时误删其它档位；
+  手动按委托移除、同优先级稳定排序与本趟快照语义不变。
+- **HashSet 删除通知载荷**：`ObservableHashSet<T>.Remove` 经 `TryGetValue` 取回集合中实际存储的元素后删除，
+  `OldItem` 携带该元素而非等值查询参数；`RemoveRange` 复用同一路径，索引仍为 -1。
+
+### Changed
+
+- **BREAKING — Context 注册权限收窄**：`IContext` 移除 `RegisterModel` / `RegisterService`，`AbstractContext<T>` 的两个注册方法改为 `protected`，移除初始化完成后的即时装配分支；注册只在派生类 `Configure()` 中完成，不再支持运行时外部装配或动态替换。**迁移要求**：把外部注册统一前移到 `Configure()`；运行时状态变化改由业务模块写 Model 的可观察值，测试隔离用 `Context.Instance.Dispose()` 后重新访问 `Instance` 重建全新上下文。
+- **BREAKING — 只读观察者接口不再暴露全局管理能力**：`InvokeEvent()` / `ClearListeners()` 从 `IReadOnlyObservableValue<T>` 移到可写接口 `IObservableValue<T>`；`ClearListeners()` 从共享观察契约 `IObservableCollection<T>` 移到可写集合接口 `IObservableList<T>` / `IObservableDictionary<TKey, TValue>` / `IObservableHashSet<T>`，具体类实现不变。**迁移要求**：强制刷新与对象池归还前的全量清理改由持有可写接口或具体类的通知源所有者执行；只读消费者各自 Dispose 自己的句柄，无需 Quick 档额外包装。
+- **BREAKING — `ObservableList<T>.RemoveRange` 按原索引降序通知**：整批删除后按删除前索引从大到小逐项发 `Remove`（如 `[A,B,C,D,E]` 删 `RemoveRange(1,3)` 发 `D@3 → C@2 → B@1`），源与镜像逐条按 `OldStartingIndex` 删除均得 `[A,E]`；新增与单项删除不变。**迁移要求**：移除消费端为升序删除维护的索引偏移修正。
+- **BREAKING — 生命周期自动接口传递焦点 / 暂停状态**：`ICustomOnApplicationFocus.OnCustomApplicationFocus(bool focused)` 与 `ICustomOnApplicationPause.OnCustomApplicationPause(bool paused)` 传递 Unity 原值，重复布尔值逐次送达、不靠次序推断；与无参手动 `AddListener` 共用同一有序回调链与退订规则。**迁移要求**：实现者补 `bool` 参数，删除按次数翻转的推断逻辑。
+- **BREAKING — `EventModule` 业务异常改 fail-fast**：过滤器或订阅者抛出的首个业务异常原样向发布方传播并终止当趟分发（含 `Last`），不再逐监听吞异常后继续投递；本层缓冲与分发标记由 `finally` 复位，失败投递不记成功快照，诊断监听 `TraceProduced` 异常仍隔离。**迁移要求**：必须执行的收尾用业务侧 `finally` 承担，不要依赖 `Last` 档在异常路径执行。
+- **Timer 引擎统一完成与首次入队挂钩**：`Rearm()` 返回 false 时由引擎收口完成态（兼容已显式 `Finish()` 的派生类，不重复记账）；驱动钩子改为首次入队才注册、未使用不挂钩，关闭域重载进入下一轮后先重开旧实例也能正常推进；`Countdown` / `Every` 共用普通倒计时推进，删去 `AesirTimer` 的同名内部静态转发（经继承仍可访问）。
+- **内部精简与调用约定**：精简角色接口与定位器的重复继承、复用无参 Command 注入路径、`CloneCollection` 以 `ArraySegment<T>` 表达有效段、订阅方法名改为按需读取；`AesirPlayerLoop.EnsureInjected` 单次读取 PlayerLoop 树、最多写回一次，`MonoLifecycleProxy` 持有两份驱动句柄精确释放；在 Context / 模块 / 句柄 XML 与文档写明单一所有者、初始化与释放禁区及替代写法，不新增防御代码。
+
 ## [0.39.2] - 2026-12-29
 
 ### Changed

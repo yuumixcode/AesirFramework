@@ -41,12 +41,8 @@ namespace Runestone.AesirArchitecture
         }
 
         /// <typeparam name="T">命令类型，必须实现 <see cref="ICommand" /> 并有无参构造函数</typeparam>
-        public static void ExecuteCommand<T>(this ICanExecuteCommand self) where T : ICommand, new()
-        {
-            var command = new T();
-            command.SetContext(self.Context);
-            command.Execute();
-        }
+        public static void ExecuteCommand<T>(this ICanExecuteCommand self) where T : ICommand, new() =>
+            self.ExecuteCommand(new T());
 
         public static TResult ExecuteQuery<TResult>(this ICanExecuteQuery self, IQuery<TResult> query)
         {

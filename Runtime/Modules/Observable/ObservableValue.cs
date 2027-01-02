@@ -71,8 +71,9 @@ namespace Runestone.AesirArchitecture
         /// <inheritdoc />
         public AutoRemoveListenerHandle AddListenerAndInvoke(Action<T> callback)
         {
+            // AddListener 已对 null 抛 ArgumentNullException（MiniEvent 前提），此处直接调用
             var handle = AddListener(callback);
-            callback?.Invoke(value);
+            callback(value);
             return handle;
         }
 

@@ -16,6 +16,10 @@ namespace Runestone.AesirArchitecture
     /// 分发期可靠性：自动检测并清理已销毁的 Unity 对象订阅者（死引用）；
     /// 支持 <see cref="AesirEventArgs.WithFilter" /> 声明的订阅者过滤器实现精确投递；
     /// 可通过 <c>executionMsLimit</c> 开启分发耗时告警；支持 <see cref="AesirEventArgs.Cancel" /> 取消传播。
+    /// <para>
+    /// <b>异常策略（fail-fast）</b>：过滤器或订阅者抛出的首个业务异常原样传播给发布方并终止当趟分发（含 Last），
+    /// 与 <see cref="MiniEvent" /> 一致；调用方须在业务侧用 <c>finally</c> 承担必须执行的收尾，
+    /// 不要依赖 Last 档在异常路径执行。诊断监听 <see cref="AesirEventDiagnostics.TraceProduced" /> 的异常仍被隔离。
     /// </para>
     /// <para>
     /// <b>快照语义</b>：每趟分发基于注册表快照迭代——回调内退订/注册只影响后续分发，不干扰本趟。
@@ -69,10 +73,13 @@ namespace Runestone.AesirArchitecture
         {
             if (!TryGetExisting(out var module))
             {
-                if (!_quitting && !_tearingDown && _missingLoggedTypes.Add(typeof(TEventArgs)))
+                // 缺席日志以参数运行期实际类型去重：经 Invoke(sender) / 资产 Raise() 发布时
+                // 编译期泛型为基类 AesirEventArgs，用 typeof(TEventArgs) 会把不同派生事件合并为一次
+                var eventType = eventArgs?.GetType() ?? typeof(TEventArgs);
+                if (!_quitting && !_tearingDown && _missingLoggedTypes.Add(eventType))
                 {
                     AesirArchitectureDebug.LogError(nameof(EventModule),
-                        $"事件模块不存在，无法分发 {typeof(TEventArgs).Name}；本次事件已跳过。" +
+                        $"事件模块不存在，无法分发 {eventType.Name}；本次事件已跳过。" +
                         "请先添加订阅（会自动创建模块）或预放置 EventModule。");
                 }
 
@@ -133,16 +140,17 @@ namespace Runestone.AesirArchitecture
 
             eventArgs.SetSender(sender);
 
+            // 复用实例不得把上一趟的取消状态与过滤器解析缓存带入本趟。
+            // 复位在查订阅表之前：即使本趟无监听者，也清除上一趟取消结果；
+            // IsNonCancellable 与过滤器属于配置，不随趟复位。重入层使用不同参数实例，不影响外层
+            eventArgs.ResetCancellationState();
+            eventArgs.ResetDispatchCaches();
+
             var eventType = eventArgs.GetType();
             if (!Bindings.TryGetValue(eventType, out var list) || list.Count == 0)
             {
                 return;
             }
-
-            // 复用实例不得把上一趟的取消状态与过滤器解析缓存带入本趟。
-            // 重入层使用不同参数实例，复位只作用于本实例，不影响外层
-            eventArgs.ResetCancellationState();
-            eventArgs.ResetDispatchCaches();
 
             // 重入（订阅者回调内同步发布其他实例）时：性能计时与诊断采集只对顶层生效，
             // 避免内层 Restart/Stop 破坏外层计时
@@ -172,6 +180,7 @@ namespace Runestone.AesirArchitecture
             eventArgs.Dispatching = true;
             var count = buffer.Count;
             var invokedCount = 0;
+            var elapsedMs = 0f;
             try
             {
                 for (var i = 0; i < count; i++)
@@ -192,27 +201,40 @@ namespace Runestone.AesirArchitecture
                         continue;
                     }
 
-                    try
+                    // 业务异常快速失败：过滤器或订阅者抛出的首个异常原样传播，终止本趟分发（含 Last），
+                    // 由本层 finally 归还缓冲并复位分发状态；必须执行的收尾由业务自身 finally 承担。
+                    if (filters != null && !PassFilters(filters, eventArgs, binding))
                     {
-                        if (filters != null && !PassFilters(filters, eventArgs, binding))
-                        {
-                            continue;
-                        }
+                        continue;
+                    }
 
-                        binding.Invoke(eventArgs);
-                        invokedCount++;
-                    }
-                    catch (Exception ex)
+                    binding.Invoke(eventArgs);
+                    invokedCount++;
+                }
+
+                if (deadBindings.Count > 0)
+                {
+                    RemoveDeadBindings(deadBindings, eventType.Name);
+                }
+
+                if (measureExecution)
+                {
+                    DispatchStopwatch.Stop();
+                    elapsedMs = (float)DispatchStopwatch.Elapsed.TotalMilliseconds;
+                    if (executionMsLimit > 0f && elapsedMs > executionMsLimit)
                     {
-                        // 分发路径只有 Script 订阅的委托直调，不存在 TargetInvocationException 包装，
-                        // 其诊断信息在此统一补齐：订阅者身份 + 事件名 + 内层异常（若有）
-                        var inner = ex.InnerException != null
-                            ? $"，内层异常：{ex.InnerException.Message}"
-                            : string.Empty;
-                        AesirArchitectureDebug.LogError(nameof(EventModule),
-                            $"事件分发异常：{ex.Message}" + $"（订阅者 {binding.Subscriber}，事件 " +
-                            $"{eventType.Name}{inner}）");
+                        AesirArchitectureDebug.LogWarning(nameof(EventModule),
+                            $"事件 {eventType.Name} 分发耗时 {elapsedMs:F2}ms（{count} 个订阅者），" +
+                            $"超过阈值 {executionMsLimit}ms。");
                     }
+                }
+
+                // 诊断采集只对顶层分发生效；门面内部有 Enabled 快速判断，关闭时零构造。
+                // 事件类型取运行期实际类型而非 typeof(TEventArgs)：非泛型 Invoke()/Invoke(sender)
+                // 会把编译期参数推断为基类 AesirEventArgs，用泛型参数会误报为基类
+                if (!reentrant && AesirEventDiagnostics.Enabled)
+                {
+                    AesirEventDiagnostics.RecordRaised(eventArgs, eventType, invokedCount, count, elapsedMs);
                 }
             }
             finally
@@ -220,32 +242,11 @@ namespace Runestone.AesirArchitecture
                 _dispatchDepth--;
                 eventArgs.Dispatching = false;
                 buffer.Clear();
-            }
-
-            if (deadBindings.Count > 0)
-            {
-                RemoveDeadBindings(deadBindings, eventType.Name);
-            }
-
-            var elapsedMs = 0f;
-            if (measureExecution)
-            {
-                DispatchStopwatch.Stop();
-                elapsedMs = (float)DispatchStopwatch.Elapsed.TotalMilliseconds;
-                if (executionMsLimit > 0f && elapsedMs > executionMsLimit)
+                deadBindings.Clear();
+                if (measureExecution)
                 {
-                    AesirArchitectureDebug.LogWarning(nameof(EventModule),
-                        $"事件 {eventType.Name} 分发耗时 {elapsedMs:F2}ms（{count} 个订阅者），" +
-                        $"超过阈值 {executionMsLimit}ms。");
+                    DispatchStopwatch.Stop();
                 }
-            }
-
-            // 诊断采集只对顶层分发生效；门面内部有 Enabled 快速判断，关闭时零构造。
-            // 事件类型取运行期实际类型而非 typeof(TEventArgs)：非泛型 Invoke()/Invoke(sender)
-            // 会把编译期参数推断为基类 AesirEventArgs，用泛型参数会误报为基类
-            if (!reentrant && AesirEventDiagnostics.Enabled)
-            {
-                AesirEventDiagnostics.RecordRaised(eventArgs, eventType, invokedCount, count, elapsedMs);
             }
         }
 
@@ -556,7 +557,10 @@ namespace Runestone.AesirArchitecture
                 return;
             }
 
-            Instance.RemoveSubscriber(subscriber, typeof(TEventArgs));
+            if (TryGetExisting(out var module))
+            {
+                module.RemoveSubscriber(subscriber, typeof(TEventArgs));
+            }
         }
 
         /// <summary>
@@ -574,7 +578,10 @@ namespace Runestone.AesirArchitecture
                 return;
             }
 
-            Instance.RemoveSubscriber(subscriber, null);
+            if (TryGetExisting(out var module))
+            {
+                module.RemoveSubscriber(subscriber, null);
+            }
         }
 
         #endregion
@@ -643,18 +650,19 @@ namespace Runestone.AesirArchitecture
 
         void RemoveFromRegistry(BindingInfo info)
         {
-            if (Bindings.TryGetValue(info.EventType, out var list))
+            if (Bindings.TryGetValue(info.EventType, out var list) && list.Remove(info))
             {
-                list.Remove(info);
                 if (list.Count == 0)
                 {
                     Bindings.Remove(info.EventType);
                 }
-            }
 
-            if (AesirEventDiagnostics.Enabled)
-            {
-                AesirEventDiagnostics.RecordUnbound(info);
+                // 仅实际从列表移除成功才记解绑：批量入口 RemoveSubscriberFromList 已逐条记账，
+                // 旧句柄随后 Dispose 不应重复补记
+                if (AesirEventDiagnostics.Enabled)
+                {
+                    AesirEventDiagnostics.RecordUnbound(info);
+                }
             }
         }
 

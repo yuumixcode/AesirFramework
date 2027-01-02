@@ -1,10 +1,9 @@
 using System;
-using System.Collections.Generic;
 
 namespace Runestone.AesirArchitecture
 {
     /// <summary>
-    /// 计时器门面：静态工厂负责"选哪一种形态"，调度引擎的测试 / 调试入口委托给 <see cref="AbstractTimer" />。
+    /// 计时器门面：静态工厂负责"选哪一种形态"；调度引擎的测试 / 调试入口由 <see cref="AbstractTimer" /> 继承而来。
     /// </summary>
     /// <remarks>
     /// 创建即开始；返回的实例可持有引用查询进度 / 取消，也可丢弃（到期自动出队，不泄漏）。
@@ -72,27 +71,6 @@ namespace Runestone.AesirArchitecture
         /// <param name="ticksPerSecond">每秒触发次数，必须大于 0。</param>
         public static FrequencyTimer Frequency(int ticksPerSecond, Action onTick, bool unscaled = false) =>
             new FrequencyTimer(ticksPerSecond, onTick, unscaled);
-
-        #endregion
-
-        #region 调度引擎委托（测试与调试窗口入口）
-
-        internal static void Reset() => AbstractTimer.Reset();
-
-        internal static void TickOnce(float deltaTime, float unscaledDeltaTime) =>
-            AbstractTimer.TickOnce(deltaTime, unscaledDeltaTime);
-
-        internal static int RunningCount => AbstractTimer.RunningCount;
-
-        internal static void CopyRunning(List<AbstractTimer> buffer) => AbstractTimer.CopyRunning(buffer);
-
-        internal static int CreatedCount => AbstractTimer.CreatedCount;
-
-        internal static int FinishedCount => AbstractTimer.FinishedCount;
-
-        internal static int CancelledCount => AbstractTimer.CancelledCount;
-
-        internal static int PassCount => AbstractTimer.PassCount;
 
         #endregion
     }

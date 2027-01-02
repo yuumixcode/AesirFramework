@@ -3,7 +3,7 @@ namespace Runestone.AesirArchitecture
     /// <summary>
     /// 表现层控制器接口：读写 Model / Service，并持有命令与查询的执行入口。MVC 的入口角色。
     /// </summary>
-    public interface IController : IContextHolder, ICanGetModel, ICanGetService, ICanExecuteCommand,
+    public interface IController : ICanGetModel, ICanGetService, ICanExecuteCommand,
         ICanExecuteQuery { }
 
     /// <summary>

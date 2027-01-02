@@ -10,7 +10,7 @@ namespace Runestone.AesirArchitecture
     /// <see cref="AbstractContext{T}" /> 用两个实例分别管理 <c>IModel</c> 与 <c>IService</c>。
     /// </remarks>
     [Serializable]
-    public sealed class GenericLocator<T> : IGenericLocator<T>, IDisposable where T : class
+    public sealed class GenericLocator<T> : IGenericLocator<T> where T : class
     {
         // 注册键的插入顺序：GetAll 按此枚举，让"按注册顺序"成为结构保证，
         // 而不是依赖 Dictionary 枚举顺序这一无 .NET 契约保证的实现细节。

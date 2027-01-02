@@ -16,7 +16,7 @@ namespace Runestone.AesirArchitecture
         /// <summary>
         /// 创建 Tag 过滤器。
         /// </summary>
-        /// <param name="tag">目标 Tag，须已在 TagManager 中定义，否则 CompareTag 会抛异常并被分发隔离捕获。</param>
+        /// <param name="tag">目标 Tag，须已在 TagManager 中定义，否则 CompareTag 会抛异常并按 fail-fast 终止当趟分发。</param>
         /// <exception cref="ArgumentNullException">tag 为 null 时抛出。</exception>
         /// <exception cref="ArgumentException">tag 为空串时抛出（CompareTag("") 语义无意义，按 fail-fast 在发布期拒绝）。</exception>
         public WithTag(string tag)

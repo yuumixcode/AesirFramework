@@ -26,6 +26,14 @@ namespace Runestone.AesirArchitecture
     /// <para>
     /// 帧粒度结算，误差 ±1 帧；每个计时器一次 Gen0 堆分配，不做对象池；卡顿帧单次到期形态只回调一次（不补发），避免"越慢越忙"。
     /// </para>
+    /// <para>
+    /// <b>调用约定（低频误用只作文档禁止，不加防御代码）</b>：`Countdown` / `Every` / `Interval` 的时长与
+    /// `Frequency` 的 ticksPerSecond 须为正值；无限实例（`Every` 无限次、`Frequency`、`Stopwatch`）须由持有方在合适时机
+    /// <see cref="Cancel" /> / <see cref="Dispose" />，否则等同泄漏源。本轮已进入到期缓冲的回调不会被撤回（Cancel 只影响
+    /// 尚未结算的后续轮次）；"下一次结算"不等于"下一帧号"——结算发生在 <see cref="AesirPlayerLoop.BeforeUpdate" />，
+    /// 在结算之后创建的实例要等下一帧、在结算之前创建的实例可能当帧即结算。禁止在推进阶段（<see cref="Advance" /> /
+    /// <see cref="Rearm" /> 或到期回调）动态增删注册表，框架不做防御兜底。
+    /// </para>
     /// </remarks>
     public abstract class AbstractTimer : IDisposable
     {
@@ -92,7 +100,6 @@ namespace Runestone.AesirArchitecture
                 return;
             }
 
-            EnsureScheduled();
             Register();
         }
 
@@ -107,6 +114,10 @@ namespace Runestone.AesirArchitecture
         /// <summary>
         /// 一次到期回调记账后调用：true = 重新装填并留在注册表，false = 完成并出队。
         /// </summary>
+        /// <remarks>
+        /// 返回 false 时由引擎为尚未完成的实例收口完成态（可重开），派生类无需显式 <see cref="Finish" />；
+        /// 已显式 Finish 的实例不会被重复记账。
+        /// </remarks>
         protected abstract bool Rearm();
 
         #endregion
@@ -125,6 +136,22 @@ namespace Runestone.AesirArchitecture
 
         protected float SelectDelta(float deltaTime, float unscaledDeltaTime) =>
             UsesUnscaled ? unscaledDeltaTime : deltaTime;
+
+        /// <summary>
+        /// 普通倒计时推进：累减剩余时间，归零即到期。Countdown 与 Every 共用（02/03 的触发算法不变）。
+        /// </summary>
+        protected bool AdvanceCountdown(float deltaTime, float unscaledDeltaTime)
+        {
+            RemainingValue -= SelectDelta(deltaTime, unscaledDeltaTime);
+
+            if (RemainingValue > 0f)
+            {
+                return false;
+            }
+
+            RemainingValue = 0f;
+            return true;
+        }
 
         /// <summary>
         /// 有限次数用尽则标记完成并返回 false，否则返回 true（留在注册表）。
@@ -313,10 +340,6 @@ namespace Runestone.AesirArchitecture
             CancelledCount = 0;
         }
 
-        // 必须在 SubsystemRegistration 之后注册，否则会被 Reset 一并清掉
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterAssembliesLoaded)]
-        static void InitializeAfterAssembliesLoaded() => EnsureScheduled();
-
         static void EnsureScheduled()
         {
             if (_scheduled)
@@ -373,6 +396,11 @@ namespace Runestone.AesirArchitecture
                     {
                         Running[write++] = timer;
                     }
+                    else if (!timer.IsFinished)
+                    {
+                        // 派生形态只返回 false 而未显式 Finish 时由引擎收口完成态；已显式 Finish 的不重复记账
+                        timer.MarkFinished();
+                    }
                 }
 
                 if (write < Running.Count)
@@ -413,6 +441,8 @@ namespace Runestone.AesirArchitecture
                 return;
             }
 
+            // 首次入队才挂钩驱动（构造或 Restart 均走此入口）；未创建任何计时器时不注册 PlayerLoop 回调
+            EnsureScheduled();
             _registered = true;
             Running.Add(this);
         }

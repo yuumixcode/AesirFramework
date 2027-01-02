@@ -21,18 +21,8 @@ namespace Runestone.AesirArchitecture
             interval, repeatCount, onTick, unscaled) { }
 
         /// <inheritdoc />
-        protected override bool Advance(float deltaTime, float unscaledDeltaTime)
-        {
-            RemainingValue -= SelectDelta(deltaTime, unscaledDeltaTime);
-
-            if (RemainingValue > 0f)
-            {
-                return false;
-            }
-
-            RemainingValue = 0f;
-            return true;
-        }
+        protected override bool Advance(float deltaTime, float unscaledDeltaTime) =>
+            AdvanceCountdown(deltaTime, unscaledDeltaTime);
 
         /// <inheritdoc />
         /// <remarks>重新装填间隔用 <c>= duration</c>：结算已把到期实例的剩余置 0，这里直接复位。</remarks>

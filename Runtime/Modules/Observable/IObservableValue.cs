@@ -1,3 +1,5 @@
+using System;
+
 namespace Runestone.AesirArchitecture
 {
     /// <summary>
@@ -18,5 +20,15 @@ namespace Runestone.AesirArchitecture
         /// 静默设置值，不触发通知。
         /// </summary>
         void SetValueSilently(T value);
+
+        /// <summary>
+        /// 强制通知一次当前值（值未变但需要刷新时使用）。仅通知源所有者可调用。
+        /// </summary>
+        void InvokeEvent();
+
+        /// <summary>
+        /// 断开全部监听（清的是监听者，不是值）。仅通知源所有者可调用，对象回收前统一摘除监听。
+        /// </summary>
+        void ClearListeners();
     }
 }

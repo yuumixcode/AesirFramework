@@ -12,7 +12,7 @@ namespace Runestone.AesirArchitecture
     /// 能力：GetModel, GetService, ExecuteCommand, ExecuteQuery
     /// </para>
     /// </summary>
-    public interface IPresenter : IContextHolder, ICanExecuteCommand, ICanExecuteQuery, ICanGetModel,
+    public interface IPresenter : ICanExecuteCommand, ICanExecuteQuery, ICanGetModel,
         ICanGetService, IDisposable { }
 
     /// <summary>

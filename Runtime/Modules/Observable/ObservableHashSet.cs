@@ -56,14 +56,18 @@ namespace Runestone.AesirArchitecture
 
         void ICollection<T>.Add(T item) => Add(item);
 
+        /// <summary>
+        /// 按比较器取回集合中实际存储的元素后删除，Remove 通知携带该实际元素而非查询参数。
+        /// </summary>
         public bool Remove(T item)
         {
-            if (!set.Remove(item))
+            if (!set.TryGetValue(item, out var actual))
             {
                 return false;
             }
 
-            _changedEvent.Invoke(CollectionChangedEventArgs<T>.Remove(item, -1));
+            set.Remove(actual);
+            _changedEvent.Invoke(CollectionChangedEventArgs<T>.Remove(actual, -1));
             return true;
         }
 

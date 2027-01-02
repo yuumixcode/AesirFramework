@@ -3,7 +3,7 @@ namespace Runestone.AesirArchitecture
     /// <summary>
     /// 同步命令接口：只写、无返回值（只读见 <see cref="IQuery{TResult}" />）。
     /// </summary>
-    public interface ICommand : IContextHolder, ICanSetContext, ICanGetModel, ICanGetService,
+    public interface ICommand : ICanSetContext, ICanGetModel, ICanGetService,
         ICanExecuteCommand
     {
         /// <remarks>

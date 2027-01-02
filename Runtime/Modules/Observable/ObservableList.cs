@@ -191,11 +191,12 @@ namespace Runestone.AesirArchitecture
                 return;
             }
 
-            // 先拷贝被移除区间再移除：通知需要按原始顺序携带被移除元素
+            // 先拷贝被移除区间再移除：通知按删除前索引降序携带被移除元素，
+            // 镜像列表逐条按 OldStartingIndex 删除时不会因前移而错位。
             using (var clone = new CloneCollection<T>(items, index, count))
             {
                 items.RemoveRange(index, count);
-                for (var i = 0; i < count; i++)
+                for (var i = count - 1; i >= 0; i--)
                 {
                     _changedEvent.Invoke(CollectionChangedEventArgs<T>.Remove(clone.Span[i], index + i));
                 }
