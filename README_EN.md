@@ -10,8 +10,8 @@ Start with a counter. The button reports a click, plain C# code changes the coun
 
 | What you need | Package | Package ID | Version |
 | --- | --- | --- | --- |
-| Game logic, observable state, events, timers | [Aesir Architecture](./Assets/Runestone/AesirArchitecture/README_EN.md) | `cn.runestone.aesir.architecture` | `0.40.0` |
-| UI, audio, scenes, saved games, API documentation tools | [Aesir Modules](./Assets/Runestone/AesirModules/README_EN.md) | `cn.runestone.aesir.modules` | `0.40.0` |
+| Game logic, observable state, events, timers | [Aesir Architecture](./Assets/Runestone/AesirArchitecture/README_EN.md) | `cn.runestone.aesir.architecture` | `0.40.1` |
+| UI, audio, scenes, saved games, API documentation tools | [Aesir Modules](./Assets/Runestone/AesirModules/README_EN.md) | `cn.runestone.aesir.modules` | `0.40.1` |
 
 **The counter only needs Architecture.** Modules requires Architecture. Install Architecture first, then add the matching version of Modules. Odin Inspector is optional unless you use Binder or Script Doc Generator.
 
@@ -52,7 +52,7 @@ Import `UI Module - Basic Usage` from **Aesir Modules → Samples**. Open `Sampl
 ### Other ways to install
 
 - **Offline or editable source:** Download the files from [GitHub Releases](https://github.com/yuumixcode/AesirFramework/releases) or [CNB](https://cnb.cool/runestone-game/AesirFramework/-/releases). For the counter, import `AesirArchitecture-v<version>.unitypackage`, then `AesirArchitecture-Samples-v<version>.unitypackage` from the same release. Even the combined `AesirFramework-v<version>.unitypackage` excludes samples. The UI demo needs the separate Modules sample pack.
-- **Pin a version:** The `latest` branch moves, but installed projects stay on a locked commit until you update them. Choose a published tag from Releases and use this URL format: `https://github.com/yuumixcode/AesirFramework.git?path=Assets/Runestone/AesirArchitecture#v0.40.0`.
+- **Pin a version:** The `latest` branch moves, but installed projects stay on a locked commit until you update them. Choose a published tag from Releases and use this URL format: `https://github.com/yuumixcode/AesirFramework.git?path=Assets/Runestone/AesirArchitecture#v0.40.1`.
 - **Clone this repository:** Before opening the development project, install TJGenerators using the [workspace setup instructions](./.codely-cli/RESTORE.md). The scenes are already in [Assets/Samples](./Assets/Samples/). You don't need this extension to use either package in your own project.
 
 [Installation and updates (Chinese)](https://yuumixcode.github.io/AesirFramework/start/installation/) · [Compatibility and input settings (Chinese)](https://yuumixcode.github.io/AesirFramework/start/compatibility/) · [Changelog](./CHANGELOG.md)

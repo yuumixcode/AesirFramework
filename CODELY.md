@@ -23,8 +23,8 @@
 
 | 包 | 包 ID | 版本 | 说明 |
 |---|---|---|---|
-| **Aesir Architecture（RAA）** | `cn.runestone.aesir.architecture` | 0.40.0 | 渐进式 MVC / MVP 架构：能力接口组合、Command/Query（CQRS 风格）、MiniEvent、ObservableValue / 可观察集合、AesirPlayerLoop、AesirTimer、事件模块、纯 C# Context + MonoBehaviour 适配层 |
-| **Aesir Modules（RAM）** | `cn.runestone.aesir.modules` | 0.40.0 | 功能模块：UI 框架（Panel + Canvas 根 Window）、音频模块、场景模块、保存模块、脚本文档生成（需 Odin） |
+| **Aesir Architecture（RAA）** | `cn.runestone.aesir.architecture` | 0.40.1 | 渐进式 MVC / MVP 架构：能力接口组合、Command/Query（CQRS 风格）、MiniEvent、ObservableValue / 可观察集合、AesirPlayerLoop、AesirTimer、事件模块、纯 C# Context + MonoBehaviour 适配层 |
+| **Aesir Modules（RAM）** | `cn.runestone.aesir.modules` | 0.40.1 | 功能模块：UI 框架（Panel + Canvas 根 Window）、音频模块、场景模块、保存模块、脚本文档生成（需 Odin） |
 
 依赖关系：**RAA 不依赖任何 Aesir 包**；**RAM 依赖 RAA**（`package.json` 中**不声明**该依赖，见下方"依赖补全"）。
 
@@ -525,7 +525,8 @@ Unity 侧无自定义构建脚本；示例脚本整文件 `#if UNITY_EDITOR`，�
 
 ## 当前状态与待办（2027-01-02）
 
-- 当前版本 **0.40.0**（2027-01-02，破坏性次版本）。上一稳定版 0.39.2（2026-12-29，补丁版）。
+- 当前版本 **0.40.1**（2027-01-02，文档补丁）。上一版本 0.40.0（2027-01-02，破坏性次版本）。
+- **0.40.1 落地内容**：精简根目录及两包的中英文 README，区分 UPM、Release 安装包与开发仓库的示例获取路径，修正 MVP Quick 计数器与 UI 面板教程，更新站点、FAQ 和贡献指南。相对 0.40.0 仅改文档和版本元数据，运行时、编辑器行为与公开 API 不变。
 - **0.40.0 落地内容**（RAA 审查 15 个变更，经 TJSpec 逐项提案 / 实施 / 归档；6 项缺陷修复 + 9 项变更，含 5 条 BREAKING）：
   1. **（RAA·修复 6 项）** 事件诊断开关与记录失真（`Enabled` 去死字段、调容回填、清空释放强引用、仅真实移除记账）、Interval 漏触发与卡顿追赶（`PlanPoints` 双精度累计、一帧多计划点只回调一次）、Frequency 长期偏慢（双精度相位累计、保留小数余量）、事件空分发与退订副作用（缺席日志按运行期类型去重、复位前移、无句柄退订走非创建查询）、PlayerLoop 与生命周期精确退订（入队前分配 `InsertionIndex` 按编号精确移除）、HashSet 删除通知载荷（`OldItem` 携带实际存储元素）。
   2. **（RAA·破坏性 5 项）** Context 注册权限收窄（`IContext` 移除注册方法、`AbstractContext` 注册改 `protected`，只在 `Configure()` 注册）、只读观察者接口不再暴露 `InvokeEvent` / `ClearListeners`（移到可写接口）、`ObservableList<T>.RemoveRange` 按原索引降序通知、生命周期自动接口传递焦点 / 暂停状态（补 `bool` 参数）、`EventModule` 业务异常改 fail-fast（首个异常原样传播终止当趟分发）。各条迁移要求已写入两包 CHANGELOG。
@@ -597,6 +598,7 @@ Unity 侧无自定义构建脚本；示例脚本整文件 `#if UNITY_EDITOR`，�
   4. **（RAM）UI 实例化简化** —— 移除停用模板机制改 `Instantiate → SetActive(false)`，实例名去重复 `(Clone)`；`Resources.Load` 资产语义实证与文档决策复盘。
   5. **移除 Binder / SDG 的 UI Toolkit 窗口** —— 两个工具只保留原 Odin 窗口，数据层零 Odin 依赖不改。
   6. **（AI 扩展）`AesirFrameworkGame` 1.2.0 → 1.3.0** —— 新增 `aesir-project-structure` 技能（12 技能），统一资产命名去类型前缀与工程目录约定；按 PlaneWar 三篇复盘优化 boot-scene / framework / ui / router 技能。
+- **本地检查（0.40.1 文档补丁，2027-01-02）**：`bump_version.py --check` 版本一致；`extract_release_notes.py` 可分别提取 0.40.1 两包说明及 0.40.0 原文；`zensical build --strict` 0 issue。仅准备版本元数据与文档，未运行 Unity 编译、EditMode 或 PlayMode，不作为正式发布的全量测试基线。
 - **门禁基线（0.40.0 发版，2027-01-02）**：编译 **0 error**；全量 EditMode **1138 通过 / 0 失败 / 4 已知环境跳过**；**PlayMode 未跑**（本仓 Unity 编辑器 PID 13904 占用 `Temp/UnityLockfile`，无法 batchmode 双开，已在各变更验收任务中如实标注）；`sync_samples --check` 零漂移；扩展 `validate.py` 0 错 0 警；`zensical build --strict` 0 issue；`openspec validate` 主规格 16/16 有效。
 - **门禁基线（0.39.2 发版，2026-12-29，batchmode）**：编译 **0 error**；全量 EditMode **981 total / 977 pass / 0 fail / 4 skip**，全量 PlayMode **47/47**，两者均正常退出；`sync_samples --check` 零漂移；扩展 `validate.py` 0 错 0 警；`zensical build --strict` 0 issue。
 - **门禁基线（0.39.1 发版，2026-12-15）**：按用户明确要求，本轮未运行编译、EditMode / PlayMode、`sync_samples`、扩展 `validate.py` 或 `zensical build --strict`，直接发版；既有验证记录不冒充本轮新结果。

@@ -1,11 +1,11 @@
 # Aesir Modules
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE.md)
-[![Version](https://img.shields.io/badge/version-0.40.0-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.40.1-blue.svg)](./CHANGELOG.md)
 [![Unity](https://img.shields.io/badge/Unity-2022.3%2B-black.svg)](https://unity.com/)
 [![English](https://img.shields.io/badge/README-English-blue.svg)](./README_EN.md)
 
-为 Unity / 团结引擎项目添加 UI、音频、场景管理和存档。需要 [Aesir Architecture](https://github.com/yuumixcode/AesirFramework/tree/main/Assets/Runestone/AesirArchitecture) `>= 0.40.0`，推荐两包使用同一版本。事件模块在 Architecture 中。
+为 Unity / 团结引擎项目添加 UI、音频、场景管理和存档。需要 [Aesir Architecture](https://github.com/yuumixcode/AesirFramework/tree/main/Assets/Runestone/AesirArchitecture) `>= 0.40.1`，推荐两包使用同一版本。事件模块在 Architecture 中。
 
 UI 示例使用 Unity UI（uGUI），无需 Odin Inspector，也无需预先创建模块配置。
 
@@ -80,7 +80,7 @@ public sealed class MenuBootstrap : MonoBehaviour
 | `SaveModule` | 存档槽、自动保存、备份回退与版本迁移 |
 | Binder、Script Doc Generator | 组件绑定与 API 文档生成，均需 Odin Inspector |
 
-**缺少依赖？** 请确认已安装 Architecture `>= 0.40.0`。如需补装滚动分支，可用 **Tools → Aesir → Modules → Install Dependencies**。UPM 锁定提交，升级时分别更新两个包，或重新添加相同的 Git URL。
+**缺少依赖？** 请确认已安装 Architecture `>= 0.40.1`。如需补装滚动分支，可用 **Tools → Aesir → Modules → Install Dependencies**。UPM 锁定提交，升级时分别更新两个包，或重新添加相同的 Git URL。
 
 ## 文档与许可
 

@@ -5,6 +5,15 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [0.40.1] - 2027-01-02
+
+### Changed
+
+- 精简中英文 README，说明如何从 UPM、同版 Release 案例包或开发仓库运行 MVP Quick 计数器。
+- 修正手写示例的挂载说明：只将 `CounterPanel` 挂到场景物体上。补齐 uGUI 控件接线、Presenter 初值同步与退订步骤。
+
+相对 0.40.0 仅更新文档和版本号。从更早版本升级时，请先阅读下方 0.40.0 的迁移说明。
+
 ## [0.40.0] - 2027-01-02
 
 > **破坏性变更版本**：5 项公开契约收窄与行为变更（Context 注册权限、只读观察者接口、RemoveRange 通知顺序、生命周期焦点/暂停状态、EventModule 业务异常 fail-fast）与 6 项缺陷修复，均集中在 Aesir Architecture。升级前请备份工程，详见下方各条迁移要求。Aesir Modules 本版无运行时变更，仅同步版本号。

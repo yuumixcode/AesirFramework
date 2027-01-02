@@ -11,11 +11,20 @@
 
 | 子包 | 包名 | 版本 |
 |------|------|------|
-| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.40.0** |
-| Aesir Modules | `cn.runestone.aesir.modules` | **0.40.0** |
+| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.40.1** |
+| Aesir Modules | `cn.runestone.aesir.modules` | **0.40.1** |
 
 !!! tip "版本策略"
     两包同号发版(CI 校验一致),推荐同版本安装。Aesir Modules 依赖 Aesir Architecture;Aesir Architecture 不依赖任何 Aesir 子包。
+
+## [0.40.1] - 2027-01-02
+
+**文档补丁**:精简仓库与两包的中英文 README,按[安装方式](start/installation.md)说明如何[获取示例](product/samples.md#acquire)。
+
+- [Architecture 快速开始](architecture/getting-started.md):区分运行现成计数器和手写单按钮版本,补齐组件挂载、控件接线和订阅释放步骤。
+- [Modules 快速开始](modules/getting-started.md):明确安装顺序,修正 UIRoot 菜单路径和面板预制体注册、显示步骤。
+
+相对 0.40.0,运行时、编辑器行为和公开 API 均未改变。从更早版本升级时,请先阅读下方 0.40.0 的迁移说明。
 
 ## [0.40.0] - 2027-01-02
 

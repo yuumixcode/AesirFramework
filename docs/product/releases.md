@@ -25,8 +25,8 @@ description: "选择 AesirFramework 安装包与对应的示例,查看版本和�
 
 | 包 | 包名 | 版本 | 日期 |
 | --- | --- | --- | --- |
-| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.40.0** | 2027-01-02 |
-| Aesir Modules | `cn.runestone.aesir.modules` | **0.40.0** | 2027-01-02 |
+| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.40.1** | 2027-01-02 |
+| Aesir Modules | `cn.runestone.aesir.modules` | **0.40.1** | 2027-01-02 |
 
 文档和源码可能先于附件更新。已发布版本以 [GitHub Releases](https://github.com/yuumixcode/AesirFramework/releases) 为准。
 

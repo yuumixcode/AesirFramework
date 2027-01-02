@@ -1,7 +1,7 @@
 # Aesir Architecture
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE.md)
-[![Version](https://img.shields.io/badge/version-0.40.0-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.40.1-blue.svg)](./CHANGELOG.md)
 [![Unity](https://img.shields.io/badge/Unity-2022.3%2B-black.svg)](https://unity.com/)
 [![English](https://img.shields.io/badge/README-English-blue.svg)](./README_EN.md)
 
@@ -122,7 +122,7 @@ Presenter 通过 `AddListenerAndInvoke` 同步初值并订阅后续变化，在 
 
 在 Unity 主线程使用这些 API。需要理解 MVP 与 MVC 的差异，可参考 [Unity 教程](https://learn.unity.com/tutorial/build-a-modular-codebase-with-mvc-and-mvp-programming-patterns)和[模式选择](https://yuumixcode.github.io/AesirFramework/architecture/mode-decisions/)。
 
-**更新**：UPM 会锁定提交，`latest` 不会自动更新。用 Update 或重新添加同一地址获取新提交。要固定版本，请使用已发布的 tag 和包路径，格式示例：`https://github.com/yuumixcode/AesirFramework.git?path=Assets/Runestone/AesirArchitecture#v0.40.0`。
+**更新**：UPM 会锁定提交，`latest` 不会自动更新。用 Update 或重新添加同一地址获取新提交。要固定版本，请使用已发布的 tag 和包路径，格式示例：`https://github.com/yuumixcode/AesirFramework.git?path=Assets/Runestone/AesirArchitecture#v0.40.1`。
 
 ## 文档与许可
 

@@ -1,11 +1,11 @@
 # Aesir Modules
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE.md)
-[![Version](https://img.shields.io/badge/version-0.40.0-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.40.1-blue.svg)](./CHANGELOG.md)
 [![Unity](https://img.shields.io/badge/Unity-2022.3%2B-black.svg)](https://unity.com/)
 [![中文](https://img.shields.io/badge/README-中文-red.svg)](./README.md)
 
-Add UI, audio, scene management, and saved games to Unity or Tuanjie Engine projects. Requires [Aesir Architecture](https://github.com/yuumixcode/AesirFramework/blob/main/Assets/Runestone/AesirArchitecture/README_EN.md) `>= 0.40.0`. Use matching versions of the two packages. Events are part of Architecture.
+Add UI, audio, scene management, and saved games to Unity or Tuanjie Engine projects. Requires [Aesir Architecture](https://github.com/yuumixcode/AesirFramework/blob/main/Assets/Runestone/AesirArchitecture/README_EN.md) `>= 0.40.1`. Use matching versions of the two packages. Events are part of Architecture.
 
 The UI sample uses Unity UI (uGUI). You don’t need Odin Inspector or any configuration assets to run it.
 
@@ -80,7 +80,7 @@ The framework creates `UIRoot` automatically. To edit the layout in advance, cho
 | `SaveModule` | Save slots, autosaves, backup recovery, and data migration |
 | Binder and Script Doc Generator | Component binding and API documentation. Both require Odin Inspector. |
 
-**Missing a dependency?** Check that Architecture `>= 0.40.0` is installed. To add its rolling branch, use **Tools → Aesir → Modules → Install Dependencies**. UPM locks commits. To upgrade, update both packages or add the same Git URLs again.
+**Missing a dependency?** Check that Architecture `>= 0.40.1` is installed. To add its rolling branch, use **Tools → Aesir → Modules → Install Dependencies**. UPM locks commits. To upgrade, update both packages or add the same Git URLs again.
 
 ## Documentation and license
 

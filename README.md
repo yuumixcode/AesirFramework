@@ -10,8 +10,8 @@
 
 | 需要什么 | 选择 | 包 ID | 版本 |
 | --- | --- | --- | --- |
-| 组织游戏逻辑、观察数据变化、分发事件、计时 | [Aesir Architecture](./Assets/Runestone/AesirArchitecture/README.md) | `cn.runestone.aesir.architecture` | `0.40.0` |
-| 管理 UI、音频、场景、存档，生成脚本文档 | [Aesir Modules](./Assets/Runestone/AesirModules/README.md) | `cn.runestone.aesir.modules` | `0.40.0` |
+| 组织游戏逻辑、观察数据变化、分发事件、计时 | [Aesir Architecture](./Assets/Runestone/AesirArchitecture/README.md) | `cn.runestone.aesir.architecture` | `0.40.1` |
+| 管理 UI、音频、场景、存档，生成脚本文档 | [Aesir Modules](./Assets/Runestone/AesirModules/README.md) | `cn.runestone.aesir.modules` | `0.40.1` |
 
 **只试计数器，装 Architecture 即可。** Modules 依赖 Architecture，请先装 Architecture，再装同版本 Modules。基础功能不需要 Odin Inspector；Binder 组件绑定和脚本文档生成需要它。
 
@@ -52,7 +52,7 @@ https://github.com/yuumixcode/AesirFramework.git#AesirModules-latest
 ### 其他安装方式
 
 - **离线或需要改源码**：从 [GitHub Releases](https://github.com/yuumixcode/AesirFramework/releases) 或 [CNB](https://cnb.cool/runestone-game/AesirFramework/-/releases) 下载。试计数器时，先导入 `AesirArchitecture-v<版本>.unitypackage`，再导入同版 `AesirArchitecture-Samples-v<版本>.unitypackage`。合并包 `AesirFramework-v<版本>.unitypackage` 也不含示例，UI 示例需另取同版 Modules 案例包。
-- **固定版本**：`latest` 分支会更新，已安装的项目不会自动跟进。要固定版本，请从 Releases 选一个已发布的 tag。地址格式示例：`https://github.com/yuumixcode/AesirFramework.git?path=Assets/Runestone/AesirArchitecture#v0.40.0`。
+- **固定版本**：`latest` 分支会更新，已安装的项目不会自动跟进。要固定版本，请从 Releases 选一个已发布的 tag。地址格式示例：`https://github.com/yuumixcode/AesirFramework.git?path=Assets/Runestone/AesirArchitecture#v0.40.1`。
 - **克隆本仓库**：首次打开宿主工程前，按[环境还原说明](./.codely-cli/RESTORE.md)安装 TJGenerators。示例已经在 [Assets/Samples](./Assets/Samples/) 下，无需再次导入。仅在自己项目中使用框架不需要这个扩展。
 
 [完整安装与升级指南](https://yuumixcode.github.io/AesirFramework/start/installation/) · [兼容性与输入设置](https://yuumixcode.github.io/AesirFramework/start/compatibility/) · [更新日志](./CHANGELOG.md)

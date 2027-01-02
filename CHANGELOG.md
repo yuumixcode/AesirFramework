@@ -20,8 +20,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 | 子包 / Sub-Package | 包名 / Package ID | 版本 / Version |
 |---|---|---|
-| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.40.0** |
-| Aesir Modules | `cn.runestone.aesir.modules` | **0.40.0** |
+| Aesir Architecture | `cn.runestone.aesir.architecture` | **0.40.1** |
+| Aesir Modules | `cn.runestone.aesir.modules` | **0.40.1** |
 
 > **安装方式 / Installation**：本仓库作为单一 monorepo 发布，两个子包均通过 [UPM Git URL](https://github.com/yuumixcode/AesirFramework.git) 拉取（推荐常驻 `latest` 分支 `#AesirArchitecture-latest` / `#AesirModules-latest`——一次输入持续更新，升级 = 移除后用同一 URL 重新添加；钉旧版本用 Release tag），按需选用。
 > *The repository is published as a single monorepo. Both sub-packages are pulled via [UPM Git URL](https://github.com/yuumixcode/AesirFramework.git) (evergreen `latest` branches recommended — enter the URL once and re-add it to upgrade; pin older releases via Release tags) and used on demand.*
@@ -29,6 +29,24 @@ versions follow [Semantic Versioning](https://semver.org/).
 > **依赖关系 / Dependency**:
 > - **Aesir Architecture** — 不依赖任何 Aesir 子包 / depends on no Aesir sub-package
 > - **Aesir Modules** — 仅依赖 Aesir Architecture / depends on Aesir Architecture only
+
+---
+
+## [0.40.1] - 2027-01-02
+
+**文档补丁**：精简仓库和两个包的中英文 README，按安装方式说明如何获取示例。通过 UPM 安装时从 Samples 导入；通过 `.unitypackage` 安装时，另取同版案例包。
+
+相对 0.40.0，本版未修改运行时、编辑器行为或公开 API。从更早版本升级时，仍需查看 0.40.0 的迁移说明。
+
+### [architecture] Aesir Architecture
+
+- 重写 MVP Quick 计数器教程，区分运行现成示例和手写单按钮版本。明确只需挂载 View，并补充控件接线、初值同步和退订步骤。
+
+---
+
+### [modules] Aesir Modules
+
+- 明确先安装 Architecture，再安装同版本 Modules。修正创建 UIRoot 的菜单路径，补齐面板预制体的注册和显示步骤，说明如何保留基类的激活与停用行为。
 
 ---
 

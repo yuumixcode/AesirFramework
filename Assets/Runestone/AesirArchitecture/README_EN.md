@@ -1,7 +1,7 @@
 # Aesir Architecture
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE.md)
-[![Version](https://img.shields.io/badge/version-0.40.0-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.40.1-blue.svg)](./CHANGELOG.md)
 [![Unity](https://img.shields.io/badge/Unity-2022.3%2B-black.svg)](https://unity.com/)
 [![中文](https://img.shields.io/badge/README-中文-red.svg)](./README.md)
 
@@ -122,7 +122,7 @@ The Presenter uses `AddListenerAndInvoke` to display the initial value and subsc
 
 Use these APIs on the Unity main thread. For more on MVP and MVC, see [Unity’s tutorial](https://learn.unity.com/tutorial/build-a-modular-codebase-with-mvc-and-mvp-programming-patterns) and the [pattern selection guide (Chinese)](https://yuumixcode.github.io/AesirFramework/architecture/mode-decisions/).
 
-**Updates:** UPM locks the resolved commit. To refresh `latest`, click Update if available or add the same URL again. To pin a published tag, include the package path, for example `https://github.com/yuumixcode/AesirFramework.git?path=Assets/Runestone/AesirArchitecture#v0.40.0`.
+**Updates:** UPM locks the resolved commit. To refresh `latest`, click Update if available or add the same URL again. To pin a published tag, include the package path, for example `https://github.com/yuumixcode/AesirFramework.git?path=Assets/Runestone/AesirArchitecture#v0.40.1`.
 
 ## Documentation and license
 
